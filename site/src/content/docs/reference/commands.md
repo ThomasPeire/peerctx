@@ -1,0 +1,47 @@
+---
+title: Commands
+description: Every command of the peerctx CLI.
+sidebar:
+  order: 2
+---
+
+## Setup and sync
+
+| Command | Does |
+| --- | --- |
+| `peerctx new <dir> [--machine <name>]` | Creates a content repo to start from |
+| `peerctx init --content <dir> --machine <name> [--force]` | Links this machine to a content repo |
+| `peerctx sync [--dry-run] [--force]` | Writes instructions, skills, profile and scope files for every agent on the machine. A conflict is skipped and exits with 1 |
+| `peerctx sync --here` | Only the repo or mapped folder of the current directory |
+| `peerctx status` | Machine, engagements, level, what is included or left out, scopes, and the state of every file |
+| `peerctx where` | Which layers apply in the current directory, from which file, and the state of the hook |
+| `peerctx doctor` | Checks configuration, content repo, agents, mapped folders, generated stack files and every file. Exits with 1 on a failure |
+
+## Scopes and stacks
+
+| Command | Does |
+| --- | --- |
+| `peerctx scope new <name> --folder <path> \| --repo [--engagement …] [--parent …]` | Creates a scope |
+| `peerctx scope list` | Every scope and where it applies on this machine |
+| `peerctx scope export <name>` | A proposal for a repo's committed `AGENTS.md` |
+| `peerctx stack list` | Stacks, picks, principles, and the scopes that use them |
+| `peerctx stack choices <stack> [--json]` | The choices of a style bank and the current picks |
+| `peerctx stack choose <stack> <choice> <option>` | Records a pick and regenerates the stack's file |
+| `peerctx stack build <stack>` | Regenerates the stack's file |
+| `peerctx stack copy <stack> [--force]` | Copies the stack's files into the current repo |
+
+## Interview
+
+These commands are what the skills use; you rarely need them yourself.
+
+| Command | Does |
+| --- | --- |
+| `peerctx coverage [--json]` | What is known per domain, the gaps, and the next domain |
+| `peerctx bank list`, `bank show <domain>` | The domains and their coverage maps |
+| `peerctx answer add <domain> --question … --answer … [--fact …] [--thread …] [--sensitivity …]` | Records an answer |
+| `peerctx answer amend <domain> <id> …` | Corrects an answer |
+| `peerctx answer list <domain> [--stale]` | The answers of a domain, or only the old ones |
+| `peerctx answer confirm <domain> <id>…` | Marks answers as still true today |
+| `peerctx answer export` | Every answer as JSON, with whether a file cites it |
+| `peerctx interview set <domain> [--status …] [--depth …] [--open …] [--close …] [--note …]` | Updates a domain's progress |
+| `peerctx gap add <domain> --question … [--why …]`, `gap list`, `gap close <id>…` | What agents had to guess |

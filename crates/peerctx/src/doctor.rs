@@ -1,11 +1,9 @@
 //! `peerctx doctor`: every check prints one line; any failure sets the exit code.
 
-use std::env;
 use std::process::ExitCode;
 
 use anyhow::Result;
 
-use crate::agent::Agent;
 use crate::config::{Config, Paths};
 use crate::content::Content;
 use crate::layers::{GlobalLayer, LINE_BUDGET};
@@ -76,7 +74,7 @@ fn check(checks: &mut Checks, paths: &Paths) {
     };
 
     for &agent in layer.agents {
-        if on_path(agent) {
+        if agent.is_installed() {
             checks.ok(format!("agent {agent} is installed"));
         } else {
             checks.warn(format!(
@@ -130,16 +128,4 @@ fn check(checks: &mut Checks, paths: &Paths) {
             )),
         }
     }
-}
-
-fn on_path(agent: Agent) -> bool {
-    let Some(path) = env::var_os("PATH") else {
-        return false;
-    };
-    let names = [
-        agent.command().to_string(),
-        format!("{}.exe", agent.command()),
-        format!("{}.cmd", agent.command()),
-    ];
-    env::split_paths(&path).any(|dir| names.iter().any(|name| dir.join(name).is_file()))
 }

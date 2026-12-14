@@ -1,6 +1,6 @@
 # peerctx
 
-**One source of context for your coding agents.**
+**One source of context for your coding agents.** Documentation: [thomaspeire.github.io/peerctx](https://thomaspeire.github.io/peerctx/)
 
 Every coding agent starts a session knowing nothing about you. Each one reads a different file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), on every machine, in every repo. Without a central source you copy rules around until they drift apart, or you put your personal notes on the work laptop.
 
@@ -51,7 +51,7 @@ git clone https://github.com/ThomasPeire/peerctx
 cargo install --path peerctx/crates/peerctx
 ```
 
-Create a content repo:
+Create a content repo (`peerctx new ~/my-context` sets this up, with a Git repo):
 
 ```text
 my-context/
@@ -144,6 +144,7 @@ Agents learn while they work, and peerctx brings that back. The global file ends
 
 | Command | What it does |
 | --- | --- |
+| `peerctx new <dir> [--machine <name>]` | Create a content repo to start from |
 | `peerctx init --content <dir> --machine <name>` | Link this machine to a content repo |
 | `peerctx sync [--dry-run] [--force]` | Write instructions and skills for every agent on this machine, and the context of every scope |
 | `peerctx sync --here` | Only the repo or folder of the current directory, for a Git hook |
@@ -163,7 +164,7 @@ peerctx is young. What works: the global and machine layers, sensitivity, scopes
 | Next | |
 | --- | --- |
 | More style banks | TypeScript/React, Rust and infra, next to .NET |
-| Site | A documentation site with guides, built from `docs/` |
+| Rollout | Every device including Windows, agent containers |
 
 The full plan is in [docs/plan.md](docs/plan.md) (in Dutch, like the rest of `docs/` for now).
 

@@ -948,3 +948,52 @@ fn the_global_file_tells_agents_how_to_feed_back() {
             .exists()
     );
 }
+
+#[test]
+fn a_new_content_repo_syncs_right_away() {
+    let sandbox = Sandbox::new();
+    let dir = sandbox.home().join("my-context");
+    let output = sandbox.run(&["new", dir.to_str().unwrap(), "--machine", "laptop"]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(stdout(&output).contains("peerctx init --content"));
+    assert!(dir.join(".git").exists());
+    assert!(
+        sandbox
+            .read("my-context/machines/laptop.toml")
+            .contains("engagements = [\"self\"]")
+    );
+
+    let init = sandbox.run(&[
+        "init",
+        "--content",
+        dir.to_str().unwrap(),
+        "--machine",
+        "laptop",
+    ]);
+    assert!(
+        init.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init.stderr)
+    );
+    assert!(sandbox.run(&["sync"]).status.success());
+    assert!(sandbox.read(".claude/CLAUDE.md").contains("# About me"));
+
+    let again = sandbox.run(&["new", dir.to_str().unwrap(), "--machine", "laptop"]);
+    assert!(!again.status.success());
+    assert!(
+        !sandbox
+            .run(&["new", sandbox.home().join("content").to_str().unwrap()])
+            .status
+            .success()
+    );
+    assert!(
+        !sandbox
+            .run(&["new", "x", "--machine", "my laptop"])
+            .status
+            .success()
+    );
+}

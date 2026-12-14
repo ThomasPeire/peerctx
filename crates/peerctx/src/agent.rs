@@ -1,3 +1,4 @@
+use std::env;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -15,6 +16,21 @@ pub enum Agent {
 }
 
 impl Agent {
+    pub const ALL: [Self; 3] = [Self::Claude, Self::Codex, Self::Antigravity];
+
+    /// Whether the agent's command is on the `PATH`.
+    pub fn is_installed(self) -> bool {
+        let Some(path) = env::var_os("PATH") else {
+            return false;
+        };
+        let names = [
+            self.command().to_string(),
+            format!("{}.exe", self.command()),
+            format!("{}.cmd", self.command()),
+        ];
+        env::split_paths(&path).any(|dir| names.iter().any(|name| dir.join(name).is_file()))
+    }
+
     /// The global instructions file, always loaded by the agent.
     pub fn instructions_file(self, home: &Path) -> PathBuf {
         match self {

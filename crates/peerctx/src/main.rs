@@ -13,6 +13,7 @@ mod git;
 mod interview;
 mod layers;
 mod machine;
+mod new;
 mod progress;
 mod report;
 mod scope_command;
@@ -46,6 +47,14 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Create a new content repo to start from.
+    New {
+        /// The folder to create it in.
+        dir: PathBuf,
+        /// This machine's name; defaults to the host name.
+        #[arg(long)]
+        machine: Option<String>,
+    },
     /// Link this machine to a content repo.
     Init {
         /// Local checkout of the content repo.
@@ -115,6 +124,7 @@ fn main() -> ExitCode {
 fn run(cli: Cli) -> Result<ExitCode> {
     let paths = Paths::from_env()?;
     match cli.command {
+        Command::New { dir, machine } => new::run(&dir, machine).map(|()| ExitCode::SUCCESS),
         Command::Init {
             content,
             machine,

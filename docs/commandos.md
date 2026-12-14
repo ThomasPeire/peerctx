@@ -6,6 +6,7 @@ lastUpdated: 2026-12-14
 
 | Commando | Doet |
 | --- | --- |
+| `peerctx new <map> [--machine <naam>]` | Zet een content-repo klaar: `peerctx.toml`, opdracht `self`, deze machine (standaard de hostnaam) met de agents op het `PATH`, twee startbestanden in `context/`, een README en `git init`. Weigert een map die al een content-repo is of niet leeg is |
 | `peerctx init --content <map> --machine <naam>` | Koppelt deze machine aan een content-repo. Schrijft `~/.config/peerctx/config.toml`. `--force` vervangt een bestaande |
 | `peerctx sync` | Schrijft de instructies en skills voor elke agent van de machine, en de context van elke scope (zie [Scopes](scopes.md)). Een conflict wordt overgeslagen en geeft exitcode 1 |
 | `peerctx sync --here` | Enkel de repo of gemapte map van de huidige map. Laat de rest ongemoeid; bedoeld voor een git-hook |
