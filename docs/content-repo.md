@@ -14,6 +14,9 @@ engagements/<naam>/engagement.toml  disclosure = "private" | "professional" | "p
 engagements/<naam>/context.md       optioneel: context voor elke scope van de opdracht
 scopes/<naam>/scope.toml            een map met repo's of één repo
 scopes/<naam>/context.md            optioneel: de context van die scope
+stacks/<naam>/stack.toml            een taal of toolset
+stacks/<naam>/principles.md         optioneel: principes met voorbeelden
+stacks/<naam>/choices.toml          keuzes uit de stijlbank, met de gegenereerde .editorconfig
 machines/<naam>.toml                opdrachten, agents en mappen van een machine
 machines/<naam>.md                  optioneel: notities enkel voor die machine
 skills/<naam>/SKILL.md              skills voor elke agent
@@ -29,6 +32,7 @@ interview/state.toml                voortgang van het interview
 | `engagement.toml` | `disclosure`: het gevoeligste niveau dat de opdracht mag zien |
 | `engagements/<naam>/context.md` | Gewone Markdown zonder frontmatter. Komt in elke scope van de opdracht, niet in het globale bestand |
 | `scope.toml` | `kind`, `engagement`, `parent`, `remotes`, `stacks`. Zie [Scopes](scopes.md) |
+| `stack.toml` | `title`, `files`. Zie [Codestijl](codestijl.md) |
 | `scopes/<naam>/context.md` | Gewone Markdown zonder frontmatter. De opdracht bepaalt wie het ziet |
 | `machines/<naam>.toml` | `engagements` (minstens één), `agents` (`claude`, `codex`, `antigravity`), optioneel `repo_roots` (mappen waaronder peerctx repo's zoekt) en `[folders]` (map-scope = pad op deze machine) |
 | `skills/<naam>/SKILL.md` | Frontmatter `name` gelijk aan de mapnaam. Vervangt een ingebouwde skill met dezelfde naam |

@@ -11,6 +11,7 @@ use crate::content::Content;
 use crate::layers::{GlobalLayer, LINE_BUDGET};
 use crate::machine;
 use crate::report;
+use crate::stack_bank;
 use crate::sync::Action;
 
 #[derive(Default)]
@@ -90,6 +91,20 @@ fn check(checks: &mut Checks, paths: &Paths) {
         checks.warn(format!(
             "global context is {lines} lines, over the budget of {LINE_BUDGET}"
         ));
+    }
+
+    for (name, stack) in &content.stacks {
+        let Some(bank) = stack_bank::bank(name).filter(|_| !stack.picks.is_empty()) else {
+            continue;
+        };
+        let path = content.root.join("stacks").join(name).join(&bank.file);
+        let current = std::fs::read_to_string(&path).unwrap_or_default();
+        if bank.render(&stack.picks).ok().as_deref() != Some(current.as_str()) {
+            checks.warn(format!(
+                "stacks/{name}/{} does not match the picks; run `peerctx stack build {name}`",
+                bank.file
+            ));
+        }
     }
 
     let plan = machine::whole(&content, &config, paths);

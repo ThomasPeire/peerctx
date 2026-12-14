@@ -411,6 +411,11 @@ fn with_scopes() -> Sandbox {
         "content/scopes/shop/context.md",
         "# Shop\n\nThree services.\n",
     );
+    sandbox.write("content/stacks/dotnet/stack.toml", "title = \".NET\"\n");
+    sandbox.write(
+        "content/stacks/dotnet/principles.md",
+        "# .NET\n\nGuard clauses first.\n",
+    );
     sandbox.write(
         "content/scopes/orders/scope.toml",
         "kind = \"repo\"\nparent = \"shop\"\nremotes = [\"*/shop-orders.git\"]\n",
@@ -516,6 +521,7 @@ fn scopes_reach_every_agent_in_folders_and_repos() {
         "AGENTS.md",
         "scopes/orders/context.md",
         "scopes/shop/context.md",
+        "stacks/dotnet/principles.md",
         "engagements/self/context.md",
         "context/10-work.md",
     ]
@@ -739,4 +745,132 @@ fn a_repo_with_its_own_hook_keeps_it() {
     assert!(sandbox.run(&["sync"]).status.success());
     assert_eq!(fs::read_to_string(&hook).unwrap(), "#!/bin/sh\necho mine\n");
     assert!(stdout(&sandbox.run_in(&peerhub, &["where"])).contains("its own post-checkout"));
+}
+
+#[test]
+fn style_picks_become_an_editorconfig_in_the_folders_of_the_stack() {
+    let sandbox = with_scopes();
+    fs::create_dir_all(sandbox.home().join("work/shop")).unwrap();
+
+    let choices: serde_json::Value = serde_json::from_str(&stdout(
+        &sandbox.run(&["stack", "choices", "dotnet", "--json"]),
+    ))
+    .unwrap();
+    assert_eq!(choices["next"], "indent");
+    assert!(
+        choices["choices"][3]["options"][0]["sample"]
+            .as_str()
+            .unwrap()
+            .contains('{')
+    );
+
+    for (choice, option) in [
+        ("braces", "new-line"),
+        ("var", "when-apparent"),
+        ("severity", "warning"),
+    ] {
+        let output = sandbox.run(&["stack", "choose", "dotnet", choice, option]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    let wrong = sandbox.run(&["stack", "choose", "dotnet", "braces", "sideways"]);
+    assert!(!wrong.status.success());
+
+    // The stack existed by hand: the first pick kept its stack.toml.
+    assert_eq!(
+        sandbox.read("content/stacks/dotnet/stack.toml"),
+        "title = \".NET\"\n"
+    );
+    assert!(
+        sandbox
+            .read("content/stacks/dotnet/choices.toml")
+            .contains("braces = \"new-line\"")
+    );
+
+    // Only the files a stack lists go into its folders.
+    assert!(sandbox.run(&["sync"]).status.success());
+    assert!(!sandbox.home().join("work/shop/.editorconfig").exists());
+    sandbox.write(
+        "content/stacks/dotnet/stack.toml",
+        "title = \".NET\"\nfiles = [\".editorconfig\"]\n",
+    );
+    assert!(sandbox.run(&["sync"]).status.success());
+    let editorconfig = sandbox.read("work/shop/.editorconfig");
+    assert!(editorconfig.contains("root = true"));
+    assert!(editorconfig.contains("csharp_new_line_before_open_brace = all"));
+    assert!(editorconfig.contains("csharp_style_var_elsewhere = false:warning"));
+    assert!(
+        sandbox
+            .read("work/shop/AGENTS.md")
+            .contains("Guard clauses first.")
+    );
+
+    let list = stdout(&sandbox.run(&["stack", "list"]));
+    assert!(
+        list.contains("3/") && list.contains("scopes shop"),
+        "{list}"
+    );
+
+    let doctor = stdout(&sandbox.run(&["doctor"]));
+    assert!(!doctor.contains("does not match the picks"), "{doctor}");
+    sandbox.write("content/stacks/dotnet/.editorconfig", "root = true\n");
+    let doctor = stdout(&sandbox.run(&["doctor"]));
+    assert!(doctor.contains("peerctx stack build dotnet"), "{doctor}");
+    assert!(sandbox.run(&["stack", "build", "dotnet"]).status.success());
+
+    let repo = repo(&sandbox, "repos/plain", "git@example.com:me/plain.git");
+    assert!(
+        sandbox
+            .run_in(&repo, &["stack", "copy", "dotnet"])
+            .status
+            .success()
+    );
+    assert!(
+        fs::read_to_string(repo.join(".editorconfig"))
+            .unwrap()
+            .contains("csharp_new_line_before_open_brace")
+    );
+    assert!(
+        !sandbox
+            .run_in(&repo, &["stack", "copy", "dotnet"])
+            .status
+            .success()
+    );
+}
+
+#[test]
+fn a_new_stack_from_the_bank_lists_its_file() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    let output = sandbox.run(&["stack", "choose", "dotnet", "namespaces", "file-scoped"]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        sandbox
+            .read("content/stacks/dotnet/stack.toml")
+            .contains("files = [\".editorconfig\"]")
+    );
+    assert!(
+        sandbox
+            .read("content/stacks/dotnet/.editorconfig")
+            .contains("csharp_style_namespace_declarations = file_scoped:suggestion")
+    );
+}
+
+#[test]
+fn a_scope_may_not_use_an_unknown_stack() {
+    let sandbox = with_scopes();
+    sandbox.write(
+        "content/scopes/peerhub/scope.toml",
+        "kind = \"repo\"\nengagement = \"self\"\nremotes = [\"*/peerhub.git\"]\nstacks = [\"cobol\"]\n",
+    );
+    let output = sandbox.run(&["sync"]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unknown stack `cobol`"));
 }

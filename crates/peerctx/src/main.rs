@@ -17,6 +17,8 @@ mod report;
 mod scope_command;
 mod scopes;
 mod sensitivity;
+mod stack_bank;
+mod stack_command;
 mod sync;
 
 use std::path::PathBuf;
@@ -30,6 +32,7 @@ use crate::content::Content;
 use crate::interview::{AnswerCommand, BankCommand, InterviewCommand};
 use crate::machine::Plan;
 use crate::scope_command::ScopeCommand;
+use crate::stack_command::StackCommand;
 use crate::sync::Action;
 
 /// One source of context for your coding agents.
@@ -73,6 +76,9 @@ enum Command {
     /// Create, list and export scopes: context per folder or repo.
     #[command(subcommand)]
     Scope(ScopeCommand),
+    /// Code style per language: record choices and generate .editorconfig.
+    #[command(subcommand)]
+    Stack(StackCommand),
     /// Check the configuration, the content repo and the agents.
     Doctor,
     /// Show what the interview knows per domain, and what to ask next.
@@ -118,6 +124,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
         Command::Status => status(&paths),
         Command::Where => where_(&paths),
         Command::Scope(command) => scope_command::run(&paths, command).map(|()| ExitCode::SUCCESS),
+        Command::Stack(command) => stack_command::run(&paths, command).map(|()| ExitCode::SUCCESS),
         Command::Doctor => Ok(doctor::run(&paths)),
         Command::Coverage { json } => coverage(&paths, json),
         Command::Bank(command) => interview::bank(command).map(|()| ExitCode::SUCCESS),

@@ -13,7 +13,7 @@ peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werk
 | [Interview](interview.md) | Dekkingskaarten, antwoorden, voortgang en coverage |
 | [Distilleren](distilleren.md) | Van antwoorden naar profiel en context, met bronnen en gevoeligheid |
 | [Commando's](commandos.md) | Alle commando's van de CLI |
-| [Codestijl](codestijl.md) | Ontwerp: afdwingbaar, principes en werkwijze (gepland) |
+| [Codestijl](codestijl.md) | Afdwingbaar, principes en werkwijze; stijlbanken en `.editorconfig` |
 | [Scopes](scopes.md) | Context per map en repo, waar peerctx schrijft, en nieuwe worktrees |
 | [Plan](plan.md) | Fasen en wat nog komt |
 
@@ -24,7 +24,7 @@ peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werk
 | Globaal | `context/*.md` | Werkt |
 | Machine | `machines/<naam>.toml` en `.md` | Werkt |
 | Opdracht | `engagements/<naam>/` | Het niveau werkt; matchen op pad en remote volgt |
-| Stack | `stacks/<naam>/` | Gepland, zie [Codestijl](codestijl.md) |
+| Stack | `stacks/<naam>/` | Zie [Codestijl](codestijl.md) |
 | Map en repo | `scopes/<naam>/`, de `AGENTS.md` van de repo | Zie [Scopes](scopes.md) |
 
 ## Gevoeligheid

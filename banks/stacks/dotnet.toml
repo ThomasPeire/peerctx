@@ -1,0 +1,588 @@
+# Style bank for .NET: choices the interview asks with code samples, and the
+# .editorconfig lines each option stands for. `peerctx stack choose` records a
+# pick; peerctx generates the .editorconfig from all picks.
+#
+# A choice with `style = true` holds code-style options (`dotnet_style_*`,
+# `csharp_style_*`): they get the severity of the `severity` choice appended,
+# so the build can enforce them (`EnforceCodeStyleInBuild`).
+
+id = "dotnet"
+title = ".NET (C#)"
+file = ".editorconfig"
+language = "csharp"
+
+[[choices]]
+id = "indent"
+section = "*"
+ask = "How do you indent?"
+[[choices.options]]
+id = "spaces-4"
+label = "4 spaces"
+sample = """
+public void Start()
+{
+    Run();
+}"""
+settings = ["indent_style = space", "indent_size = 4"]
+[[choices.options]]
+id = "spaces-2"
+label = "2 spaces"
+sample = """
+public void Start()
+{
+  Run();
+}"""
+settings = ["indent_style = space", "indent_size = 2"]
+[[choices.options]]
+id = "tabs"
+label = "Tabs"
+sample = """
+public void Start()
+{
+→   Run();
+}"""
+settings = ["indent_style = tab", "indent_size = 4"]
+
+[[choices]]
+id = "line-endings"
+section = "*"
+ask = "Which line endings, and do files end with a newline?"
+[[choices.options]]
+id = "lf"
+label = "LF, final newline, trim trailing whitespace"
+sample = "Unix line endings on every OS; git and diffs stay clean."
+settings = ["end_of_line = lf", "insert_final_newline = true", "trim_trailing_whitespace = true", "charset = utf-8"]
+[[choices.options]]
+id = "crlf"
+label = "CRLF, final newline, trim trailing whitespace"
+sample = "Windows line endings, as Visual Studio writes by default."
+settings = ["end_of_line = crlf", "insert_final_newline = true", "trim_trailing_whitespace = true", "charset = utf-8"]
+[[choices.options]]
+id = "unset"
+label = "Leave it to git and the editor"
+sample = "No rules for line endings or whitespace."
+settings = []
+
+[[choices]]
+id = "severity"
+section = "*.cs"
+ask = "How strict should the IDE and the build be about the code-style choices below?"
+[[choices.options]]
+id = "warning"
+label = "Warning: shows in the build"
+sample = "warning IDE0161: Convert to file-scoped namespace"
+severity = "warning"
+settings = []
+[[choices.options]]
+id = "suggestion"
+label = "Suggestion: dots in the editor only"
+sample = "Three grey dots under the code; the build stays quiet."
+severity = "suggestion"
+settings = []
+
+[[choices]]
+id = "braces"
+section = "*.cs"
+ask = "Where does the opening brace go?"
+[[choices.options]]
+id = "new-line"
+label = "On a new line (Allman)"
+sample = """
+if (ready)
+{
+    Start();
+}
+else
+{
+    Wait();
+}"""
+settings = [
+  "csharp_new_line_before_open_brace = all",
+  "csharp_new_line_before_else = true",
+  "csharp_new_line_before_catch = true",
+  "csharp_new_line_before_finally = true",
+]
+[[choices.options]]
+id = "same-line"
+label = "On the same line (K&R)"
+sample = """
+if (ready) {
+    Start();
+} else {
+    Wait();
+}"""
+settings = [
+  "csharp_new_line_before_open_brace = none",
+  "csharp_new_line_before_else = false",
+  "csharp_new_line_before_catch = false",
+  "csharp_new_line_before_finally = false",
+]
+
+[[choices]]
+id = "single-line-braces"
+section = "*.cs"
+style = true
+ask = "Braces around a single-line `if` body?"
+[[choices.options]]
+id = "always"
+label = "Always"
+sample = """
+if (order is null)
+{
+    return;
+}"""
+settings = ["csharp_prefer_braces = true"]
+[[choices.options]]
+id = "when-multiline"
+label = "Only when the body spans several lines"
+sample = """
+if (order is null)
+    return;"""
+settings = ["csharp_prefer_braces = when_multiline"]
+[[choices.options]]
+id = "never"
+label = "No preference"
+sample = "if (order is null) return;"
+settings = ["csharp_prefer_braces = false"]
+
+[[choices]]
+id = "var"
+section = "*.cs"
+style = true
+ask = "When do you use `var`?"
+[[choices.options]]
+id = "always"
+label = "Always"
+sample = """
+var count = 3;
+var customer = new Customer();
+var orders = repository.Load(id);"""
+settings = [
+  "csharp_style_var_for_built_in_types = true",
+  "csharp_style_var_when_type_is_apparent = true",
+  "csharp_style_var_elsewhere = true",
+]
+[[choices.options]]
+id = "when-apparent"
+label = "Only when the type is obvious from the right-hand side"
+sample = """
+int count = 3;
+var customer = new Customer();
+IReadOnlyList<Order> orders = repository.Load(id);"""
+settings = [
+  "csharp_style_var_for_built_in_types = false",
+  "csharp_style_var_when_type_is_apparent = true",
+  "csharp_style_var_elsewhere = false",
+]
+[[choices.options]]
+id = "never"
+label = "Never: always the explicit type"
+sample = """
+int count = 3;
+Customer customer = new Customer();
+IReadOnlyList<Order> orders = repository.Load(id);"""
+settings = [
+  "csharp_style_var_for_built_in_types = false",
+  "csharp_style_var_when_type_is_apparent = false",
+  "csharp_style_var_elsewhere = false",
+]
+
+[[choices]]
+id = "target-typed-new"
+section = "*.cs"
+style = true
+ask = "Target-typed `new()` when the type is already on the left?"
+[[choices.options]]
+id = "yes"
+label = "Yes"
+sample = "private readonly List<Order> _orders = new();"
+settings = ["csharp_style_implicit_object_creation_when_type_is_apparent = true"]
+[[choices.options]]
+id = "no"
+label = "No, repeat the type"
+sample = "private readonly List<Order> _orders = new List<Order>();"
+settings = ["csharp_style_implicit_object_creation_when_type_is_apparent = false"]
+
+[[choices]]
+id = "collection-expressions"
+section = "*.cs"
+style = true
+ask = "Collection expressions (C# 12)?"
+[[choices.options]]
+id = "yes"
+label = "Yes"
+sample = """
+int[] numbers = [1, 2, 3];
+List<string> names = [];"""
+settings = ["dotnet_style_prefer_collection_expression = when_types_loosely_match"]
+[[choices.options]]
+id = "no"
+label = "No"
+sample = """
+var numbers = new[] { 1, 2, 3 };
+var names = new List<string>();"""
+settings = ["dotnet_style_prefer_collection_expression = never"]
+
+[[choices]]
+id = "namespaces"
+section = "*.cs"
+style = true
+ask = "File-scoped or block-scoped namespaces?"
+[[choices.options]]
+id = "file-scoped"
+label = "File-scoped"
+sample = """
+namespace Shop.Orders;
+
+public class Order
+{
+}"""
+settings = ["csharp_style_namespace_declarations = file_scoped"]
+[[choices.options]]
+id = "block-scoped"
+label = "Block-scoped"
+sample = """
+namespace Shop.Orders
+{
+    public class Order
+    {
+    }
+}"""
+settings = ["csharp_style_namespace_declarations = block_scoped"]
+
+[[choices]]
+id = "usings"
+section = "*.cs"
+style = true
+ask = "Where do `using` directives go, and do `System` namespaces come first?"
+[[choices.options]]
+id = "outside-system-first"
+label = "Outside the namespace, System first"
+sample = """
+using System.Text;
+using Microsoft.Extensions.Logging;
+using Shop.Core;
+
+namespace Shop.Orders;"""
+settings = ["csharp_using_directive_placement = outside_namespace", "dotnet_sort_system_directives_first = true"]
+[[choices.options]]
+id = "outside-alphabetical"
+label = "Outside the namespace, plain alphabetical"
+sample = """
+using Microsoft.Extensions.Logging;
+using Shop.Core;
+using System.Text;
+
+namespace Shop.Orders;"""
+settings = ["csharp_using_directive_placement = outside_namespace", "dotnet_sort_system_directives_first = false"]
+[[choices.options]]
+id = "inside"
+label = "Inside the namespace"
+sample = """
+namespace Shop.Orders
+{
+    using System.Text;
+    using Shop.Core;
+}"""
+settings = ["csharp_using_directive_placement = inside_namespace", "dotnet_sort_system_directives_first = true"]
+
+[[choices]]
+id = "this"
+section = "*.cs"
+style = true
+ask = "Qualify members with `this.`?"
+[[choices.options]]
+id = "no"
+label = "No"
+sample = "_total = Calculate(items);"
+settings = [
+  "dotnet_style_qualification_for_field = false",
+  "dotnet_style_qualification_for_property = false",
+  "dotnet_style_qualification_for_method = false",
+  "dotnet_style_qualification_for_event = false",
+]
+[[choices.options]]
+id = "yes"
+label = "Yes"
+sample = "this.total = this.Calculate(items);"
+settings = [
+  "dotnet_style_qualification_for_field = true",
+  "dotnet_style_qualification_for_property = true",
+  "dotnet_style_qualification_for_method = true",
+  "dotnet_style_qualification_for_event = true",
+]
+
+[[choices]]
+id = "predefined-types"
+section = "*.cs"
+style = true
+ask = "Keywords or framework type names?"
+[[choices.options]]
+id = "keywords"
+label = "Keywords: `string`, `int`"
+sample = """
+string name = string.Empty;
+int max = int.MaxValue;"""
+settings = [
+  "dotnet_style_predefined_type_for_locals_parameters_members = true",
+  "dotnet_style_predefined_type_for_member_access = true",
+]
+[[choices.options]]
+id = "framework"
+label = "Framework names: `String`, `Int32`"
+sample = """
+String name = String.Empty;
+Int32 max = Int32.MaxValue;"""
+settings = [
+  "dotnet_style_predefined_type_for_locals_parameters_members = false",
+  "dotnet_style_predefined_type_for_member_access = false",
+]
+
+[[choices]]
+id = "accessibility"
+section = "*.cs"
+style = true
+ask = "Always write the access modifier, even when it is the default?"
+[[choices.options]]
+id = "always"
+label = "Always"
+sample = """
+private readonly ILogger _logger;
+private void Log() { }"""
+settings = ["dotnet_style_require_accessibility_modifiers = for_non_interface_members"]
+[[choices.options]]
+id = "omit-default"
+label = "Leave out the default"
+sample = """
+readonly ILogger _logger;
+void Log() { }"""
+settings = ["dotnet_style_require_accessibility_modifiers = omit_if_default"]
+
+[[choices]]
+id = "expression-bodies"
+section = "*.cs"
+style = true
+ask = "Expression-bodied members (`=>`)?"
+[[choices.options]]
+id = "single-line"
+label = "For methods and properties that fit on one line"
+sample = """
+public decimal Total => Lines.Sum(l => l.Amount);
+public bool IsEmpty() => Lines.Count == 0;"""
+settings = [
+  "csharp_style_expression_bodied_methods = when_on_single_line",
+  "csharp_style_expression_bodied_properties = true",
+  "csharp_style_expression_bodied_accessors = true",
+  "csharp_style_expression_bodied_constructors = false",
+]
+[[choices.options]]
+id = "properties-only"
+label = "Only for properties"
+sample = """
+public decimal Total => Lines.Sum(l => l.Amount);
+public bool IsEmpty()
+{
+    return Lines.Count == 0;
+}"""
+settings = [
+  "csharp_style_expression_bodied_methods = false",
+  "csharp_style_expression_bodied_properties = true",
+  "csharp_style_expression_bodied_accessors = true",
+  "csharp_style_expression_bodied_constructors = false",
+]
+[[choices.options]]
+id = "never"
+label = "Never: always a block body"
+sample = """
+public decimal Total
+{
+    get { return Lines.Sum(l => l.Amount); }
+}"""
+settings = [
+  "csharp_style_expression_bodied_methods = false",
+  "csharp_style_expression_bodied_properties = false",
+  "csharp_style_expression_bodied_accessors = false",
+  "csharp_style_expression_bodied_constructors = false",
+]
+
+[[choices]]
+id = "primary-constructors"
+section = "*.cs"
+style = true
+ask = "Primary constructors for classes (C# 12)?"
+[[choices.options]]
+id = "yes"
+label = "Yes, where they fit"
+sample = """
+public class OrderService(IOrderRepository repository)
+{
+    public Order Load(int id) => repository.Get(id);
+}"""
+settings = ["csharp_style_prefer_primary_constructors = true"]
+[[choices.options]]
+id = "no"
+label = "No, classic constructor with fields"
+sample = """
+public class OrderService
+{
+    private readonly IOrderRepository _repository;
+
+    public OrderService(IOrderRepository repository)
+    {
+        _repository = repository;
+    }
+}"""
+settings = ["csharp_style_prefer_primary_constructors = false"]
+
+[[choices]]
+id = "using-declarations"
+section = "*.cs"
+style = true
+ask = "Simple `using` declarations or `using` blocks?"
+[[choices.options]]
+id = "declaration"
+label = "Declaration"
+sample = """
+using var stream = File.OpenRead(path);
+return Parse(stream);"""
+settings = ["csharp_prefer_simple_using_statement = true"]
+[[choices.options]]
+id = "block"
+label = "Block"
+sample = """
+using (var stream = File.OpenRead(path))
+{
+    return Parse(stream);
+}"""
+settings = ["csharp_prefer_simple_using_statement = false"]
+
+[[choices]]
+id = "switch-expressions"
+section = "*.cs"
+style = true
+ask = "Switch expressions where a switch statement only returns values?"
+[[choices.options]]
+id = "yes"
+label = "Yes"
+sample = """
+return status switch
+{
+    Status.Open => "open",
+    Status.Closed => "closed",
+    _ => "unknown",
+};"""
+settings = ["csharp_style_prefer_switch_expression = true"]
+[[choices.options]]
+id = "no"
+label = "No"
+sample = """
+switch (status)
+{
+    case Status.Open:
+        return "open";
+    default:
+        return "unknown";
+}"""
+settings = ["csharp_style_prefer_switch_expression = false"]
+
+[[choices]]
+id = "null-checks"
+section = "*.cs"
+style = true
+ask = "How do you check for null?"
+[[choices.options]]
+id = "pattern"
+label = "Patterns: `is null`, `is not null`"
+sample = """
+if (customer is null) return;
+if (order is not null) Ship(order);"""
+settings = [
+  "dotnet_style_prefer_is_null_check_over_reference_equality_method = true",
+  "csharp_style_prefer_null_check_over_type_check = true",
+  "csharp_style_prefer_not_pattern = true",
+]
+[[choices.options]]
+id = "operators"
+label = "Operators: `== null`, `!= null`"
+sample = """
+if (customer == null) return;
+if (order != null) Ship(order);"""
+settings = [
+  "dotnet_style_prefer_is_null_check_over_reference_equality_method = false",
+  "csharp_style_prefer_not_pattern = false",
+]
+
+[[choices]]
+id = "private-fields"
+section = "*.cs"
+ask = "How are private fields named?"
+[[choices.options]]
+id = "underscore"
+label = "`_camelCase`"
+sample = "private readonly ILogger _logger;"
+settings = [
+  "dotnet_naming_rule.private_fields.symbols = private_fields",
+  "dotnet_naming_rule.private_fields.style = underscore_camel_case",
+  "dotnet_naming_rule.private_fields.severity = warning",
+  "dotnet_naming_symbols.private_fields.applicable_kinds = field",
+  "dotnet_naming_symbols.private_fields.applicable_accessibilities = private",
+  "dotnet_naming_style.underscore_camel_case.capitalization = camel_case",
+  "dotnet_naming_style.underscore_camel_case.required_prefix = _",
+]
+[[choices.options]]
+id = "camel"
+label = "`camelCase`"
+sample = "private readonly ILogger logger;"
+settings = [
+  "dotnet_naming_rule.private_fields.symbols = private_fields",
+  "dotnet_naming_rule.private_fields.style = camel_case",
+  "dotnet_naming_rule.private_fields.severity = warning",
+  "dotnet_naming_symbols.private_fields.applicable_kinds = field",
+  "dotnet_naming_symbols.private_fields.applicable_accessibilities = private",
+  "dotnet_naming_style.camel_case.capitalization = camel_case",
+]
+
+[[choices]]
+id = "interfaces"
+section = "*.cs"
+ask = "Interfaces start with `I`?"
+[[choices.options]]
+id = "yes"
+label = "Yes: `IOrderRepository`"
+sample = "public interface IOrderRepository { }"
+settings = [
+  "dotnet_naming_rule.interfaces.symbols = interfaces",
+  "dotnet_naming_rule.interfaces.style = prefix_i",
+  "dotnet_naming_rule.interfaces.severity = warning",
+  "dotnet_naming_symbols.interfaces.applicable_kinds = interface",
+  "dotnet_naming_style.prefix_i.capitalization = pascal_case",
+  "dotnet_naming_style.prefix_i.required_prefix = I",
+]
+[[choices.options]]
+id = "no"
+label = "No rule"
+sample = "public interface OrderRepository { }"
+settings = []
+
+[[choices]]
+id = "async-suffix"
+section = "*.cs"
+ask = "Async methods end in `Async`?"
+[[choices.options]]
+id = "yes"
+label = "Yes: `LoadAsync`"
+sample = "public async Task<Order> LoadAsync(int id)"
+settings = [
+  "dotnet_naming_rule.async_methods.symbols = async_methods",
+  "dotnet_naming_rule.async_methods.style = async_suffix",
+  "dotnet_naming_rule.async_methods.severity = warning",
+  "dotnet_naming_symbols.async_methods.applicable_kinds = method",
+  "dotnet_naming_symbols.async_methods.required_modifiers = async",
+  "dotnet_naming_style.async_suffix.capitalization = pascal_case",
+  "dotnet_naming_style.async_suffix.required_suffix = Async",
+]
+[[choices.options]]
+id = "no"
+label = "No: `Load`"
+sample = "public async Task<Order> Load(int id)"
+settings = []

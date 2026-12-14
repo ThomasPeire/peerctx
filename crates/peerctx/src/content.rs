@@ -8,6 +8,9 @@
 //! engagements/<name>/context.md    optional context for every scope of it
 //! scopes/<name>/scope.toml         a folder or repo with its own context
 //! scopes/<name>/context.md         optional context for that scope
+//! stacks/<name>/stack.toml         a language or toolset, with files for folders
+//! stacks/<name>/principles.md      optional principles, in every scope using it
+//! stacks/<name>/choices.toml       picks from the style bank (`peerctx stack choose`)
 //! machines/<name>.toml             engagements, agents and folders of a machine
 //! machines/<name>.md               optional notes for that machine only
 //! skills/<name>/SKILL.md           skills installed for every agent
@@ -18,7 +21,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::agent::Agent;
 use crate::answers::Answers;
@@ -33,6 +36,7 @@ pub struct Content {
     pub profile: Vec<ContextFile>,
     pub engagements: BTreeMap<String, Engagement>,
     pub scopes: BTreeMap<String, Scope>,
+    pub stacks: BTreeMap<String, Stack>,
     pub machines: BTreeMap<String, Machine>,
     pub skills: Vec<Skill>,
     /// Language the interview is held in, such as `nl`; none means the
@@ -121,6 +125,31 @@ pub struct Scope {
     pub context: Option<String>,
 }
 
+/// A language or toolset: principles for the agents, and enforceable files
+/// such as `.editorconfig`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Stack {
+    #[serde(default)]
+    pub title: Option<String>,
+    /// Files in the stack folder written into every mapped folder whose
+    /// scope uses the stack.
+    #[serde(default)]
+    pub files: Vec<String>,
+    #[serde(skip)]
+    pub principles: Option<String>,
+    /// Choice id to option id, from `choices.toml`.
+    #[serde(skip)]
+    pub picks: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Choices {
+    #[serde(default)]
+    pub picks: BTreeMap<String, String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ScopeKind {
@@ -174,6 +203,7 @@ impl Content {
             profile: load_markdown(root, "profile")?,
             engagements: load_engagements(root)?,
             scopes: load_scopes(root)?,
+            stacks: load_stacks(root)?,
             machines: load_machines(root)?,
             skills: load_skills(root)?,
             language: manifest.language,
@@ -228,6 +258,9 @@ impl Content {
     }
 
     fn check_references(&self) -> Result<()> {
+        for (name, stack) in &self.stacks {
+            check_stack(name, stack)?;
+        }
         for (name, scope) in &self.scopes {
             self.check_scope(name, scope)?;
         }
@@ -261,6 +294,18 @@ impl Content {
     }
 
     fn check_scope(&self, name: &str, scope: &Scope) -> Result<()> {
+        let mut files = BTreeMap::new();
+        for stack in &scope.stacks {
+            let found = self
+                .stacks
+                .get(stack)
+                .with_context(|| format!("scope `{name}` uses unknown stack `{stack}`"))?;
+            for file in &found.files {
+                if let Some(other) = files.insert(file, stack) {
+                    bail!("scope `{name}`: stacks `{other}` and `{stack}` both write {file}");
+                }
+            }
+        }
         if let Some(engagement) = &scope.engagement {
             ensure!(
                 self.engagements.contains_key(engagement),
@@ -365,6 +410,45 @@ fn load_scopes(root: &Path) -> Result<BTreeMap<String, Scope>> {
         }
     }
     Ok(scopes)
+}
+
+fn load_stacks(root: &Path) -> Result<BTreeMap<String, Stack>> {
+    let mut stacks = BTreeMap::new();
+    for dir in sorted_entries(&root.join("stacks"))? {
+        if dir.is_dir() {
+            let mut stack: Stack = read_toml(&dir.join("stack.toml"))?;
+            stack.principles = read_optional(&dir.join("principles.md"))?;
+            let choices = dir.join("choices.toml");
+            if choices.exists() {
+                stack.picks = read_toml::<Choices>(&choices)?.picks;
+            }
+            let name = file_name(&dir);
+            for file in &stack.files {
+                ensure!(
+                    dir.join(file).is_file(),
+                    "stacks/{name}/stack.toml lists {file}, which does not exist"
+                );
+            }
+            stacks.insert(name, stack);
+        }
+    }
+    Ok(stacks)
+}
+
+/// Picks must exist in the stack's style bank.
+fn check_stack(name: &str, stack: &Stack) -> Result<()> {
+    if stack.picks.is_empty() {
+        return Ok(());
+    }
+    let bank = crate::stack_bank::bank(name).with_context(|| {
+        format!("stacks/{name}/choices.toml: peerctx has no style bank `{name}`")
+    })?;
+    for (choice, option) in &stack.picks {
+        bank.choice(choice)?
+            .option(option)
+            .with_context(|| format!("stacks/{name}/choices.toml"))?;
+    }
+    Ok(())
 }
 
 /// The trimmed text of a file that may be missing; none when it is missing

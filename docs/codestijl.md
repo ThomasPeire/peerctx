@@ -1,10 +1,10 @@
 ---
 title: Codestijl
-description: Ontwerp voor codestijl in drie lagen (afdwingbaar, principes, werkwijze) en hoe het interview ze vult. Gepland voor fase 5.
+description: Codestijl in drie lagen (afdwingbaar, principes, werkwijze), stijlbanken met keuzevragen, en waar peerctx het resultaat schrijft.
 lastUpdated: 2026-12-14
 ---
 
-Stand: **gepland** (fase 5 in het [plan](plan.md)). Deze pagina is het ontwerp dat de ontwikkeling volgt.
+Stand: **gebouwd** voor .NET (fase 5 in het [plan](plan.md)). TypeScript/React, Rust en infra volgen als eigen stijlbank.
 
 Codestijl is meer dan opmaak. Een `.editorconfig` vangt accolades en `var`, maar geen clean code, geen SOLID en geen "wanneer abstraheer je". Daarom heeft codestijl drie lagen, elk met een eigen vorm.
 
@@ -12,39 +12,79 @@ Codestijl is meer dan opmaak. Een `.editorconfig` vangt accolades en `var`, maar
 
 | Laag | Voorbeelden | Vorm | Plaats in de content-repo |
 | --- | --- | --- | --- |
-| Afdwingbaar | Accolades, `var`, file-scoped namespaces, naamregels, importvolgorde | `.editorconfig`, analyzerregels, linterconfig | `stacks/<taal>/.editorconfig` (of de lintconfig van die taal) |
-| Principes | Clean code, SOLID, kleine functies, wanneer commentaar, foutafhandeling, testaanpak, naamgeving van concepten, wanneer abstraheren, afhankelijkheden | Proza met goed/fout-voorbeelden | Taalneutraal: `context/` (globaal). Taalspecifiek: `stacks/<taal>/principles.md` |
-| Werkwijze | Clean-code-pass voor de merge, reviewchecklist, eerst refactoren of erna, kleine commits | Een skill (procedure) of een korte regel | `skills/<naam>/`, of `context/` voor een regel van één zin |
+| Afdwingbaar | Accolades, `var`, file-scoped namespaces, naamregels, `using`-volgorde | Gegenereerde `.editorconfig` | `stacks/<stack>/choices.toml` (keuzes) en `stacks/<stack>/.editorconfig` |
+| Principes | Kleine functies, foutafhandeling, wanneer abstraheren, async, testaanpak | Proza met fout/goed-voorbeelden | Taalneutraal: `context/` (via het interview en distilleren). Per stack: `stacks/<stack>/principles.md` |
+| Werkwijze | Clean-code-pass voor de merge, kleine commits | Een korte regel of een skill | `context/` of `skills/<naam>/` |
 
 Vuistregels:
 
-- Wat een tool kan afdwingen, komt in de tool en niet in proza. Agents en de build volgen een linter betrouwbaarder dan een zin.
-- Een principe krijgt altijd een voorbeeld: een fout fragment en het goede. Agents volgen een voorbeeld beter dan een regel.
-- Een principe dat in elke taal geldt (clean code, naamgeving van concepten), staat één keer globaal. Alleen de vertaling naar een taal staat in de stack.
-- Een procedure met stappen is een skill, geen regel.
+- Wat een tool kan afdwingen, komt in de tool en niet in proza.
+- Een principe krijgt altijd een fout en een goed fragment. Agents volgen een voorbeeld beter dan een regel.
+- Een principe dat in elke taal geldt, staat één keer globaal. Alleen de vertaling naar een taal staat in de stack.
 
-## Hoe het interview ze vult
+## Stijlbanken
 
-| Laag | Soort vraag | Voorbeeld |
+Een stijlbank is ingebouwd in de binary (`banks/stacks/<stack>.toml`). Elke keuze heeft een vraag, opties met een codefragment, en de `.editorconfig`-regels die bij elke optie horen.
+
+| Stack | Keuzes |
+| --- | --- |
+| `dotnet` | Inspringen, regeleinden, strengheid, accolades, accolades rond één regel, `var`, `new()`, collection expressions, namespaces, `using`, `this.`, `string` of `String`, toegangsmodifiers, `=>`-leden, primary constructors, `using`-declaraties, switch-expressies, null-checks, private velden, `I`-prefix, `Async`-suffix |
+
+De keuze `severity` bepaalt hoe streng de codestijlopties zijn (`dotnet_style_*`, `csharp_style_*`): `warning` laat ze in de build verschijnen (met `EnforceCodeStyleInBuild`), `suggestion` enkel in de editor. Zonder die keuze is het `suggestion`. Opmaakregels en naamregels krijgen geen strengheid achteraan.
+
+## Het interview
+
+De skill `peerctx-style` doet het interview. Vraag een agent "stel mijn codestijl voor .NET op" (of `/peerctx-style` in Claude Code).
+
+| Laag | Soort vraag | Vastgelegd met |
 | --- | --- | --- |
-| Afdwingbaar | Keuzevraag met twee of drie codefragmenten, dan "uitzonderingen?" | "Accolades op een nieuwe regel of op dezelfde regel?" |
-| Principes | Scenariovraag: twee versies van dezelfde code, of een situatie. Dan "waarom?" en "wanneer niet?" | "Hier zijn twee refactors van dezelfde methode. Welke kies je, en waarom?" of "Deze functie is 60 regels. Wat doe je?" |
-| Werkwijze | Open vraag over het verloop, dan de stappen afchecken | "Wat doe je met je diff voor je een PR opent?" |
+| Afdwingbaar | Keuzevraag met de fragmenten uit de bank, dan "uitzonderingen?" | `peerctx stack choose` |
+| Principes | Scenariovraag: twee versies van dezelfde code of een situatie, dan "waarom?" en "wanneer niet?" | `principles.md`, na akkoord |
 
-Het antwoord, de motivatie en jouw gekozen voorbeeld worden samen de regel. Zo staat in `principles.md` niet "schrijf kleine functies", maar jouw grens, je reden en een fragment dat je zelf koos.
+Het antwoord, de reden en het gekozen fragment worden samen de regel. Zo staat in `principles.md` niet "schrijf kleine functies", maar jouw grens, je reden en een fragment dat je zelf koos.
 
-## Uitvoer per stack
+## In de content-repo
 
 ```text
 stacks/dotnet/
-  .editorconfig        afdwingbaar
-  principles.md        principes, vertaald naar C#, met voorbeelden
-  stack.toml           naam, talen, welke bestanden waar komen
+  stack.toml        title, files
+  choices.toml      keuzes, geschreven door `peerctx stack choose`
+  .editorconfig     gegenereerd uit de keuzes
+  principles.md     principes met voorbeelden
 ```
 
-Volgorde van de stacks: eerst .NET, dan TypeScript/React, Rust en infra (Ansible, OpenTofu).
+| Veld in `stack.toml` | Betekenis |
+| --- | --- |
+| `title` | Naam voor mensen, zoals `.NET (C#)` |
+| `files` | Bestanden uit de stackmap die in elke gemapte map komen waarvan de scope de stack gebruikt |
+
+De eerste `stack choose` maakt de stack aan, met `files = [".editorconfig"]`. Een stack mag ook zonder stijlbank bestaan, met enkel `principles.md`.
+
+## Waar het terechtkomt
+
+Een scope gebruikt een stack met `stacks = ["dotnet"]` in `scope.toml` (zie [Scopes](scopes.md)).
+
+| Wat | Waar |
+| --- | --- |
+| `principles.md` | Laag 4 in de bestanden van elke scope die de stack gebruikt: tussen de map-scope en de opdracht |
+| `.editorconfig` | In elke gemapte map waarvan de scope de stack gebruikt. Met `root = true`; een `.editorconfig` in een repo eronder wint voor dezelfde sleutel |
+| In één repo | `peerctx stack copy <stack>` kopieert de bestanden naar de repo. Daar is het een gewoon bestand van de repo: committen doe je zelf, peerctx beheert het niet |
+
+Twee stacks van één scope mogen niet hetzelfde bestand schrijven.
+
+## Commando's
+
+| Commando | Doet |
+| --- | --- |
+| `peerctx stack list` | De stacks, hoeveel keuzes gemaakt zijn, of er principes zijn en welke scopes ze gebruiken. Ook de stijlbanken die nog niet begonnen zijn |
+| `peerctx stack choices <stack> [--json]` | De keuzes met hun opties, de huidige keuze en de volgende open keuze |
+| `peerctx stack choose <stack> <keuze> <optie>` | Legt een keuze vast en genereert het bestand opnieuw |
+| `peerctx stack build <stack>` | Genereert het bestand opnieuw, bijvoorbeeld na een update van peerctx |
+| `peerctx stack copy <stack> [--force]` | Kopieert de bestanden van de stack naar de huidige repo |
+
+`peerctx doctor` waarschuwt als het gegenereerde bestand niet meer bij de keuzes past.
 
 ## Klaar als
 
-- `dotnet format` met de gegenereerde `.editorconfig` geeft geen verrassingen op een eigen repo.
+- `dotnet format` met de gegenereerde `.editorconfig` geeft geen verrassingen op een eigen repo. Nog te controleren: er staat geen .NET op de devbox.
 - Een agent die een refactor doet zonder dat je iets zegt, volgt de principes. Je controleert dat op een diff na het interview.
