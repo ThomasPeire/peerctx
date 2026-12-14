@@ -25,7 +25,7 @@ You work only through the `peerctx` CLI. Never edit `answers/` or `interview/` b
 
 1. Run `peerctx coverage --json`.
 2. Hold the interview in `language` when it is set; otherwise in the language the person writes in. Record answers in that language too.
-3. First session: explain in three sentences what will happen (many questions, any order the person likes, stop whenever, nothing is committed without their review), then start.
+3. First session: explain in three sentences what will happen (many questions, any order the person likes, stop whenever, nothing is saved to their repo without their review), then start.
 4. Later sessions: say in two lines where things stand (domains finished, open threads) and propose `next`. The person may pick another domain.
 
 ## How to interview
@@ -78,7 +78,13 @@ When the person wants to stop, or after a long stretch (offer a break every 30 t
 
 1. Summarize the session: domains touched, depth reached, open threads.
 2. Show `peerctx coverage`.
-3. Propose to commit the changes in the content repo (`answers/`, `interview/`) with a short message. Commit only after the person agrees, and do not push unless asked.
+3. Save the session to the content repo, only after the person agrees:
+   1. Show what changed: `git -C <content repo> status --short` and, if they want, the diff.
+   2. Commit only `answers/` and `interview/`, with a message like `Interview: hobbies, rhythm (12 answers)`.
+   3. Push, so every machine gets it: `git -C <content repo> pull --rebase`, then `git -C <content repo> push`.
+   4. If the pull or push fails (no write access, a conflict, no network), stop and tell the person what happened. Never force-push and never resolve a conflict in their answers on your own.
+
+   The content repo is the `Content` line of `peerctx status`.
 
 ## What not to do
 
