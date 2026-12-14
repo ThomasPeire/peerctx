@@ -1,0 +1,28 @@
+id = "architecture"
+title = "Architecture and design"
+group = "Code"
+sensitivity = "professional"
+stale_after_days = 730
+purpose = "How the person likes to structure applications and systems."
+
+[[facts]]
+id = "style"
+ask = "Which architecture styles do you prefer (layered, clean, vertical slices, modular monolith, microservices)?"
+
+[[facts]]
+id = "dependencies"
+ask = "How do you think about adding dependencies and frameworks?"
+
+[[facts]]
+id = "data"
+ask = "How do you handle data access, persistence and migrations?"
+
+[[facts]]
+id = "decisions"
+ask = "How do you record design decisions (ADRs, docs, issues)?"
+
+[deepen]
+guidance = """
+Ask about a system the person designed and what they would do differently. Explore views on
+abstraction, interfaces, dependency injection, CQRS, events, API design and observability."""
+saturated_when = "An agent can propose a design for a new feature that the person would approve."

@@ -1,0 +1,30 @@
+id = "hobbies"
+title = "Hobbies and interests"
+group = "How I live"
+sensitivity = "private"
+stale_after_days = 365
+purpose = "What the person does for fun and why, so agents can relate, pick examples and plan around it."
+
+[[facts]]
+id = "activities"
+ask = "Which hobbies and interests do you have, now and in the past?"
+
+[[facts]]
+id = "time"
+ask = "How much time goes to each, and when (weekends, evenings, holidays)?"
+
+[[facts]]
+id = "why"
+ask = "What does each hobby give you?"
+
+[[facts]]
+id = "wishes"
+ask = "Is there a hobby you want to start, or one you want to do more?"
+
+[deepen]
+guidance = """
+Treat every hobby as its own thread. Per hobby: since when, level or certifications, gear, places,
+people you do it with, highlights, ambitions, costs, what you would like to learn. For example
+diving: which certification, how many dives, favourite sites, own gear, next goal. Keep going while
+answers open new branches; close a thread when answers get short."""
+saturated_when = "Every hobby has its own thread with level, practice, motivation and ambitions."

@@ -162,3 +162,110 @@ fn dry_run_writes_nothing() {
     assert!(stdout(&output).contains("create"));
     assert!(!sandbox.home().join(".claude").exists());
 }
+
+#[test]
+fn sync_installs_the_built_in_interview_skill() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    assert!(sandbox.run(&["sync"]).status.success());
+    let skill = sandbox.read(".claude/skills/peerctx-interview/SKILL.md");
+    assert!(skill.contains("name: peerctx-interview"));
+    assert!(
+        sandbox
+            .read(".agents/skills/peerctx-interview/SKILL.md")
+            .contains("peerctx coverage")
+    );
+}
+
+#[test]
+fn interview_answers_and_progress_show_in_coverage() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+
+    let add = sandbox.run(&[
+        "answer",
+        "add",
+        "hobbies",
+        "--fact",
+        "activities",
+        "--thread",
+        "diving",
+        "--question",
+        "Which hobbies do you have?",
+        "--answer",
+        "Diving and chess.",
+    ]);
+    assert!(
+        add.status.success(),
+        "{}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+    assert_eq!(stdout(&add).trim(), "1");
+    let answers = sandbox.read("content/answers/hobbies.toml");
+    assert!(answers.contains("Diving and chess."));
+    assert!(answers.contains("sensitivity = \"private\""));
+
+    let set = sandbox.run(&[
+        "interview",
+        "set",
+        "hobbies",
+        "--depth",
+        "1",
+        "--open",
+        "diving: next certification",
+    ]);
+    assert!(set.status.success());
+
+    let coverage = stdout(&sandbox.run(&["coverage", "--json"]));
+    let json: serde_json::Value = serde_json::from_str(&coverage).unwrap();
+    let hobbies = json["domains"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["id"] == "hobbies")
+        .unwrap();
+    assert_eq!(hobbies["facts_covered"], 1);
+    assert_eq!(hobbies["status"], "in-progress");
+    assert_eq!(hobbies["open"][0], "diving: next certification");
+    assert_eq!(json["next"], "identity");
+
+    let amend = sandbox.run(&[
+        "answer",
+        "amend",
+        "hobbies",
+        "1",
+        "--answer",
+        "Diving, chess and running.",
+    ]);
+    assert!(amend.status.success());
+    assert!(stdout(&sandbox.run(&["answer", "list", "hobbies"])).contains("running"));
+}
+
+#[test]
+fn answers_are_checked_against_the_coverage_map() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    let unknown_domain = sandbox.run(&[
+        "answer",
+        "add",
+        "cooking",
+        "--question",
+        "Q?",
+        "--answer",
+        "A",
+    ]);
+    assert!(!unknown_domain.status.success());
+    let unknown_fact = sandbox.run(&[
+        "answer",
+        "add",
+        "hobbies",
+        "--fact",
+        "nope",
+        "--question",
+        "Q?",
+        "--answer",
+        "A",
+    ]);
+    assert!(!unknown_fact.status.success());
+    assert!(!sandbox.home().join("content/answers").exists());
+}

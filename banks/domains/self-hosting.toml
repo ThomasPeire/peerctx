@@ -1,0 +1,30 @@
+id = "self-hosting"
+title = "Infrastructure and self-hosting"
+group = "My environment"
+sensitivity = "private"
+stale_after_days = 180
+optional = true
+purpose = "The person's own infrastructure (homelab, servers, cloud accounts), so agents understand where things run."
+
+[[facts]]
+id = "overview"
+ask = "Do you run your own infrastructure (homelab, servers, cloud)? What does it consist of?"
+
+[[facts]]
+id = "services"
+ask = "Which services run on it, and which matter most?"
+
+[[facts]]
+id = "management"
+ask = "How is it managed: infrastructure as code, by hand, which tools?"
+
+[[facts]]
+id = "rules"
+ask = "Which rules must an agent follow when touching it?"
+
+[deepen]
+guidance = """
+Point to the repository or documentation that describes the infrastructure rather than copying it.
+Explore what is critical, what may break, how backups work and where secrets live (never the
+secrets themselves)."""
+saturated_when = "An agent knows where to look and what it may and may not do."

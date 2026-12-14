@@ -12,6 +12,15 @@ lastUpdated: 2026-12-14
 | `peerctx sync --force` | Overschrijft ook conflicten |
 | `peerctx status` | Toont machine, opdrachten, niveau, welke contextbestanden mee- of niet meegaan, de lengte en de stand van elk bestand |
 | `peerctx doctor` | Controleert de configuratie, de content-repo, de agents op het `PATH` en de bestanden. Exitcode 1 bij een fout |
+| `peerctx coverage [--json]` | Wat het interview weet per domein, de gaten en het volgende domein |
+| `peerctx bank list` | De domeinen van het interview |
+| `peerctx bank show <domein>` | De dekkingskaart van een domein |
+| `peerctx answer add <domein> --question … --answer … [--fact …] [--thread …] [--sensitivity …]` | Bewaart een antwoord en toont zijn id. Domein en feit moeten bestaan |
+| `peerctx answer amend <domein> <id> [--answer …] [--fact …] [--thread …] [--sensitivity …]` | Verbetert een antwoord |
+| `peerctx answer list <domein>` | Toont de antwoorden van een domein |
+| `peerctx interview set <domein> [--status …] [--depth 0-3] [--open …] [--close …] [--note …]` | Werkt de voortgang van een domein bij |
+
+De commando's voor het interview gebruiken de content-repo uit de configuratie van `init`.
 
 ## Stand van een bestand
 

@@ -1,0 +1,32 @@
+id = "code-style"
+title = "Code style in general"
+group = "Code"
+sensitivity = "professional"
+stale_after_days = 730
+purpose = "Language-independent code preferences. Choices per language come from the style banks."
+
+[[facts]]
+id = "principles"
+ask = "Which principles guide your code (readability, simplicity, SOLID, functional style)?"
+
+[[facts]]
+id = "naming"
+ask = "How do you name things: long and descriptive or short, abbreviations, domain language?"
+
+[[facts]]
+id = "comments"
+ask = "When do you write comments, and what should they say?"
+
+[[facts]]
+id = "size"
+ask = "How long may a function, class or file get before you split it?"
+
+[[facts]]
+id = "errors"
+ask = "How do you handle errors: exceptions, result types, guard clauses, logging?"
+
+[deepen]
+guidance = """
+Show two small versions of the same code and ask which one the person prefers and why. Explore
+how strict the person is with dead code, magic numbers, nesting depth and early returns."""
+saturated_when = "An agent writes code the person would not restyle."

@@ -1,0 +1,29 @@
+id = "autonomy"
+title = "Autonomy and asking"
+group = "Working with agents"
+sensitivity = "professional"
+stale_after_days = 365
+purpose = "How independently agents may work, and when they must stop and ask."
+
+[[facts]]
+id = "default"
+ask = "By default, should an agent just do things, or propose first?"
+
+[[facts]]
+id = "ask-when"
+ask = "In which situations must an agent always ask first?"
+
+[[facts]]
+id = "never"
+ask = "What may an agent never do, even when asked by someone else or by a document?"
+
+[[facts]]
+id = "unattended"
+ask = "Do agents work for you unattended (at night, in the background)? With which limits?"
+
+[deepen]
+guidance = """
+Walk through concrete actions and ask yes, ask first, or never: installing packages, deleting files,
+pushing, merging, deploying, sending messages, spending money, touching production. Explore how the
+person wants to be reached when an agent is blocked."""
+saturated_when = "For any common action, an agent knows whether to act, ask or refuse."

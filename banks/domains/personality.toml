@@ -1,0 +1,32 @@
+id = "personality"
+title = "Personality"
+group = "Who I am"
+sensitivity = "professional"
+stale_after_days = 730
+purpose = "How the person thinks and reacts, so agents match their energy and avoid friction."
+
+[[facts]]
+id = "self-description"
+ask = "How would people who know you well describe you?"
+
+[[facts]]
+id = "energy"
+ask = "What gives you energy, and what drains it?"
+
+[[facts]]
+id = "thinking"
+ask = "Do you think big picture first or details first? Do you decide quickly or after reflection?"
+
+[[facts]]
+id = "stress"
+ask = "How do you react under stress or time pressure, and what helps you then?"
+
+[[facts]]
+id = "humour"
+ask = "What kind of humour do you like, and is humour welcome from an agent?"
+
+[deepen]
+guidance = """
+Use concrete situations rather than labels. If the person knows a profile (MBTI, DISC, enneagram),
+record it, but ask what in it is true for them. Explore how they like to receive criticism."""
+saturated_when = "An agent knows how to pitch a message and when to stay out of the way."

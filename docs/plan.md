@@ -23,7 +23,7 @@ Elke agent (Claude Code, Codex, Antigravity) heeft altijd een basiscontext: wie 
 ## Van antwoord tot agentbestand
 
 ```text
-interview (skill) → answers/*.yaml → distill (skill) → profile/*.md + context/*.md → peerctx sync → agentbestanden
+interview (skill) → answers/*.toml → distill (skill) → profile/*.md + context/*.md → peerctx sync → agentbestanden
 ```
 
 | Niveau | Wat | Wanneer de agent het ziet |
@@ -105,4 +105,5 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 | --- | --- |
 | 0 | Klaar (2026-12-14): release `v0.1.0` met binaries voor Linux en macOS; Windows volgt met de volgende release |
 | 1 | Klaar (2026-12-14): rol `devbox` in `homelab-v2`, timer `peerctx-sync` elke 15 minuten |
-| 2–8, site | Gepland |
+| 2 | Klaar (2026-12-14): 23 dekkingskaarten, `answer`, `interview set`, `coverage`, skill `peerctx-interview`. Zie [Interview](interview.md) |
+| 3–8, site | Gepland |

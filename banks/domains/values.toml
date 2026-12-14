@@ -1,0 +1,33 @@
+id = "values"
+title = "Values and principles"
+group = "Who I am"
+sensitivity = "professional"
+stale_after_days = 730
+purpose = "What the person finds important, so agents make choices the person would make."
+
+[[facts]]
+id = "core"
+ask = "Which three values matter most to you, in work and in life?"
+
+[[facts]]
+id = "dislikes"
+ask = "What irritates you most in how people or tools work?"
+
+[[facts]]
+id = "quality"
+ask = "What does 'good work' mean to you? When are you proud of something you made?"
+
+[[facts]]
+id = "tradeoffs"
+ask = "When speed and quality conflict, what do you choose, and when do you make an exception?"
+
+[[facts]]
+id = "privacy"
+ask = "How do you think about privacy and data: yours, your clients', others'?"
+
+[deepen]
+guidance = """
+Ask for a concrete example for every value: a situation where it decided something. Explore
+tensions between values and how the person resolves them. Distinguish values for work from
+values in private life."""
+saturated_when = "For a new dilemma, an agent could predict which way the person leans and why."

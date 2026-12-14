@@ -1,9 +1,16 @@
 mod agent;
+mod answers;
+mod bank;
+mod builtin;
 mod config;
 mod content;
+mod coverage;
+mod date;
 mod doctor;
 mod frontmatter;
+mod interview;
 mod layers;
+mod progress;
 mod report;
 mod sensitivity;
 mod sync;
@@ -16,6 +23,7 @@ use clap::{Parser, Subcommand};
 
 use crate::config::{Config, Paths};
 use crate::content::Content;
+use crate::interview::{AnswerCommand, BankCommand, InterviewCommand};
 use crate::layers::GlobalLayer;
 use crate::sync::Action;
 
@@ -54,6 +62,21 @@ enum Command {
     Status,
     /// Check the configuration, the content repo and the agents.
     Doctor,
+    /// Show what the interview knows per domain, and what to ask next.
+    Coverage {
+        /// Machine-readable output for the interview skill.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Read the coverage maps of the interview.
+    #[command(subcommand)]
+    Bank(BankCommand),
+    /// Record and correct interview answers.
+    #[command(subcommand)]
+    Answer(AnswerCommand),
+    /// Track the progress of the interview.
+    #[command(subcommand)]
+    Interview(InterviewCommand),
 }
 
 fn main() -> ExitCode {
@@ -77,6 +100,15 @@ fn run(cli: Cli) -> Result<ExitCode> {
         Command::Sync { dry_run, force } => sync(&paths, dry_run, force),
         Command::Status => status(&paths),
         Command::Doctor => Ok(doctor::run(&paths)),
+        Command::Coverage { json } => coverage(&paths, json),
+        Command::Bank(command) => interview::bank(command).map(|()| ExitCode::SUCCESS),
+        Command::Answer(command) => {
+            interview::answer(&Config::load(&paths)?.content, command).map(|()| ExitCode::SUCCESS)
+        }
+        Command::Interview(command) => {
+            interview::interview(&Config::load(&paths)?.content, command)
+                .map(|()| ExitCode::SUCCESS)
+        }
     }
 }
 
@@ -125,5 +157,16 @@ fn status(paths: &Paths) -> Result<ExitCode> {
 
     report::print_layer(&layer, &content.root);
     report::print_changes(&changes, &paths.home);
+    Ok(ExitCode::SUCCESS)
+}
+
+fn coverage(paths: &Paths, json: bool) -> Result<ExitCode> {
+    let content = Content::load(&Config::load(paths)?.content)?;
+    let coverage = coverage::compute(&content.root, content.language, &date::today())?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&coverage)?);
+    } else {
+        coverage::print(&coverage);
+    }
     Ok(ExitCode::SUCCESS)
 }

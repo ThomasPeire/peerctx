@@ -1,0 +1,28 @@
+id = "decisions"
+title = "How I decide"
+group = "Who I am"
+sensitivity = "professional"
+stale_after_days = 730
+purpose = "How the person makes decisions, so agents prepare decisions in the form the person can use."
+
+[[facts]]
+id = "style"
+ask = "How do you make an important decision: gut, data, pros and cons, talking it over?"
+
+[[facts]]
+id = "options"
+ask = "Do you want one recommendation, or several options with trade-offs?"
+
+[[facts]]
+id = "reversibility"
+ask = "Which decisions do you want to make yourself, and which may an agent make for you?"
+
+[[facts]]
+id = "information"
+ask = "How much background do you want before deciding: the short version or everything?"
+
+[deepen]
+guidance = """
+Ask for a recent decision and how it went. Explore how the person handles uncertainty, who they
+consult, and how they want a decision to be recorded afterwards."""
+saturated_when = "An agent can prepare a decision exactly in the shape the person prefers."

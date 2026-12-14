@@ -1,0 +1,33 @@
+id = "career"
+title = "Role and career"
+group = "What I do"
+sensitivity = "professional"
+stale_after_days = 365
+purpose = "What the person does for a living and in what setting, so agents understand their daily work."
+
+[[facts]]
+id = "role"
+ask = "What is your current role, and what does a typical week look like?"
+
+[[facts]]
+id = "setting"
+ask = "In what setting do you work: employee, freelancer, own company, for clients? Size of the team?"
+
+[[facts]]
+id = "domain"
+ask = "In which business domain or sector do you work, and what do the products do?"
+
+[[facts]]
+id = "history"
+ask = "Which earlier roles or jobs shaped how you work today?"
+
+[[facts]]
+id = "responsibilities"
+ask = "What are you responsible for, and what explicitly not?"
+
+[deepen]
+guidance = """
+Do not record confidential details of employers or clients: describe roles and domains in general
+terms unless the person explicitly wants more. Explore what the person likes and dislikes in the
+work, and how they collaborate with colleagues."""
+saturated_when = "An agent understands the work context well enough to give relevant examples."

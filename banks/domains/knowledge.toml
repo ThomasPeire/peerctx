@@ -1,0 +1,28 @@
+id = "knowledge"
+title = "Notes and knowledge management"
+group = "My environment"
+sensitivity = "private"
+stale_after_days = 365
+purpose = "Where the person keeps notes, tasks and knowledge, so agents can find and file things."
+
+[[facts]]
+id = "system"
+ask = "Where do you keep notes, tasks and ideas (tool, structure)?"
+
+[[facts]]
+id = "conventions"
+ask = "Which conventions do you use (folders, tags, templates, naming)?"
+
+[[facts]]
+id = "agents"
+ask = "What may agents do in it: read, write, where?"
+
+[[facts]]
+id = "separation"
+ask = "Do you keep work and private knowledge separate? How?"
+
+[deepen]
+guidance = """
+Explore rituals (daily notes, weekly review, inbox), how tasks flow from idea to done, and what the
+person wants agents to capture automatically."""
+saturated_when = "An agent can file a note or task exactly where the person would."
