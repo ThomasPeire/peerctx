@@ -615,7 +615,7 @@
 }
 @media (max-width: 56rem) {
   .pc-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
     padding-top: 1rem;
   }
@@ -635,38 +635,20 @@
   max-width: 34rem;
   margin: 0;
 }
-.pc-cta {
-  display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  margin-top: 1.75rem;
+.pc-quickstart {
+  margin-top: 1.5rem;
+  max-width: 34rem;
 }
-.pc-cta a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2.5rem;
-  padding: 0 1.05rem;
-  border-radius: 0.5rem;
-  font-size: 0.92rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s, border-color 0.15s;
+.pc-quickstart h2 {
+  font-size: 1.15rem;
+  margin: 0;
 }
-.pc-cta .primary {
-  background: var(--pc-primary);
-  color: var(--pc-primary-ink);
+.pc-quickstart p {
+  margin: 0.5rem 0;
+  color: var(--pc-text-2);
 }
-.pc-cta .primary:hover {
-  background: color-mix(in srgb, var(--pc-primary) 88%, black);
-}
-.pc-cta .secondary {
-  border: 1px solid var(--pc-line);
-  background: var(--pc-page);
-  color: var(--pc-text);
-}
-.pc-cta .secondary:hover {
-  border-color: var(--pc-line-2);
+.pc-quickstart .expressive-code {
+  margin-block: 0.75rem;
 }
 /* Card grid, as on a product docs home page. */
 .pc-explore {
