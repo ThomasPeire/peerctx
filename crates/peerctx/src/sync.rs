@@ -384,7 +384,7 @@ mod tests {
     #[test]
     fn cleans_up_below_a_home_behind_a_symlink() {
         let dir = tempfile::tempdir().unwrap();
-        let real = dir.path().join("real");
+        let real = dir.path().canonicalize().unwrap().join("real");
         let home = dir.path().join("home");
         fs::create_dir_all(real.join("repo/.claude/rules")).unwrap();
         std::os::unix::fs::symlink(&real, &home).unwrap();
