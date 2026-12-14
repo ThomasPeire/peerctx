@@ -67,7 +67,8 @@ peerctx is publiek, dus het krijgt een eigen site: wat het is, waarom, en hoe je
 | Techniek | Astro met Starlight, gebouwd uit `docs/` (de frontmatter `title`, `description` en `lastUpdated` past al) |
 | Adres | GitHub Pages: `https://thomaspeire.github.io/peerctx/` |
 | Publicatie | Een workflow bouwt en publiceert bij elke push naar `main`; een kapotte link laat de build falen |
-| Taal | Engels als hoofdtaal, zodat iedereen het kan gebruiken; Nederlands als tweede taal via Starlight-i18n |
+| Taal | Engels, zodat iedereen het kan gebruiken. De Nederlandse `docs/` blijven de as-is-documentatie in de repo. Een Nederlandse vertaling van de site volgt pas als er Nederlandstalige gebruikers zijn: elke pagina twee keer bijhouden loont nu niet |
+| Bron | `site/src/content/docs/`, eigen Engelstalige pagina's. Niet gegenereerd uit `docs/`: de site is voor gebruikers, `docs/` beschrijft de werking voor wie aan peerctx werkt |
 
 | Pagina | Inhoud |
 | --- | --- |
@@ -111,4 +112,5 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 | 6 | Klaar (2026-12-14): scopes per map en repo, zijdeuren verborgen via `.git/info/exclude`, `post-checkout`-hook voor nieuwe worktrees, `where`, `sync --here`, `scope new\|list\|export`, skill `peerctx-scope`. De stacklaag volgt met fase 5. Zie [Scopes](scopes.md) |
 | 5 | Klaar voor .NET (2026-12-14): stijlbank `dotnet` met 21 keuzevragen, `stack list\|choices\|choose\|build\|copy`, gegenereerde `.editorconfig`, `principles.md` als stacklaag, skill `peerctx-style`. Nog te doen: stijlbanken voor TypeScript/React, Rust en infra, en de controle met `dotnet format`. Zie [Codestijl](codestijl.md) |
 | 7 | Klaar (2026-12-14): `gap add\|list\|close`, gaten eerst in `coverage`, `answer list --stale` en `answer confirm`, opfrismodus in de interviewskill, instructie onderaan het globale bestand, skill `peerctx-learn`. Het ontwerp sprak van `interview --refresh`; dat werd een modus van de skill. Zie [Interview](interview.md#feedbacklus). Nog te doen door jou: projectmemory verhuizen met `peerctx-learn` |
-| 8, site | Gepland |
+| Site | Gebouwd (2026-12-14): Starlight in `site/`, workflow `site.yml` bouwt bij elke PR en publiceert vanaf `main` op GitHub Pages; linkcontrole met `starlight-links-validator`. Pagina's: start, Getting started, Concepts, Interview, Code style, Scopes, drie gidsen, referentie en vergelijking. `peerctx new` zet een content-repo klaar. Agent-containers volgen met fase 8 |
+| 8 | Gepland |

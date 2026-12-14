@@ -23,7 +23,7 @@ peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werk
 | --- | --- | --- |
 | Globaal | `context/*.md` | Werkt |
 | Machine | `machines/<naam>.toml` en `.md` | Werkt |
-| Opdracht | `engagements/<naam>/` | Het niveau werkt; matchen op pad en remote volgt |
+| Opdracht | `engagements/<naam>/` | Het niveau, en `context.md` in elke scope van de opdracht |
 | Stack | `stacks/<naam>/` | Zie [Codestijl](codestijl.md) |
 | Map en repo | `scopes/<naam>/`, de `AGENTS.md` van de repo | Zie [Scopes](scopes.md) |
 
