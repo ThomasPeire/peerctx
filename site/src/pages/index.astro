@@ -33,14 +33,17 @@ peerctx init --content my-context --machine laptop
 peerctx sync`;
 ---
 
-<StarlightPage frontmatter={{ title: 'Your preferences across AI chats', description: 'Tell your AI assistants how you like to work. Save your preferences once and use them in new chats with Claude Code, Codex and Antigravity.', tableOfContents: false, template: 'splash' }}>
+<StarlightPage frontmatter={{ title: 'Shared instructions for AI assistants across computers', description: 'Keep one set of instructions for Claude Code, Codex and Antigravity. Update a rule once and sync it to your laptop, desktop or virtual machine.', tableOfContents: false, template: 'splash' }}>
   <div class="pc-page pc-home">
     <div class="pc-hero-band not-content">
       <section class="pc-hero">
         <div>
-          <h1 id="_top" tabindex="-1">Stop repeating yourself in every AI chat</h1>
+          <h1 id="_top" tabindex="-1">Keep your AI assistants in sync across computers</h1>
           <p class="pc-lede">
-            Tell your assistant how you like to work. With peerctx, you can save those preferences and choose which ones Claude Code, Codex and Antigravity get when you start a new chat.
+            You change a rule for Claude Code on your laptop. Codex on your desktop still follows the old rule. Your virtual machine has a third copy to keep up to date.
+          </p>
+          <p class="pc-lede">
+            With peerctx, you keep those instructions in one place. Edit a rule once and sync each computer. Claude Code, Codex and Antigravity then get the current rules for that machine and project.
           </p>
           <a class="pc-start-link" href="#quickstart">How to get started <Fragment set:html={svgIcon('arrow')} /></a>
         </div>
@@ -61,6 +64,7 @@ peerctx sync`;
         <li>Open your assistant and say <strong>“Start the peerctx interview.”</strong> Answer a few questions about how you like to work.</li>
         <li>Ask it to turn your answers into instructions. Review them, then run <code>peerctx sync</code>. Your next chat starts with those instructions.</li>
       </ol>
+      <p class="pc-section-text">Using another computer? <a href={withBase('/getting-started/#add-another-computer')}>Connect it to the same instructions.</a></p>
     </section>
 
     <section class="pc-section">
