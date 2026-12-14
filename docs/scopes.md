@@ -4,7 +4,7 @@ description: Context per map en per repo, ook voor een map met meerdere repo's, 
 lastUpdated: 2026-12-14
 ---
 
-Stand: **gebouwd** (fase 6 in het [plan](plan.md)). Enkel de stacklaag volgt nog, met [Codestijl](codestijl.md).
+Stand: **gebouwd** (fase 6 in het [plan](plan.md)). De stacklaag komt uit [Codestijl](codestijl.md).
 
 Een scope is een benoemde plek met context: een map met meerdere repo's (bv. een product met meerdere services) of één repo. Elke scope hoort bij een opdracht, en die bepaalt de gevoeligheid.
 
@@ -29,7 +29,7 @@ scopes/
 | `engagement` | De opdracht. Een repo-scope met `parent` erft die van de ouder |
 | `parent` | Optioneel: de map-scope waaronder de repo valt |
 | `remotes` | Bij `repo`: glob-patronen op de git-remote |
-| `stacks` | Stacks die hier gelden (zie [Codestijl](codestijl.md)). Nu enkel getoond door `status` en `where` |
+| `stacks` | Stacks die hier gelden (zie [Codestijl](codestijl.md)). Hun `principles.md` komt in de scopebestanden, hun bestanden (zoals `.editorconfig`) in de gemapte map |
 
 `context.md` is gewone Markdown zonder frontmatter. Een scope zonder `context.md` matcht wel, maar schrijft niets.
 
@@ -124,7 +124,7 @@ Van specifiek naar algemeen. Wat hoger staat, wint:
 | 1 | Team | De gecommitte `AGENTS.md` van de repo |
 | 2 | Repo-scope | `scopes/<repo>/` |
 | 3 | Map-scope | `scopes/<map>/` |
-| 4 | Stack | `stacks/<naam>/` (gepland, fase 5) |
+| 4 | Stack | `stacks/<naam>/principles.md` |
 | 5 | Opdracht | `engagements/<naam>/` |
 | 6 | Machine | `machines/<naam>.md` |
 | 7 | Globaal | `context/` |

@@ -156,6 +156,7 @@ mod tests {
                 })
                 .collect(),
             scopes: BTreeMap::new(),
+            stacks: BTreeMap::new(),
             machines: BTreeMap::from([(
                 "laptop".to_string(),
                 Machine {

@@ -50,6 +50,9 @@ pub struct Site<'a> {
     pub engagement: &'a str,
     /// Stacks of the repo scope and the folder scope.
     pub stacks: Vec<&'a str>,
+    /// Stack files written into a folder (such as `.editorconfig`), with
+    /// their source in the content repo.
+    pub files: Vec<(&'a str, PathBuf)>,
     /// Most specific first.
     pub layers: Vec<Layer<'a>>,
 }
@@ -131,24 +134,37 @@ impl<'a> Scopes<'a> {
     }
 
     fn folder_site(&self, name: &'a str, path: &Path) -> Site<'a> {
-        let engagement = self.content.scope_engagement(&self.content.scopes[name]);
+        let scope = &self.content.scopes[name];
+        let stacks = stacks([Some(scope)]);
+        let files = stacks
+            .iter()
+            .flat_map(|stack| {
+                let dir = self.content.root.join("stacks").join(stack);
+                self.content.stacks[*stack]
+                    .files
+                    .iter()
+                    .map(move |file| (file.as_str(), dir.join(file)))
+            })
+            .collect();
         Site {
             path: path.to_path_buf(),
             place: Place::Folder,
             scope: None,
             folder: Some(name),
             covered: Vec::new(),
-            engagement,
-            stacks: stacks([Some(&self.content.scopes[name])]),
+            engagement: self.content.scope_engagement(scope),
+            stacks,
+            files,
             layers: self.folder_layers(name),
         }
     }
 
-    /// The layers written into a folder: its scope and its engagement.
+    /// The layers written into a folder: its scope, its stacks and its engagement.
     fn folder_layers(&self, name: &str) -> Vec<Layer<'a>> {
         let scope = &self.content.scopes[name];
         let mut layers = Vec::new();
         self.push_scope(&mut layers, name, scope);
+        self.push_stacks(&mut layers, &stacks([Some(scope)]));
         self.push_engagement(&mut layers, self.content.scope_engagement(scope));
         layers
     }
@@ -166,6 +182,10 @@ impl<'a> Scopes<'a> {
             (None, None) => return None,
         };
 
+        let stacks = stacks([
+            scope.map(|(_, scope)| scope),
+            folder.map(|folder| &self.content.scopes[folder]),
+        ]);
         let mut layers = Vec::new();
         if let Some((name, scope)) = scope {
             self.push_scope(&mut layers, name, scope);
@@ -173,6 +193,7 @@ impl<'a> Scopes<'a> {
         if let Some(folder) = folder {
             self.push_scope(&mut layers, folder, &self.content.scopes[folder]);
         }
+        self.push_stacks(&mut layers, &stacks);
         self.push_engagement(&mut layers, engagement);
         let covered = containing
             .map(|name| {
@@ -187,10 +208,8 @@ impl<'a> Scopes<'a> {
             place: Place::Repo(repo),
             scope: scope.map(|(name, _)| name),
             covered,
-            stacks: stacks([
-                scope.map(|(_, scope)| scope),
-                folder.map(|folder| &self.content.scopes[folder]),
-            ]),
+            stacks,
+            files: Vec::new(),
             folder,
             engagement,
             layers,
@@ -243,6 +262,17 @@ impl<'a> Scopes<'a> {
         }
     }
 
+    fn push_stacks(&self, layers: &mut Vec<Layer<'a>>, stacks: &[&str]) {
+        for stack in stacks {
+            if let Some(body) = &self.content.stacks[*stack].principles {
+                layers.push(Layer {
+                    source: format!("stacks/{stack}/principles.md"),
+                    body,
+                });
+            }
+        }
+    }
+
     fn push_engagement(&self, layers: &mut Vec<Layer<'a>>, engagement: &str) {
         if let Some(body) = &self.content.engagements[engagement].context {
             layers.push(Layer {
@@ -261,13 +291,24 @@ impl Site<'_> {
         }
     }
 
-    /// The files for the agents on this machine; none when no layer has text.
+    /// The files for the agents on this machine, plus a folder's stack files.
+    /// No agent files when no layer has text.
     pub fn outputs(&self, agents: &[Agent]) -> Vec<Output> {
+        let mut outputs: Vec<Output> = self
+            .files
+            .iter()
+            .filter_map(|(name, source)| {
+                let contents = std::fs::read(source).ok()?;
+                Some(Output {
+                    path: self.path.join(name),
+                    contents,
+                })
+            })
+            .collect();
         if self.layers.is_empty() {
-            return Vec::new();
+            return outputs;
         }
         let all: Vec<&Layer> = self.layers.iter().collect();
-        let mut outputs = Vec::new();
         match &self.place {
             Place::Folder => {
                 outputs.push(self.output("AGENTS.md", document(&all, None)));
@@ -314,7 +355,12 @@ impl Site<'_> {
             Place::Folder => &["AGENTS.md", "CLAUDE.md"],
             Place::Repo(_) => &SIDE_DOORS,
         };
-        names.iter().map(|name| self.path.join(name)).collect()
+        names
+            .iter()
+            .copied()
+            .chain(self.files.iter().map(|(name, _)| *name))
+            .map(|name| self.path.join(name))
+            .collect()
     }
 
     /// Keeps the side doors out of `git status`, and installs the hook that
