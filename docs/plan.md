@@ -55,7 +55,32 @@ Welke opdracht actief is, volgt uit het pad en de git-remote, zodat één toeste
 | **5. Codestijl** | Stijlbanken met keuzevragen en codefragmenten, daarna "waarom?" en "uitzonderingen?". Uitvoer: `.editorconfig` (of een lintconfig) en `style.md` voor wat niet afdwingbaar is. Eerst .NET, dan TypeScript/React, Rust en infra | `dotnet format` met die `.editorconfig` geeft geen verrassingen |
 | **6. Opdracht + project** | Matchen op pad en remote, `peerctx project link` (stacks, opdrachtregels, `projects/<repo>.md`), `post-checkout`-hook voor worktrees, waarschuwing zonder match | Een nieuwe worktree heeft meteen de juiste stack en opdracht |
 | **7. Feedbacklus** | Skill `peerctx-learn`: feedback die over projecten heen gaat, wordt een voorstel aan de content-repo; gaten uit gebruik gaan naar `coverage`. `interview --refresh`. Peerhub als kanaal op de gsm voor vragen zonder code | Projectmemory met algemene regels is verhuisd |
+| **Site** | Doorlopend vanaf fase 1: eerst startpagina, Aan de slag, Concepten en Referentie, plus `peerctx new`; elke volgende fase voegt haar pagina toe | Iemand zonder voorkennis heeft binnen 10 minuten een eigen content-repo en een gesynchroniseerde agent |
 | **8. Uitrol** | Alle toestellen (ook Windows), agent-containers, skills uit `dotfiles` verhuisd | Elk toestel geeft bij `doctor` groen |
+
+## Publieke site
+
+peerctx is publiek, dus het krijgt een eigen site: wat het is, waarom, en hoe je ermee begint. De site groeit mee met elke fase.
+
+| | |
+| --- | --- |
+| Techniek | Astro met Starlight, gebouwd uit `docs/` (de frontmatter `title`, `description` en `lastUpdated` past al) |
+| Adres | GitHub Pages: `https://thomaspeire.github.io/peerctx/` |
+| Publicatie | Een workflow bouwt en publiceert bij elke push naar `main`; een kapotte link laat de build falen |
+| Taal | Engels als hoofdtaal, zodat iedereen het kan gebruiken; Nederlands als tweede taal via Starlight-i18n |
+
+| Pagina | Inhoud |
+| --- | --- |
+| Startpagina | Wat peerctx is in één zin, het probleem (elke agent begint blanco, elke tool een ander bestand), de drie kernideeën (één bron, lagen met gevoeligheid, gevuld door een interview) en een terminalvoorbeeld |
+| Aan de slag | Installeren (release, later Homebrew, winget en AUR), een content-repo maken met `peerctx new`, `init`, `sync`, `status` |
+| Concepten | Lagen, gevoeligheid en disclosure, opdrachten, eigendom van bestanden, antwoorden → profiel → context |
+| Het interview | Hoe het werkt, dekkingskaarten, hervatten, `coverage`, privacy |
+| Codestijl | Keuzevragen met voorbeelden, wat in `.editorconfig` komt en wat in `style.md` |
+| Gidsen | Een consultant met meerdere klanten, een werklaptop zonder privécontext, agent-containers |
+| Referentie | Content-repo, commando's, agents en hun paden |
+| Vergelijking | Tegenover een handgeschreven `CLAUDE.md`/`AGENTS.md`, dotfiles en CretSpec: wat elk goed doet en wanneer je wat kiest |
+
+Daarbij komt een commando `peerctx new <map>` dat een lege content-repo opzet (`peerctx.toml`, `self`, één machine, voorbeeldcontext), zodat een nieuwe gebruiker niet van nul begint.
 
 ## Domeinen van het interview
 
@@ -79,4 +104,4 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 | Fase | Stand |
 | --- | --- |
 | 0 | Bezig |
-| 1–8 | Gepland |
+| 1–8, site | Gepland |
