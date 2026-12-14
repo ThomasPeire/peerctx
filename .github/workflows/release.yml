@@ -31,7 +31,10 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
+      # The repo uses SHA-256 object IDs.
+      - uses: actions/checkout@v6
+        with:
+          object-format: sha256
       - run: rustup toolchain install && rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Pack
