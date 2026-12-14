@@ -1,6 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import TerminalExample from '../components/TerminalExample.astro';
+import PreferenceExample from '../components/PreferenceExample.astro';
 import { Code } from '@astrojs/starlight/components';
 import { getEntry } from 'astro:content';
 import { svgIcon } from '../visuals/icons';
@@ -25,30 +25,43 @@ const read = await Promise.all(
   }),
 );
 
-const setup = `peerctx new my-context --machine laptop
+const setup = `# Create a folder for your preferences.
+peerctx new my-context --machine laptop
+# Tell this computer which folder to use.
 peerctx init --content my-context --machine laptop
+# Give your assistants the instructions and interview tools.
 peerctx sync`;
 ---
 
-<StarlightPage frontmatter={{ title: 'Context for coding agents', description: 'Sync your coding style and project rules from one Git repo to Claude Code, Codex and Antigravity.', tableOfContents: false, template: 'splash' }}>
+<StarlightPage frontmatter={{ title: 'Your preferences across AI chats', description: 'Tell your AI assistants how you like to work. Save your preferences once and use them in new chats with Claude Code, Codex and Antigravity.', tableOfContents: false, template: 'splash' }}>
   <div class="pc-page pc-home">
     <div class="pc-hero-band not-content">
       <section class="pc-hero">
         <div>
-          <h1 id="_top" tabindex="-1">Tell your coding agents how you work</h1>
+          <h1 id="_top" tabindex="-1">Stop repeating yourself in every AI chat</h1>
           <p class="pc-lede">
-            peerctx turns your preferences and feedback into instructions for Claude Code, Codex and Antigravity. You keep them in one Git repo and sync the rules each machine and project needs.
+            Tell your assistant how you like to work. With peerctx, you can save those preferences and choose which ones Claude Code, Codex and Antigravity get when you start a new chat.
           </p>
-          <section class="pc-quickstart" aria-labelledby="quickstart">
-            <h2 id="quickstart">Get started</h2>
-            <p><a href={withBase('/getting-started/#install')}>Install peerctx</a>, then run these three commands.</p>
-            <Code code={setup} lang="sh" />
-            <p>Open your agent and say <strong>“Start the peerctx interview.”</strong> Ask it to turn your answers into instructions, then run <code>peerctx sync</code> again.</p>
-          </section>
+          <a class="pc-start-link" href="#quickstart">How to get started <Fragment set:html={svgIcon('arrow')} /></a>
         </div>
-        <TerminalExample />
+        <PreferenceExample />
       </section>
     </div>
+
+    <section id="quickstart" class="pc-section pc-quickstart" aria-labelledby="quickstart-title">
+      <h2 id="quickstart-title" class="pc-section-title">Try it with your assistant</h2>
+      <ol>
+        <li>
+          <a href={withBase('/getting-started/#install')}>Install peerctx</a> on the computer where you use your assistant. Then run the three setup commands below.
+          <details>
+            <summary>Show the setup commands</summary>
+            <Code code={setup} lang="sh" />
+          </details>
+        </li>
+        <li>Open your assistant and say <strong>“Start the peerctx interview.”</strong> Answer a few questions about how you like to work.</li>
+        <li>Ask it to turn your answers into instructions. Review them, then run <code>peerctx sync</code>. Your next chat starts with those instructions.</li>
+      </ol>
+    </section>
 
     <section class="pc-section">
       <h2 class="pc-section-title">Explore the documentation</h2>

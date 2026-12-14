@@ -635,21 +635,22 @@
   max-width: 34rem;
   margin: 0;
 }
-.pc-quickstart {
-  margin-top: 1.5rem;
-  max-width: 34rem;
+.pc-start-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--pc-primary);
+  color: var(--pc-primary-ink);
+  font-weight: 600;
+  text-decoration: none;
 }
-.pc-quickstart h2 {
-  font-size: 1.15rem;
-  margin: 0;
-}
-.pc-quickstart p {
-  margin: 0.5rem 0;
-  color: var(--pc-text-2);
-}
-.pc-quickstart .expressive-code {
-  margin-block: 0.75rem;
-}
+.pc-start-link:hover { text-decoration: underline; }
+.pc-quickstart ol { max-width: 46rem; }
+.pc-quickstart details { margin-top: 0.5rem; }
+.pc-quickstart summary { cursor: pointer; color: var(--pc-link); }
 /* Card grid, as on a product docs home page. */
 .pc-explore {
   display: grid;
