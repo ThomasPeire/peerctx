@@ -41,7 +41,7 @@ Een opdracht is een context waarin je werkt: jezelf (`self`), je eigen bedrijf, 
 1. Wat ze van jou mag zien: `disclosure` = `public`, `professional` of `private`.
 2. Wat bij haar hoort: eigen regels, stackafwijkingen en skills, eventueel uit een eigen repo (`source`) als ze vertrouwelijk zijn.
 
-Welke opdracht actief is, volgt uit het pad en de git-remote, zodat één toestel meerdere klanten kan bedienen. Het globale bestand volgt de strengste opdracht van de machine; de laag van een opdracht komt in de repo zelf (via `.git/info/exclude`). Codex en Antigravity zoeken immers maar tot de root van de repo. Een map zonder match op een toestel met meerdere opdrachten krijgt enkel `public`.
+Welke opdracht actief is, volgt uit de scope van de map of repo (zie [Scopes](scopes.md)), zodat één toestel meerdere klanten kan bedienen. Het globale bestand volgt de strengste opdracht van de machine; de laag van een opdracht komt in de repo zelf (via `.git/info/exclude`). Codex en Antigravity zoeken immers maar tot de root van de repo. Een map zonder match op een toestel met meerdere opdrachten krijgt enkel `public`.
 
 ## Fasen
 
@@ -52,8 +52,8 @@ Welke opdracht actief is, volgt uit het pad en de git-remote, zodat één toeste
 | **2. Interview-engine** | Schema voor dekkingskaarten (domein, minimale feiten, triggers voor verdieping, verzadiging, gevoeligheid). Skill `peerctx-interview` met hervatten en samenvattingen per blok. `peerctx coverage` | Stoppen na 20 minuten en een dag later verdergaan werkt, zonder dubbele vragen |
 | **3. Breed interview** | Dekkingskaarten voor alle domeinen (zie hieronder); het interview zelf, over meerdere sessies | Elk domein is verzadigd of bewust overgeslagen |
 | **4. Distilleren** | Skill `peerctx-distill`: `profile/` en `context/`, gefilterd op gevoeligheid per machine | De context blijft onder het budget, en een werkmachine krijgt geen privéfeiten |
-| **5. Codestijl** | Stijlbanken met keuzevragen en codefragmenten, daarna "waarom?" en "uitzonderingen?". Uitvoer: `.editorconfig` (of een lintconfig) en `style.md` voor wat niet afdwingbaar is. Eerst .NET, dan TypeScript/React, Rust en infra | `dotnet format` met die `.editorconfig` geeft geen verrassingen |
-| **6. Opdracht + project** | Matchen op pad en remote, `peerctx project link` (stacks, opdrachtregels, `projects/<repo>.md`), `post-checkout`-hook voor worktrees, waarschuwing zonder match | Een nieuwe worktree heeft meteen de juiste stack en opdracht |
+| **5. Codestijl** | Drie lagen: afdwingbaar (`.editorconfig`, lintconfig), principes (clean code, SOLID, foutafhandeling, testaanpak … als proza met goed/fout-voorbeelden) en werkwijze (skills). Keuzevragen voor het afdwingbare, scenariovragen voor de principes. Eerst .NET, dan TypeScript/React, Rust en infra. Ontwerp: [Codestijl](codestijl.md) | `dotnet format` met die `.editorconfig` geeft geen verrassingen, en een agent volgt de principes in een refactor zonder dat je iets zegt |
+| **6. Scopes** | Context per map (ook een map met meerdere repo's) en per repo: `scopes/<naam>/`, repo's matchen op remote, mappen op een pad per machine. Schrijven in de map zelf en via zijdeuren in elke repo eronder (`.claude/rules/`, `AGENTS.override.md`, `.agents/rules/`), verborgen via `.git/info/exclude`. `scope new`, `interview --scope`, `where`, `sync --here`, `export`, `post-checkout`-hook. Ontwerp: [Scopes](scopes.md) | In een map met meerdere repo's ziet elke agent de map-scope, `git status` blijft leeg, en `peerctx where` legt overal uit waar de context vandaan komt |
 | **7. Feedbacklus** | Skill `peerctx-learn`: feedback die over projecten heen gaat, wordt een voorstel aan de content-repo; gaten uit gebruik gaan naar `coverage`. `interview --refresh`. Peerhub als kanaal op de gsm voor vragen zonder code | Projectmemory met algemene regels is verhuisd |
 | **Site** | Doorlopend vanaf fase 1: eerst startpagina, Aan de slag, Concepten en Referentie, plus `peerctx new`; elke volgende fase voegt haar pagina toe | Iemand zonder voorkennis heeft binnen 10 minuten een eigen content-repo en een gesynchroniseerde agent |
 | **8. Uitrol** | Alle toestellen (ook Windows), agent-containers, skills uit `dotfiles` verhuisd | Elk toestel geeft bij `doctor` groen |
@@ -75,8 +75,8 @@ peerctx is publiek, dus het krijgt een eigen site: wat het is, waarom, en hoe je
 | Aan de slag | Installeren (release, later Homebrew, winget en AUR), een content-repo maken met `peerctx new`, `init`, `sync`, `status` |
 | Concepten | Lagen, gevoeligheid en disclosure, opdrachten, eigendom van bestanden, antwoorden → profiel → context |
 | Het interview | Hoe het werkt, dekkingskaarten, hervatten, `coverage`, privacy |
-| Codestijl | Keuzevragen met voorbeelden, wat in `.editorconfig` komt en wat in `style.md` |
-| Gidsen | Een consultant met meerdere klanten, een werklaptop zonder privécontext, agent-containers |
+| Codestijl | De drie lagen, keuze- en scenariovragen, wat in `.editorconfig` komt en wat in `principles.md` |
+| Gidsen | Een consultant met meerdere klanten, een product met meerdere repo's, een werklaptop zonder privécontext, agent-containers |
 | Referentie | Content-repo, commando's, agents en hun paden |
 | Vergelijking | Tegenover een handgeschreven `CLAUDE.md`/`AGENTS.md`, dotfiles en CretSpec: wat elk goed doet en wanneer je wat kiest |
 

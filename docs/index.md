@@ -12,6 +12,8 @@ peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werk
 | [Agents](agents.md) | Waar peerctx voor elke agent schrijft |
 | [Interview](interview.md) | Dekkingskaarten, antwoorden, voortgang en coverage |
 | [Commando's](commandos.md) | Alle commando's van de CLI |
+| [Codestijl](codestijl.md) | Ontwerp: afdwingbaar, principes en werkwijze (gepland) |
+| [Scopes](scopes.md) | Ontwerp: context per map en repo, en waar peerctx schrijft (gepland) |
 | [Plan](plan.md) | Fasen en wat nog komt |
 
 ## Lagen
@@ -21,7 +23,8 @@ peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werk
 | Globaal | `context/*.md` | Werkt |
 | Machine | `machines/<naam>.toml` en `.md` | Werkt |
 | Opdracht | `engagements/<naam>/` | Het niveau werkt; matchen op pad en remote volgt |
-| Stack en project | `stacks/<naam>/`, de `AGENTS.md` van de repo | Gepland |
+| Stack | `stacks/<naam>/` | Gepland, zie [Codestijl](codestijl.md) |
+| Map en repo | `scopes/<naam>/`, de `AGENTS.md` van de repo | Gepland, zie [Scopes](scopes.md) |
 
 ## Gevoeligheid
 
