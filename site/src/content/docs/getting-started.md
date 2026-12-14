@@ -50,3 +50,23 @@ Ask your agent: "start the peerctx interview" (in Claude Code also `/peerctx-int
 When enough is known, ask it to "distill my peerctx profile". That turns the answers into a short context, loaded in every session, and a full profile that agents read when it is relevant.
 
 Next: [Concepts](/peerctx/concepts/), or the [interview](/peerctx/interview/) in detail.
+
+## Add another computer
+
+Use the same private content repo on both computers. For example, to give Codex on your own virtual machine the preferences you saved on your laptop:
+
+1. On the laptop, add `machines/vm.toml` to your content repo with the settings below. Commit and push it along with the instructions you want to share.
+
+   ```toml
+   engagements = ["self"]
+   agents = ["codex"]
+   ```
+
+2. On the VM, install peerctx and clone that private repo. From inside the clone, run:
+
+   ```sh
+   peerctx init --content . --machine vm
+   peerctx sync
+   ```
+
+3. When you change a preference on the laptop, commit and push the update. In the VM’s clone, run `git pull --ff-only` and then `peerctx sync`. Open a new Codex chat to use the updated instructions.
