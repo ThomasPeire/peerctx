@@ -12,7 +12,10 @@ lastUpdated: 2026-12-14
 | `peerctx sync --dry-run` | Toont wat zou veranderen, zonder te schrijven |
 | `peerctx sync --force` | Overschrijft ook conflicten |
 | `peerctx status` | Toont machine, opdrachten, niveau, welke contextbestanden mee- of niet meegaan, de lengte, de scopes op de machine en de stand van elk bestand |
-| `peerctx where` | Toont voor de huidige map de repo, de remotes, de scope, de lagen van specifiek naar algemeen met hun bronbestand, en wat peerctx hier schrijft |
+| `peerctx scope new <naam> --folder <pad> \| --repo [--engagement …] [--parent …]` | Maakt een scope aan in de content-repo. Zie [Scopes](scopes.md) |
+| `peerctx scope list` | Elke scope en waar hij op deze machine geldt |
+| `peerctx scope export <scope>` | Voorstel voor een gecommitte `AGENTS.md` van een repo |
+| `peerctx where` | Toont voor de huidige map de repo, de remotes, de hook, de scope, de lagen van specifiek naar algemeen met hun bronbestand, en wat peerctx hier schrijft |
 | `peerctx doctor` | Controleert de configuratie, de content-repo, de agents op het `PATH`, de gemapte mappen en de bestanden. Exitcode 1 bij een fout |
 | `peerctx coverage [--json]` | Wat het interview weet per domein, de gaten en het volgende domein |
 | `peerctx bank list` | De domeinen van het interview |

@@ -199,7 +199,7 @@ impl<'a> Scopes<'a> {
 
     /// The first repo scope of an engagement on this machine with a pattern
     /// that matches one of the remotes.
-    fn matching_scope(&self, remotes: &[String]) -> Option<(&'a str, &'a Scope)> {
+    pub fn matching_scope(&self, remotes: &[String]) -> Option<(&'a str, &'a Scope)> {
         self.content
             .scopes
             .iter()
@@ -217,6 +217,12 @@ impl<'a> Scopes<'a> {
     fn is_active(&self, scope: &Scope) -> bool {
         let engagement = self.content.scope_engagement(scope);
         self.machine.engagements.iter().any(|e| e == engagement)
+    }
+
+    /// The mapped folder scope that contains `path`, if any.
+    pub fn folder_of(&self, path: &Path) -> Option<&'a str> {
+        let path = path.canonicalize().ok()?;
+        self.containing_folder(&path).map(|(name, _)| name)
     }
 
     /// The deepest mapped folder that contains `path`.
@@ -311,13 +317,18 @@ impl Site<'_> {
         names.iter().map(|name| self.path.join(name)).collect()
     }
 
-    /// Keeps the side doors out of `git status`.
-    pub fn hide(&self) -> Result<()> {
+    /// Keeps the side doors out of `git status`, and installs the hook that
+    /// gives a new worktree its side doors.
+    pub fn install(&self) -> Result<()> {
         match &self.place {
             Place::Folder => Ok(()),
             Place::Repo(repo) => {
                 let patterns = SIDE_DOORS.map(|door| format!("/{door}"));
-                repo.exclude(&patterns.each_ref().map(String::as_str))
+                repo.exclude(&patterns.each_ref().map(String::as_str))?;
+                if hook(repo)? == Hook::Missing {
+                    write_hook(repo)?;
+                }
+                Ok(())
             }
         }
     }
@@ -328,6 +339,61 @@ impl Site<'_> {
             contents: text.into_bytes(),
         }
     }
+}
+
+/// The `post-checkout` hook of a repo, as far as peerctx is concerned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hook {
+    /// Written by peerctx and current.
+    Installed,
+    /// No hook, or an older one from peerctx: `sync` writes it.
+    Missing,
+    /// The repo has its own hook; peerctx leaves it alone.
+    Own,
+    /// `core.hooksPath` points elsewhere (husky and the like); peerctx leaves it alone.
+    Elsewhere,
+}
+
+const HOOK_MARKER: &str = "# Written by peerctx";
+
+/// Runs `sync --here` after a branch checkout, which includes `git worktree
+/// add`. Never fails the checkout.
+const HOOK: &str = "#!/bin/sh
+# Written by peerctx: gives a new checkout or worktree its context files.
+# peerctx never overwrites a post-checkout hook it did not write.
+[ \"$3\" = 1 ] || exit 0
+command -v peerctx >/dev/null 2>&1 || exit 0
+peerctx sync --here >/dev/null 2>&1 || true
+";
+
+fn hook_path(repo: &Repo) -> PathBuf {
+    repo.common_dir.join("hooks/post-checkout")
+}
+
+pub fn hook(repo: &Repo) -> Result<Hook> {
+    if repo.config("core.hooksPath")?.is_some() {
+        return Ok(Hook::Elsewhere);
+    }
+    Ok(match std::fs::read_to_string(hook_path(repo)) {
+        Ok(text) if text == HOOK => Hook::Installed,
+        Ok(text) if text.contains(HOOK_MARKER) => Hook::Missing,
+        Ok(_) => Hook::Own,
+        Err(_) => Hook::Missing,
+    })
+}
+
+fn write_hook(repo: &Repo) -> Result<()> {
+    let path = hook_path(repo);
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(&path, HOOK)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(())
 }
 
 const GENERATED: &str =

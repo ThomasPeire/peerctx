@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::layers::{GlobalLayer, LINE_BUDGET};
 use crate::machine::Plan;
-use crate::scopes::{Place, Site};
+use crate::scopes::{self, Hook, Place, Site};
 use crate::sync::{Action, Change};
 
 pub fn print_layer(layer: &GlobalLayer, content_root: &Path) {
@@ -110,6 +110,14 @@ pub fn print_where(plan: &Plan, dir: &Path, home: &Path) {
             repo.remotes.join(", ")
         };
         println!("Remotes      {remotes}");
+        let hook = match scopes::hook(repo) {
+            Ok(Hook::Installed) => "post-checkout runs `peerctx sync --here`",
+            Ok(Hook::Missing) => "not yet: `peerctx sync` installs it",
+            Ok(Hook::Own) => "the repo has its own post-checkout; left alone",
+            Ok(Hook::Elsewhere) => "core.hooksPath is set; left alone",
+            Err(_) => "unknown",
+        };
+        println!("Hook         {hook}");
     }
     println!("Scope        {}", describe(site));
     println!();
