@@ -1,0 +1,31 @@
+---
+title: peerctx
+description: Eén bron van context voor je coding agents, globaal, per machine, per opdracht en per project.
+lastUpdated: 2026-12-14
+---
+
+peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werkt en je codestijl. De inhoud staat in een eigen, privé content-repo. peerctx schrijft ze voor elke agent op elke machine, gefilterd op wat die machine mag zien.
+
+| Pagina | Inhoud |
+| --- | --- |
+| [Content-repo](content-repo.md) | De mappen en bestanden die peerctx leest |
+| [Agents](agents.md) | Waar peerctx voor elke agent schrijft |
+| [Commando's](commandos.md) | `init`, `sync`, `status`, `doctor` |
+| [Plan](plan.md) | Fasen en wat nog komt |
+
+## Lagen
+
+| Laag | Bron | Stand |
+| --- | --- | --- |
+| Globaal | `context/*.md` | Werkt |
+| Machine | `machines/<naam>.toml` en `.md` | Werkt |
+| Opdracht | `engagements/<naam>/` | Het niveau werkt; matchen op pad en remote volgt |
+| Stack en project | `stacks/<naam>/`, de `AGENTS.md` van de repo | Gepland |
+
+## Gevoeligheid
+
+Elk contextbestand heeft een niveau: `public` < `professional` < `private`. Elke opdracht zegt tot welk niveau ze mag zien (`disclosure`). Het globale bestand op een machine geldt in elke map, dus het volgt de strengste opdracht van die machine. Een werklaptop met een klant (`professional`) krijgt zo nooit je privécontext.
+
+## Eigendom van bestanden
+
+peerctx houdt de SHA-256 bij van elk bestand dat het schrijft (op Linux in `~/.local/state/peerctx/state.json`). Een bestand wordt enkel vervangen of verwijderd zolang het die hash nog heeft. Een bestaand bestand dat peerctx niet schreef, of een bestand dat met de hand is aangepast, geeft een conflict. `sync --force` overschrijft het pas als je dat vraagt.

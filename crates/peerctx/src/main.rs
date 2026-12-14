@@ -1,0 +1,129 @@
+mod agent;
+mod config;
+mod content;
+mod doctor;
+mod frontmatter;
+mod layers;
+mod report;
+mod sensitivity;
+mod sync;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use anyhow::{Context, Result};
+use clap::{Parser, Subcommand};
+
+use crate::config::{Config, Paths};
+use crate::content::Content;
+use crate::layers::GlobalLayer;
+use crate::sync::Action;
+
+/// One source of context for your coding agents.
+#[derive(Parser)]
+#[command(version, about)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Link this machine to a content repo.
+    Init {
+        /// Local checkout of the content repo.
+        #[arg(long)]
+        content: PathBuf,
+        /// This machine's name in the content repo (machines/<name>.toml).
+        #[arg(long)]
+        machine: String,
+        /// Replace an existing configuration.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Write the context and skills for every agent on this machine.
+    Sync {
+        /// Show what would change without writing anything.
+        #[arg(long)]
+        dry_run: bool,
+        /// Also overwrite files that were edited by hand or not written by peerctx.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Show which layers are active here and the state of every generated file.
+    Status,
+    /// Check the configuration, the content repo and the agents.
+    Doctor,
+}
+
+fn main() -> ExitCode {
+    match run(Cli::parse()) {
+        Ok(code) => code,
+        Err(error) => {
+            eprintln!("error: {error:#}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(cli: Cli) -> Result<ExitCode> {
+    let paths = Paths::from_env()?;
+    match cli.command {
+        Command::Init {
+            content,
+            machine,
+            force,
+        } => init(&paths, content, machine, force),
+        Command::Sync { dry_run, force } => sync(&paths, dry_run, force),
+        Command::Status => status(&paths),
+        Command::Doctor => Ok(doctor::run(&paths)),
+    }
+}
+
+fn init(paths: &Paths, content: PathBuf, machine: String, force: bool) -> Result<ExitCode> {
+    let content = content
+        .canonicalize()
+        .with_context(|| format!("cannot find {}", content.display()))?;
+    Content::load(&content)?.machine(&machine)?;
+    Config { content, machine }.save(paths, force)?;
+    println!(
+        "Wrote {}. Next: `peerctx sync`.",
+        paths.config_file.display()
+    );
+    Ok(ExitCode::SUCCESS)
+}
+
+fn sync(paths: &Paths, dry_run: bool, force: bool) -> Result<ExitCode> {
+    let config = Config::load(paths)?;
+    let content = Content::load(&config.content)?;
+    let layer = GlobalLayer::resolve(&content, &config.machine)?;
+    let changes = sync::plan_global(&layer, &paths.home, &paths.state_file)?;
+
+    report::print_changes(&changes, &paths.home);
+    let conflicts = changes.iter().any(|c| c.action == Action::Conflict);
+    if dry_run {
+        return Ok(ExitCode::SUCCESS);
+    }
+    sync::apply(&changes, &paths.state_file, &paths.home, force)?;
+    if conflicts && !force {
+        eprintln!(
+            "\nConflicts were skipped: those files were edited by hand or not written by peerctx."
+        );
+        eprintln!(
+            "Move what you want to keep into the content repo, then run `peerctx sync --force`."
+        );
+        return Ok(ExitCode::FAILURE);
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn status(paths: &Paths) -> Result<ExitCode> {
+    let config = Config::load(paths)?;
+    let content = Content::load(&config.content)?;
+    let layer = GlobalLayer::resolve(&content, &config.machine)?;
+    let changes = sync::plan_global(&layer, &paths.home, &paths.state_file)?;
+
+    report::print_layer(&layer, &content.root);
+    report::print_changes(&changes, &paths.home);
+    Ok(ExitCode::SUCCESS)
+}

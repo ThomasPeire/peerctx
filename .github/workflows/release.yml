@@ -1,0 +1,52 @@
+name: Release
+
+# Push a tag like v0.1.0: every target is built, packed with a SHA256 file
+# and attached to a GitHub release with that name.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  build:
+    needs: release
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, archive: tar.gz }
+          - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz }
+          - { os: macos-latest, target: x86_64-apple-darwin, archive: tar.gz }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, archive: zip }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install && rustup target add ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Pack
+        run: |
+          name="peerctx-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          dir="target/${{ matrix.target }}/release"
+          if [ "${{ matrix.archive }}" = zip ]; then
+            7z a "$name.zip" "./$dir/peerctx.exe" LICENSE README.md
+            file="$name.zip"
+          else
+            tar -czf "$name.tar.gz" -C "$dir" peerctx -C "$GITHUB_WORKSPACE" LICENSE README.md
+            file="$name.tar.gz"
+          fi
+          shasum -a 256 "$file" > "$file.sha256"
+          echo "FILE=$file" >> "$GITHUB_ENV"
+      - run: gh release upload "$GITHUB_REF_NAME" "$FILE" "$FILE.sha256" --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

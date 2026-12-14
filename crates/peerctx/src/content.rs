@@ -1,0 +1,229 @@
+//! The content repo: the private repo that fills in peerctx for one person.
+//!
+//! ```text
+//! peerctx.toml                     schema = 1
+//! context/<nn>-<topic>.md          always-loaded context, frontmatter `sensitivity`
+//! engagements/<name>/engagement.toml
+//! machines/<name>.toml             engagements and agents of a machine
+//! machines/<name>.md               optional notes for that machine only
+//! skills/<name>/SKILL.md           skills installed for every agent
+//! ```
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, bail, ensure};
+use serde::Deserialize;
+
+use crate::agent::Agent;
+use crate::frontmatter;
+use crate::sensitivity::Sensitivity;
+
+pub const SCHEMA: u32 = 1;
+
+pub struct Content {
+    pub root: PathBuf,
+    pub context: Vec<ContextFile>,
+    pub engagements: BTreeMap<String, Engagement>,
+    pub machines: BTreeMap<String, Machine>,
+    pub skills: Vec<Skill>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Manifest {
+    schema: u32,
+}
+
+pub struct ContextFile {
+    /// Path relative to the content root, with `/` separators.
+    pub name: String,
+    pub sensitivity: Sensitivity,
+    pub body: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Engagement {
+    /// The most sensitive context this engagement may see.
+    pub disclosure: Sensitivity,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Machine {
+    pub engagements: Vec<String>,
+    pub agents: Vec<Agent>,
+    #[serde(skip)]
+    pub notes: Option<String>,
+}
+
+pub struct Skill {
+    pub name: String,
+    pub dir: PathBuf,
+}
+
+impl Content {
+    pub fn load(root: &Path) -> Result<Self> {
+        let manifest_path = root.join("peerctx.toml");
+        let manifest: Manifest = read_toml(&manifest_path)
+            .with_context(|| format!("{} is not a peerctx content repo", root.display()))?;
+        ensure!(
+            manifest.schema == SCHEMA,
+            "{} has schema {}, this peerctx reads schema {SCHEMA}",
+            manifest_path.display(),
+            manifest.schema
+        );
+
+        let content = Self {
+            root: root.to_path_buf(),
+            context: load_context(root)?,
+            engagements: load_engagements(root)?,
+            machines: load_machines(root)?,
+            skills: load_skills(root)?,
+        };
+        content.check_references()?;
+        Ok(content)
+    }
+
+    pub fn machine(&self, name: &str) -> Result<&Machine> {
+        self.machines.get(name).with_context(|| {
+            format!("no machine `{name}`: add machines/{name}.toml to the content repo")
+        })
+    }
+
+    fn check_references(&self) -> Result<()> {
+        for (name, machine) in &self.machines {
+            ensure!(
+                !machine.engagements.is_empty(),
+                "machine `{name}` has no engagements"
+            );
+            for engagement in &machine.engagements {
+                ensure!(
+                    self.engagements.contains_key(engagement),
+                    "machine `{name}` refers to unknown engagement `{engagement}`"
+                );
+            }
+        }
+        Ok(())
+    }
+}
+
+fn load_context(root: &Path) -> Result<Vec<ContextFile>> {
+    let mut files = Vec::new();
+    for path in sorted_entries(&root.join("context"))? {
+        if path.extension().is_some_and(|ext| ext == "md") {
+            files.push(read_context_file(root, &path)?);
+        }
+    }
+    Ok(files)
+}
+
+fn read_context_file(root: &Path, path: &Path) -> Result<ContextFile> {
+    let name = relative_name(root, path);
+    let text = fs::read_to_string(path).with_context(|| format!("cannot read {name}"))?;
+    let doc = frontmatter::split(&text);
+    let fm = doc
+        .frontmatter
+        .with_context(|| format!("{name} has no frontmatter with `sensitivity`"))?;
+
+    let mut sensitivity = None;
+    for (key, value) in frontmatter::fields(fm) {
+        match key {
+            "sensitivity" => sensitivity = Some(value.parse().with_context(|| name.clone())?),
+            "description" => {}
+            other => bail!("{name}: unknown frontmatter key `{other}`"),
+        }
+    }
+    Ok(ContextFile {
+        sensitivity: sensitivity.with_context(|| format!("{name} has no `sensitivity`"))?,
+        body: doc.body.trim().to_string(),
+        name,
+    })
+}
+
+fn load_engagements(root: &Path) -> Result<BTreeMap<String, Engagement>> {
+    let mut engagements = BTreeMap::new();
+    for dir in sorted_entries(&root.join("engagements"))? {
+        if dir.is_dir() {
+            let engagement = read_toml(&dir.join("engagement.toml"))?;
+            engagements.insert(file_name(&dir), engagement);
+        }
+    }
+    Ok(engagements)
+}
+
+fn load_machines(root: &Path) -> Result<BTreeMap<String, Machine>> {
+    let mut machines = BTreeMap::new();
+    for path in sorted_entries(&root.join("machines"))? {
+        if path.extension().is_some_and(|ext| ext == "toml") {
+            let mut machine: Machine = read_toml(&path)?;
+            let notes = path.with_extension("md");
+            if notes.exists() {
+                machine.notes = Some(fs::read_to_string(&notes)?.trim().to_string());
+            }
+            let name = path
+                .file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            machines.insert(name, machine);
+        }
+    }
+    Ok(machines)
+}
+
+fn load_skills(root: &Path) -> Result<Vec<Skill>> {
+    let mut skills = Vec::new();
+    for dir in sorted_entries(&root.join("skills"))? {
+        if !dir.is_dir() {
+            continue;
+        }
+        let name = file_name(&dir);
+        let skill_file = dir.join("SKILL.md");
+        let text = fs::read_to_string(&skill_file)
+            .with_context(|| format!("skills/{name} has no SKILL.md"))?;
+        let declared = frontmatter::split(&text)
+            .frontmatter
+            .and_then(|fm| frontmatter::field(fm, "name"))
+            .map(str::to_string);
+        ensure!(
+            declared.as_deref() == Some(name.as_str()),
+            "skills/{name}/SKILL.md must declare `name: {name}` in its frontmatter"
+        );
+        skills.push(Skill { name, dir });
+    }
+    Ok(skills)
+}
+
+/// Entries of a directory sorted by name; empty when it does not exist.
+fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>> {
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+    let mut entries = fs::read_dir(dir)
+        .with_context(|| format!("cannot read {}", dir.display()))?
+        .map(|entry| entry.map(|e| e.path()))
+        .collect::<Result<Vec<_>, _>>()?;
+    entries.sort();
+    Ok(entries)
+}
+
+fn read_toml<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
+    let text =
+        fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))?;
+    toml::from_str(&text).with_context(|| format!("invalid {}", path.display()))
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
+}
+
+fn relative_name(root: &Path, path: &Path) -> String {
+    let relative = path.strip_prefix(root).unwrap_or(path);
+    relative.to_string_lossy().replace('\\', "/")
+}
