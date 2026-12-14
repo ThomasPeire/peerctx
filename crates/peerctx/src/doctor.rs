@@ -68,7 +68,7 @@ fn check(checks: &mut Checks, paths: &Paths) {
     };
     let Some(layer) = checks.require(
         &format!("machine `{}`", config.machine),
-        GlobalLayer::resolve(&content, &config.machine),
+        GlobalLayer::resolve(&content, &config.machine, &paths.home),
     ) else {
         return;
     };

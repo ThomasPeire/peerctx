@@ -18,6 +18,7 @@ lastUpdated: 2026-12-14
 | `peerctx answer add <domein> --question … --answer … [--fact …] [--thread …] [--sensitivity …]` | Bewaart een antwoord en toont zijn id. Domein en feit moeten bestaan |
 | `peerctx answer amend <domein> <id> [--answer …] [--fact …] [--thread …] [--sensitivity …]` | Verbetert een antwoord |
 | `peerctx answer list <domein>` | Toont de antwoorden van een domein |
+| `peerctx answer export` | Alle antwoorden als JSON, per domein, met `cited`: of een context- of profielbestand het antwoord al gebruikt |
 | `peerctx interview set <domein> [--status …] [--depth 0-3] [--open …] [--close …] [--note …]` | Werkt de voortgang van een domein bij |
 
 De commando's voor het interview gebruiken de content-repo uit de configuratie van `init`.

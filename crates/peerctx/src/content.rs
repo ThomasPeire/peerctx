@@ -3,6 +3,7 @@
 //! ```text
 //! peerctx.toml                     schema = 1
 //! context/<nn>-<topic>.md          always-loaded context, frontmatter `sensitivity`
+//! profile/<domain>.md              full profile, read by agents on demand
 //! engagements/<name>/engagement.toml
 //! machines/<name>.toml             engagements and agents of a machine
 //! machines/<name>.md               optional notes for that machine only
@@ -17,6 +18,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 
 use crate::agent::Agent;
+use crate::answers::Answers;
 use crate::frontmatter;
 use crate::sensitivity::Sensitivity;
 
@@ -25,6 +27,7 @@ pub const SCHEMA: u32 = 1;
 pub struct Content {
     pub root: PathBuf,
     pub context: Vec<ContextFile>,
+    pub profile: Vec<ContextFile>,
     pub engagements: BTreeMap<String, Engagement>,
     pub machines: BTreeMap<String, Machine>,
     pub skills: Vec<Skill>,
@@ -41,11 +44,45 @@ struct Manifest {
     language: Option<String>,
 }
 
+/// A Markdown file of the context or the profile.
 pub struct ContextFile {
     /// Path relative to the content root, with `/` separators.
     pub name: String,
     pub sensitivity: Sensitivity,
+    pub description: Option<String>,
+    /// The interview answers the text is distilled from.
+    pub sources: Vec<Source>,
     pub body: String,
+}
+
+/// A reference to one interview answer, written `<domain>#<id>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Source {
+    pub domain: String,
+    pub id: u32,
+}
+
+impl std::str::FromStr for Source {
+    type Err = anyhow::Error;
+
+    fn from_str(value: &str) -> Result<Self> {
+        let (domain, id) = value
+            .split_once('#')
+            .with_context(|| format!("source `{value}` is not `<domain>#<id>`"))?;
+        Ok(Self {
+            domain: domain.trim().to_string(),
+            id: id
+                .trim()
+                .parse()
+                .with_context(|| format!("source `{value}` has no numeric id"))?,
+        })
+    }
+}
+
+impl std::fmt::Display for Source {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}#{}", self.domain, self.id)
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -91,13 +128,15 @@ impl Content {
 
         let content = Self {
             root: root.to_path_buf(),
-            context: load_context(root)?,
+            context: load_markdown(root, "context")?,
+            profile: load_markdown(root, "profile")?,
             engagements: load_engagements(root)?,
             machines: load_machines(root)?,
             skills: load_skills(root)?,
             language: manifest.language,
         };
         content.check_references()?;
+        content.check_sources()?;
         Ok(content)
     }
 
@@ -105,6 +144,35 @@ impl Content {
         self.machines.get(name).with_context(|| {
             format!("no machine `{name}`: add machines/{name}.toml to the content repo")
         })
+    }
+
+    /// A distilled file may never be less sensitive than the answers it cites:
+    /// that is what keeps private answers off machines that may not see them.
+    fn check_sources(&self) -> Result<()> {
+        let mut answers: BTreeMap<String, Answers> = BTreeMap::new();
+        for file in self.context.iter().chain(&self.profile) {
+            for source in &file.sources {
+                if !answers.contains_key(&source.domain) {
+                    let loaded = Answers::load(&self.root, &source.domain)?;
+                    answers.insert(source.domain.clone(), loaded);
+                }
+                let answer = answers[&source.domain]
+                    .items
+                    .iter()
+                    .find(|a| a.id == source.id)
+                    .with_context(|| {
+                        format!("{} cites {source}, which does not exist", file.name)
+                    })?;
+                ensure!(
+                    answer.sensitivity <= file.sensitivity,
+                    "{} is {} but cites {source}, which is {}",
+                    file.name,
+                    file.sensitivity,
+                    answer.sensitivity
+                );
+            }
+        }
+        Ok(())
     }
 
     fn check_references(&self) -> Result<()> {
@@ -124,9 +192,9 @@ impl Content {
     }
 }
 
-fn load_context(root: &Path) -> Result<Vec<ContextFile>> {
+fn load_markdown(root: &Path, dir: &str) -> Result<Vec<ContextFile>> {
     let mut files = Vec::new();
-    for path in sorted_entries(&root.join("context"))? {
+    for path in sorted_entries(&root.join(dir))? {
         if path.extension().is_some_and(|ext| ext == "md") {
             files.push(read_context_file(root, &path)?);
         }
@@ -143,15 +211,24 @@ fn read_context_file(root: &Path, path: &Path) -> Result<ContextFile> {
         .with_context(|| format!("{name} has no frontmatter with `sensitivity`"))?;
 
     let mut sensitivity = None;
+    let mut description = None;
+    let mut sources = Vec::new();
     for (key, value) in frontmatter::fields(fm) {
         match key {
             "sensitivity" => sensitivity = Some(value.parse().with_context(|| name.clone())?),
-            "description" => {}
+            "description" => description = Some(value.to_string()),
+            "sources" => {
+                for source in value.split(',').filter(|s| !s.trim().is_empty()) {
+                    sources.push(source.parse().with_context(|| name.clone())?);
+                }
+            }
             other => bail!("{name}: unknown frontmatter key `{other}`"),
         }
     }
     Ok(ContextFile {
         sensitivity: sensitivity.with_context(|| format!("{name} has no `sensitivity`"))?,
+        description,
+        sources,
         body: doc.body.trim().to_string(),
         name,
     })
@@ -268,4 +345,24 @@ fn file_name(path: &Path) -> String {
 fn relative_name(root: &Path, path: &Path) -> String {
     let relative = path.strip_prefix(root).unwrap_or(path);
     relative.to_string_lossy().replace('\\', "/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_and_displays_sources() {
+        let source: Source = " hobbies#12 ".trim().parse().unwrap();
+        assert_eq!(
+            source,
+            Source {
+                domain: "hobbies".into(),
+                id: 12
+            }
+        );
+        assert_eq!(source.to_string(), "hobbies#12");
+        assert!("hobbies".parse::<Source>().is_err());
+        assert!("hobbies#x".parse::<Source>().is_err());
+    }
 }

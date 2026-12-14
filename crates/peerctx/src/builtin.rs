@@ -3,10 +3,16 @@
 
 use crate::content::{Skill, SkillFile};
 
-const SKILLS: &[(&str, &[u8])] = &[(
-    "peerctx-interview",
-    include_bytes!("../../../skills/peerctx-interview/SKILL.md"),
-)];
+const SKILLS: &[(&str, &[u8])] = &[
+    (
+        "peerctx-interview",
+        include_bytes!("../../../skills/peerctx-interview/SKILL.md"),
+    ),
+    (
+        "peerctx-distill",
+        include_bytes!("../../../skills/peerctx-distill/SKILL.md"),
+    ),
+];
 
 pub fn skills() -> Vec<Skill> {
     SKILLS

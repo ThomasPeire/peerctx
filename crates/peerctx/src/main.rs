@@ -128,7 +128,7 @@ fn init(paths: &Paths, content: PathBuf, machine: String, force: bool) -> Result
 fn sync(paths: &Paths, dry_run: bool, force: bool) -> Result<ExitCode> {
     let config = Config::load(paths)?;
     let content = Content::load(&config.content)?;
-    let layer = GlobalLayer::resolve(&content, &config.machine)?;
+    let layer = GlobalLayer::resolve(&content, &config.machine, &paths.home)?;
     let changes = sync::plan_global(&layer, &paths.home, &paths.state_file)?;
 
     report::print_changes(&changes, &paths.home);
@@ -152,7 +152,7 @@ fn sync(paths: &Paths, dry_run: bool, force: bool) -> Result<ExitCode> {
 fn status(paths: &Paths) -> Result<ExitCode> {
     let config = Config::load(paths)?;
     let content = Content::load(&config.content)?;
-    let layer = GlobalLayer::resolve(&content, &config.machine)?;
+    let layer = GlobalLayer::resolve(&content, &config.machine, &paths.home)?;
     let changes = sync::plan_global(&layer, &paths.home, &paths.state_file)?;
 
     report::print_layer(&layer, &content.root);

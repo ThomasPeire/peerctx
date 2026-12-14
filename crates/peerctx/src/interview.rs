@@ -2,13 +2,16 @@
 //! answers and keep track of progress. The skill does the talking; these
 //! commands keep the content repo valid.
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use anyhow::{Result, ensure};
 use clap::Subcommand;
+use serde::Serialize;
 
 use crate::answers::{Answer, Answers};
 use crate::bank;
+use crate::content::Content;
 use crate::date;
 use crate::progress::{Progress, Status, Update};
 use crate::sensitivity::Sensitivity;
@@ -55,6 +58,8 @@ pub enum AnswerCommand {
     },
     /// Show the answers of one domain.
     List { domain: String },
+    /// All answers of every domain as JSON, for distilling.
+    Export,
 }
 
 #[derive(Subcommand)]
@@ -144,6 +149,32 @@ pub fn answer(content_root: &Path, command: AnswerCommand) -> Result<()> {
             item.validate()?;
             answers.save(content_root, &domain)
         }
+        AnswerCommand::Export => {
+            let content = Content::load(content_root)?;
+            let cited: HashSet<String> = content
+                .context
+                .iter()
+                .chain(&content.profile)
+                .flat_map(|file| file.sources.iter().map(ToString::to_string))
+                .collect();
+            let mut all = serde_json::Map::new();
+            for domain in bank::domains() {
+                let answers = Answers::load(content_root, &domain.id)?;
+                let items: Vec<ExportedAnswer> = answers
+                    .items
+                    .into_iter()
+                    .map(|answer| ExportedAnswer {
+                        cited: cited.contains(&format!("{}#{}", domain.id, answer.id)),
+                        answer,
+                    })
+                    .collect();
+                if !items.is_empty() {
+                    all.insert(domain.id, serde_json::to_value(items)?);
+                }
+            }
+            println!("{}", serde_json::to_string_pretty(&all)?);
+            Ok(())
+        }
         AnswerCommand::List { domain } => {
             bank::domain(&domain)?;
             for item in Answers::load(content_root, &domain)?.items {
@@ -185,6 +216,14 @@ pub fn interview(content_root: &Path, command: InterviewCommand) -> Result<()> {
         note,
     })?;
     progress.save(content_root)
+}
+
+/// An answer with whether a context or profile file already cites it.
+#[derive(Serialize)]
+struct ExportedAnswer {
+    #[serde(flatten)]
+    answer: Answer,
+    cited: bool,
 }
 
 fn check_fact(domain: &bank::Domain, fact: Option<&str>) -> Result<()> {

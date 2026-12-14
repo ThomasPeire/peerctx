@@ -106,4 +106,6 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 | 0 | Klaar (2026-12-14): release `v0.1.0` met binaries voor Linux en macOS; Windows volgt met de volgende release |
 | 1 | Klaar (2026-12-14): rol `devbox` in `homelab-v2`, timer `peerctx-sync` elke 15 minuten |
 | 2 | Klaar (2026-12-14): 23 dekkingskaarten, `answer`, `interview set`, `coverage`, skill `peerctx-interview`. Zie [Interview](interview.md) |
-| 3–8, site | Gepland |
+| 3 | Wacht op het interview zelf |
+| 4 | Klaar (2026-12-14): profiel en context met bronnen, controle op gevoeligheid, index in het instructiebestand, skill `peerctx-distill`. Zie [Distilleren](distilleren.md) |
+| 5–8, site | Gepland |
