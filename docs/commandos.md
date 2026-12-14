@@ -7,11 +7,13 @@ lastUpdated: 2026-12-14
 | Commando | Doet |
 | --- | --- |
 | `peerctx init --content <map> --machine <naam>` | Koppelt deze machine aan een content-repo. Schrijft `~/.config/peerctx/config.toml`. `--force` vervangt een bestaande |
-| `peerctx sync` | Schrijft de instructies en skills voor elke agent van de machine. Een conflict wordt overgeslagen en geeft exitcode 1 |
+| `peerctx sync` | Schrijft de instructies en skills voor elke agent van de machine, en de context van elke scope (zie [Scopes](scopes.md)). Een conflict wordt overgeslagen en geeft exitcode 1 |
+| `peerctx sync --here` | Enkel de repo of gemapte map van de huidige map. Laat de rest ongemoeid; bedoeld voor een git-hook |
 | `peerctx sync --dry-run` | Toont wat zou veranderen, zonder te schrijven |
 | `peerctx sync --force` | Overschrijft ook conflicten |
-| `peerctx status` | Toont machine, opdrachten, niveau, welke contextbestanden mee- of niet meegaan, de lengte en de stand van elk bestand |
-| `peerctx doctor` | Controleert de configuratie, de content-repo, de agents op het `PATH` en de bestanden. Exitcode 1 bij een fout |
+| `peerctx status` | Toont machine, opdrachten, niveau, welke contextbestanden mee- of niet meegaan, de lengte, de scopes op de machine en de stand van elk bestand |
+| `peerctx where` | Toont voor de huidige map de repo, de remotes, de scope, de lagen van specifiek naar algemeen met hun bronbestand, en wat peerctx hier schrijft |
+| `peerctx doctor` | Controleert de configuratie, de content-repo, de agents op het `PATH`, de gemapte mappen en de bestanden. Exitcode 1 bij een fout |
 | `peerctx coverage [--json]` | Wat het interview weet per domein, de gaten en het volgende domein |
 | `peerctx bank list` | De domeinen van het interview |
 | `peerctx bank show <domein>` | De dekkingskaart van een domein |

@@ -150,10 +150,12 @@ mod tests {
                         name.to_string(),
                         Engagement {
                             disclosure: *disclosure,
+                            context: None,
                         },
                     )
                 })
                 .collect(),
+            scopes: BTreeMap::new(),
             machines: BTreeMap::from([(
                 "laptop".to_string(),
                 Machine {
@@ -162,6 +164,8 @@ mod tests {
                         .map(|(name, _)| name.to_string())
                         .collect(),
                     agents: vec![Agent::Claude],
+                    folders: BTreeMap::new(),
+                    repo_roots: Vec::new(),
                     notes: Some("# Machine notes".into()),
                 },
             )]),
