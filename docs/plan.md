@@ -103,5 +103,6 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 
 | Fase | Stand |
 | --- | --- |
-| 0 | Bezig |
-| 1–8, site | Gepland |
+| 0 | Klaar (2026-12-14): release `v0.1.0` met binaries voor Linux en macOS; Windows volgt met de volgende release |
+| 1 | Klaar (2026-12-14): rol `devbox` in `homelab-v2`, timer `peerctx-sync` elke 15 minuten |
+| 2–8, site | Gepland |
