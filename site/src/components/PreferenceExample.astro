@@ -1,53 +1,48 @@
-<figure class="preference-example">
-  <figcaption>One rule, from your laptop to your VM</figcaption>
-  <div class="conversation">
-    <h2>On your laptop, in Claude Code</h2>
-    <p class="message you"><b>You</b>Give me one step at a time. Wait until I say “done” before giving me the next one.</p>
-  </div>
-  <p class="handoff">You save the new rule. On your virtual machine, you fetch the update and run <code>peerctx sync</code>.</p>
-  <div class="conversation">
-    <h2>On your virtual machine, in a new Codex chat</h2>
-    <p class="message you"><b>You</b>How do I add a photo to my website?</p>
-    <p class="message assistant"><b>Codex</b>First, open the page where you want the photo. Tell me when it’s open.</p>
-  </div>
+---
+const replies = [
+  { assistant: 'Claude Code', device: 'Laptop', before: '5 April' },
+  { assistant: 'Codex', device: 'Desktop', before: 'April 5' },
+  { assistant: 'Antigravity', device: 'Virtual machine', before: '04/05' },
+];
+---
+
+<figure class="preference-example not-content">
+  <figcaption>One question, three date formats</figcaption>
+  <p>You’ve told Claude Code how to write dates on your laptop. Your other assistants still have their own settings.</p>
+  <blockquote><strong>You ask each assistant</strong>“Our event is on April 5. Write just the date for the invitation.”</blockquote>
+  <p>In peerctx, save the rule <strong>“Put the day first and spell out the month.”</strong> Sync each computer, then ask again in a new chat.</p>
+  <table aria-label="Example replies to the same question before and after syncing the date rule">
+    <thead><tr><th scope="col">Assistant</th><th scope="col">Before</th><th scope="col">After sync</th></tr></thead>
+    <tbody>
+      {replies.map(({ assistant, device, before }) => (
+        <tr><th scope="row">{assistant}<small>{device}</small></th><td>{before}</td><td>5 April</td></tr>
+      ))}
+    </tbody>
+  </table>
 </figure>
 
 <style>
   .preference-example {
+    min-width: 0;
+    align-self: start;
     margin: 0;
-    overflow: hidden;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
     border: 1px solid var(--pc-line-2);
     border-radius: 0.9rem;
     background: var(--pc-page);
     color: var(--pc-text);
   }
-  figcaption {
-    padding: 1rem 1.25rem 0;
-    font-size: 1.15rem;
-    font-weight: 650;
+  figcaption { font-size: 1.25rem; font-weight: 650; }
+  p, blockquote { margin: 0.8rem 0; font-size: 0.95rem; line-height: 1.5; }
+  blockquote {
+    padding: 0.7rem 0.85rem;
+    background: var(--pc-card-2);
+    border-inline-start: 3px solid var(--pc-primary);
   }
-  .conversation { padding: 1rem 1.25rem; }
-  h2 { margin: 0 0 0.65rem; font-size: 0.92rem; color: var(--pc-text-2); }
-  .message {
-    width: fit-content;
-    max-width: 90%;
-    margin: 0;
-    padding: 0.55rem 0.85rem;
-    border-radius: 0.75rem;
-    font-size: 0.95rem;
-    line-height: 1.45;
-  }
-  .message b { display: block; font-size: 0.8rem; }
-  .you { margin-inline-start: auto; background: var(--pc-card-2); }
-  .assistant {
-    margin-top: 0.65rem;
-    background: color-mix(in srgb, var(--pc-primary) 12%, var(--pc-page));
-  }
-  .handoff {
-    margin: 0;
-    padding: 0.65rem 1.25rem;
-    border-block: 1px solid var(--pc-line);
-    color: var(--pc-text-2);
-    font-size: 0.88rem;
-  }
+  blockquote strong, small { display: block; font-size: 0.8rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { padding: 0.5rem 0.35rem; border-bottom: 1px solid var(--pc-line); text-align: start; }
+  small, thead th { color: var(--pc-text-2); }
+  small { font-weight: normal; }
+  tbody td:last-child { color: var(--pc-link); font-weight: 650; }
 </style>

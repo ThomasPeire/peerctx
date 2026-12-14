@@ -47,25 +47,28 @@ peerctx sync`;
           </p>
           <a class="pc-start-link" href="#quickstart">How to get started <Fragment set:html={svgIcon('arrow')} /></a>
         </div>
-        <PreferenceExample />
+        <pc-stack></pc-stack>
       </section>
     </div>
 
-    <section id="quickstart" class="pc-section pc-quickstart" aria-labelledby="quickstart-title">
-      <h2 id="quickstart-title" class="pc-section-title">Try it with your assistant</h2>
-      <ol>
-        <li>
-          <a href={withBase('/getting-started/#install')}>Install peerctx</a> on the computer where you use your assistant. Then run the three setup commands below.
-          <details>
-            <summary>Show the setup commands</summary>
-            <Code code={setup} lang="sh" />
-          </details>
-        </li>
-        <li>Open your assistant and say <strong>“Start the peerctx interview.”</strong> Answer a few questions about how you like to work.</li>
-        <li>Ask it to turn your answers into instructions. Review them, then run <code>peerctx sync</code>. Your next chat starts with those instructions.</li>
-      </ol>
-      <p class="pc-section-text">Using another computer? <a href={withBase('/getting-started/#add-another-computer')}>Connect it to the same instructions.</a></p>
-    </section>
+    <div class="pc-section pc-home-start">
+      <PreferenceExample />
+      <section id="quickstart" class="pc-quickstart" aria-labelledby="quickstart-title">
+        <h2 id="quickstart-title" class="pc-section-title">Try it with your assistant</h2>
+        <ol>
+          <li>
+            <a href={withBase('/getting-started/#install')}>Install peerctx</a> on the computer where you use your assistant. Then run the three setup commands below.
+            <details>
+              <summary>Show the setup commands</summary>
+              <Code code={setup} lang="sh" />
+            </details>
+          </li>
+          <li>Open your assistant and say <strong>“Start the peerctx interview.”</strong> Answer a few questions about how you like to work.</li>
+          <li>Ask it to turn your answers into instructions. Review them, then run <code>peerctx sync</code>. Your next chat starts with those instructions.</li>
+        </ol>
+        <p class="pc-section-text">Using another computer? <a href={withBase('/getting-started/#add-another-computer')}>Connect it to the same instructions.</a></p>
+      </section>
+    </div>
 
     <section class="pc-section">
       <h2 class="pc-section-title">Explore the documentation</h2>
