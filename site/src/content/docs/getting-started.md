@@ -23,17 +23,17 @@ cargo install --path peerctx/crates/peerctx
 The content repo holds what your agents should know about you. Keep it private.
 
 ```sh
-peerctx new ~/repos/my-context
+peerctx new my-context --machine laptop
 ```
 
-This creates `peerctx.toml`, one engagement (`self`, which may see everything), a machine file for this computer with the agents it finds, two starter files in `context/` and a Git repo. Pass `--machine <name>` to pick the machine's name; the default is the host name.
+This creates `peerctx.toml`, one engagement (`self`, which may see everything), a machine file for this computer with the agents it finds, two starter files in `context/` and a Git repo. The example names this machine `laptop`. Use the same name in the next step.
 
 Push it to a private remote to use it on other machines.
 
 ## Link this machine
 
 ```sh
-peerctx init --content ~/repos/my-context --machine laptop
+peerctx init --content my-context --machine laptop
 peerctx sync
 ```
 

@@ -3,7 +3,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { Code } from '@astrojs/starlight/components';
 import { getEntry } from 'astro:content';
 import { svgIcon } from '../visuals/icons';
-import { REPO_URL, withBase } from '../components/repo';
+import { withBase } from '../components/repo';
 
 // The pages to read next, each with the colour of the layer it is about.
 const pages: [string, string, string][] = [
@@ -24,35 +24,26 @@ const read = await Promise.all(
   }),
 );
 
-const status = `$ peerctx status
-Machine      work-laptop
-Engagements  acme
-Level        professional (strictest engagement on this machine)
-Agents       claude, codex
-
-Global context
-  + context/10-about-me.md            professional
-  + context/20-working-with-me.md     professional
-  - context/30-home.md                private (above professional)
-
-Scopes
-  folder  ~/repos/acme/shop             folder shop, engagement acme, stacks dotnet
-  repo    ~/repos/acme/shop/orders      scope orders, folder shop, engagement acme`;
+const setup = `peerctx new my-context --machine laptop
+peerctx init --content my-context --machine laptop
+peerctx sync`;
 ---
 
-<StarlightPage frontmatter={{ title: 'Context for coding agents', description: 'One source of context for your coding agents.', tableOfContents: false, template: 'splash' }}>
+<StarlightPage frontmatter={{ title: 'Context for coding agents', description: 'Sync your coding style and project rules from one Git repo to Claude Code, Codex and Antigravity.', tableOfContents: false, template: 'splash' }}>
   <div class="pc-page pc-home">
     <div class="pc-hero-band not-content">
       <section class="pc-hero">
         <div>
-          <h1 id="_top" tabindex="-1">One context for your coding agents</h1>
+          <h1 id="_top" tabindex="-1">Tell your coding agents how you work</h1>
           <p class="pc-lede">
-            Keep your preferences in one Git repo. peerctx gives Claude Code, Codex and Antigravity the instructions that apply to the current machine and project.
+            peerctx turns your preferences and feedback into instructions for Claude Code, Codex and Antigravity. You keep them in one Git repo and sync the rules each machine and project needs.
           </p>
-          <div class="pc-cta">
-            <a class="primary" href={withBase('/getting-started/')}>Get started <Fragment set:html={svgIcon('arrow')} /></a>
-            <a class="secondary" href={REPO_URL}>View on GitHub</a>
-          </div>
+          <section class="pc-quickstart" aria-labelledby="quickstart">
+            <h2 id="quickstart">Get started</h2>
+            <p><a href={withBase('/getting-started/#install')}>Install peerctx</a>, then run these three commands.</p>
+            <Code code={setup} lang="sh" />
+            <p>Open your agent and say <strong>“Start the peerctx interview.”</strong> Ask it to turn your answers into instructions, then run <code>peerctx sync</code> again.</p>
+          </section>
         </div>
         <div class="pc-hero-art"><pc-stack></pc-stack></div>
       </section>
@@ -61,12 +52,6 @@ Scopes
     <section class="pc-section">
       <h2 class="pc-section-title">How context reaches an agent</h2>
       <pc-flow></pc-flow>
-    </section>
-
-    <section class="pc-section">
-      <h2 class="pc-section-title">Check a machine before syncing</h2>
-      <p class="pc-section-text"><code>peerctx status</code> shows what this machine gets, and why.</p>
-      <Code code={status} lang="console" />
     </section>
 
     <section class="pc-section">
