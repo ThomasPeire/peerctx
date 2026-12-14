@@ -108,5 +108,5 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 | 2 | Klaar (2026-12-14): 23 dekkingskaarten, `answer`, `interview set`, `coverage`, skill `peerctx-interview`. Zie [Interview](interview.md) |
 | 3 | Wacht op het interview zelf |
 | 4 | Klaar (2026-12-14): profiel en context met bronnen, controle op gevoeligheid, index in het instructiebestand, skill `peerctx-distill`. Zie [Distilleren](distilleren.md) |
-| 6 | Deels klaar: scopes in de content-repo, matchen op remote en pad, schrijven in de map en via zijdeuren, `.git/info/exclude`, `where`, `sync --here`. Nog te doen: `scope new`, `interview --scope`, `export` en de `post-checkout`-hook. Zie [Scopes](scopes.md) |
+| 6 | Klaar (2026-12-14): scopes per map en repo, zijdeuren verborgen via `.git/info/exclude`, `post-checkout`-hook voor nieuwe worktrees, `where`, `sync --here`, `scope new\|list\|export`, skill `peerctx-scope`. De stacklaag volgt met fase 5. Zie [Scopes](scopes.md) |
 | 5, 7, 8, site | Gepland |

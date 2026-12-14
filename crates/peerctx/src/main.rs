@@ -14,6 +14,7 @@ mod layers;
 mod machine;
 mod progress;
 mod report;
+mod scope_command;
 mod scopes;
 mod sensitivity;
 mod sync;
@@ -28,6 +29,7 @@ use crate::config::{Config, Paths};
 use crate::content::Content;
 use crate::interview::{AnswerCommand, BankCommand, InterviewCommand};
 use crate::machine::Plan;
+use crate::scope_command::ScopeCommand;
 use crate::sync::Action;
 
 /// One source of context for your coding agents.
@@ -68,6 +70,9 @@ enum Command {
     Status,
     /// Explain where the context in the current directory comes from.
     Where,
+    /// Create, list and export scopes: context per folder or repo.
+    #[command(subcommand)]
+    Scope(ScopeCommand),
     /// Check the configuration, the content repo and the agents.
     Doctor,
     /// Show what the interview knows per domain, and what to ask next.
@@ -112,6 +117,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
         } => sync(&paths, dry_run, force, here),
         Command::Status => status(&paths),
         Command::Where => where_(&paths),
+        Command::Scope(command) => scope_command::run(&paths, command).map(|()| ExitCode::SUCCESS),
         Command::Doctor => Ok(doctor::run(&paths)),
         Command::Coverage { json } => coverage(&paths, json),
         Command::Bank(command) => interview::bank(command).map(|()| ExitCode::SUCCESS),
@@ -155,7 +161,7 @@ fn sync(paths: &Paths, dry_run: bool, force: bool, here: bool) -> Result<ExitCod
     }
     sync::apply(changes, &paths.state_file, &paths.home, force)?;
     for site in sites.iter().filter(|site| !site.layers.is_empty()) {
-        site.hide()?;
+        site.install()?;
     }
     if conflicts && !force {
         eprintln!(

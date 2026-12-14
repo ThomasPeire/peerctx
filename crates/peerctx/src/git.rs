@@ -46,6 +46,18 @@ impl Repo {
         }))
     }
 
+    /// A setting of this repo, such as `core.hooksPath`; none when unset.
+    pub fn config(&self, key: &str) -> Result<Option<String>> {
+        let output = git(&self.root)
+            .args(["config", "--get", key])
+            .output()
+            .context("cannot run `git`")?;
+        Ok(output
+            .status
+            .success()
+            .then(|| String::from_utf8_lossy(&output.stdout).trim().to_string()))
+    }
+
     /// Adds `patterns` to `info/exclude`, so the files stay out of `git status`
     /// in every worktree without touching the repo's own `.gitignore`.
     pub fn exclude(&self, patterns: &[&str]) -> Result<()> {

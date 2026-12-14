@@ -588,3 +588,155 @@ fn a_folder_of_an_engagement_the_machine_lacks_is_an_error() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("which the machine does not have"));
 }
+
+#[test]
+fn scope_new_creates_folder_and_repo_scopes() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    let shop = sandbox.home().join("work/shop");
+    let orders = repo(
+        &sandbox,
+        "work/shop/orders",
+        "git@example.com:me/shop-orders.git",
+    );
+    let peerhub = repo(
+        &sandbox,
+        "repos/peerhub",
+        "https://example.com/me/peerhub.git",
+    );
+
+    let output = sandbox.run(&["scope", "new", "shop", "--folder", shop.to_str().unwrap()]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        sandbox
+            .read("content/machines/box.toml")
+            .contains("[folders]\nshop = \"~/work/shop\"")
+    );
+    assert!(
+        sandbox
+            .read("content/scopes/shop/scope.toml")
+            .contains("engagement = \"self\"")
+    );
+
+    assert!(
+        sandbox
+            .run_in(&orders, &["scope", "new", "orders", "--repo"])
+            .status
+            .success()
+    );
+    let orders_toml = sandbox.read("content/scopes/orders/scope.toml");
+    assert!(orders_toml.contains("parent = \"shop\""), "{orders_toml}");
+    assert!(orders_toml.contains("\"*/shop-orders.git\""));
+
+    assert!(
+        sandbox
+            .run_in(&peerhub, &["scope", "new", "peerhub", "--repo"])
+            .status
+            .success()
+    );
+    assert!(
+        sandbox
+            .read("content/scopes/peerhub/scope.toml")
+            .contains("engagement = \"self\"")
+    );
+
+    let twice = sandbox.run_in(&peerhub, &["scope", "new", "again", "--repo"]);
+    assert!(!twice.status.success());
+    assert!(String::from_utf8_lossy(&twice.stderr).contains("already matches"));
+
+    let list = stdout(&sandbox.run(&["scope", "list"]));
+    assert!(
+        list.contains("~/work/shop") && list.contains("*/peerhub.git"),
+        "{list}"
+    );
+    assert!(list.contains("(no context.md)"));
+
+    sandbox.write(
+        "content/scopes/shop/context.md",
+        "# Shop\n\nThree services.\n",
+    );
+    sandbox.write(
+        "content/scopes/orders/context.md",
+        "# Orders\n\nOwns the order flow.\n",
+    );
+    let export = stdout(&sandbox.run(&["scope", "export", "orders"]));
+    assert!(export.contains("Owns the order flow.") && export.contains("Three services."));
+    assert!(export.starts_with("<!-- Proposal by peerctx"));
+}
+
+#[test]
+fn an_invalid_new_scope_changes_nothing() {
+    let sandbox = Sandbox::new();
+    sandbox.init("work");
+    let before = sandbox.read("content/machines/work.toml");
+    let shop = sandbox.home().join("shop");
+    fs::create_dir_all(&shop).unwrap();
+
+    let output = sandbox.run(&["scope", "new", "shop", "--folder", shop.to_str().unwrap()]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("several engagements"));
+
+    let output = sandbox.run(&[
+        "scope",
+        "new",
+        "shop",
+        "--folder",
+        shop.to_str().unwrap(),
+        "--engagement",
+        "nope",
+    ]);
+    assert!(!output.status.success());
+    assert!(!sandbox.home().join("content/scopes/shop").exists());
+    assert_eq!(sandbox.read("content/machines/work.toml"), before);
+}
+
+#[test]
+fn the_hook_gives_a_new_worktree_its_side_doors() {
+    let sandbox = with_scopes();
+    let peerhub = repo(&sandbox, "repos/peerhub", "git@example.com:me/peerhub.git");
+    assert!(sandbox.run(&["sync"]).status.success());
+
+    let hook = peerhub.join(".git/hooks/post-checkout");
+    assert!(
+        fs::read_to_string(&hook)
+            .unwrap()
+            .contains("peerctx sync --here")
+    );
+    use std::os::unix::fs::PermissionsExt;
+    assert_ne!(fs::metadata(&hook).unwrap().permissions().mode() & 0o111, 0);
+    assert!(stdout(&sandbox.run_in(&peerhub, &["where"])).contains("post-checkout runs"));
+
+    // git runs the hook with the environment of `git worktree add`.
+    let bin = Path::new(env!("CARGO_BIN_EXE_peerctx")).parent().unwrap();
+    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+    let worktree = sandbox.home().join("worktrees/feature");
+    let status = Command::new("git")
+        .args(["-C", peerhub.to_str().unwrap(), "worktree", "add", "-q"])
+        .arg(&worktree)
+        .args(["-b", "feature"])
+        .env("PATH", path)
+        .env("HOME", sandbox.home())
+        .env("XDG_CONFIG_HOME", sandbox.home().join(".config"))
+        .env("XDG_STATE_HOME", sandbox.home().join(".local/state"))
+        .status()
+        .unwrap();
+    assert!(status.success());
+    assert!(worktree.join(".claude/rules/peerctx.md").exists());
+    assert_eq!(git(&worktree, &["status", "--porcelain"]), "");
+}
+
+#[test]
+fn a_repo_with_its_own_hook_keeps_it() {
+    let sandbox = with_scopes();
+    let peerhub = repo(&sandbox, "repos/peerhub", "git@example.com:me/peerhub.git");
+    let hook = peerhub.join(".git/hooks/post-checkout");
+    fs::write(&hook, "#!/bin/sh\necho mine\n").unwrap();
+
+    assert!(sandbox.run(&["sync"]).status.success());
+    assert_eq!(fs::read_to_string(&hook).unwrap(), "#!/bin/sh\necho mine\n");
+    assert!(stdout(&sandbox.run_in(&peerhub, &["where"])).contains("its own post-checkout"));
+}

@@ -122,7 +122,7 @@ repo_roots = ["~/repos"]
 shop = "~/repos/acme/shop"
 ```
 
-peerctx writes a folder scope into the folder itself (`AGENTS.md`, and a `CLAUDE.md` that imports it). Codex and Antigravity do not look above a repo, so every repo also gets the layers through side doors that the team's files never see: `.claude/rules/peerctx.md`, `AGENTS.override.md` (with the repo's own `AGENTS.md` on top) and `.agents/rules/peerctx.md`. They are listed in `.git/info/exclude`, so `git status` stays clean, in every worktree. `peerctx where` explains, in any folder, which layers apply and where they come from.
+peerctx writes a folder scope into the folder itself (`AGENTS.md`, and a `CLAUDE.md` that imports it). Codex and Antigravity do not look above a repo, so every repo also gets the layers through side doors that the team's files never see: `.claude/rules/peerctx.md`, `AGENTS.override.md` (with the repo's own `AGENTS.md` on top) and `.agents/rules/peerctx.md`. They are listed in `.git/info/exclude`, so `git status` stays clean, in every worktree. A `post-checkout` hook (only where the repo has none of its own) gives every new worktree its side doors. `peerctx scope new` creates a scope, the `peerctx-scope` skill interviews you about the project and writes its context, and `peerctx where` explains, in any folder, which layers apply and where they come from.
 
 ## Agents
 
@@ -141,18 +141,18 @@ peerctx writes a folder scope into the folder itself (`AGENTS.md`, and a `CLAUDE
 | `peerctx sync --here` | Only the repo or folder of the current directory, for a Git hook |
 | `peerctx status` | Show the active layers, what is included or left out, the scopes, and the state of each file |
 | `peerctx where` | Show which layers apply in the current directory and where they come from |
+| `peerctx scope new\|list\|export` | Create a scope for a folder or repo, list scopes, or propose a team `AGENTS.md` |
 | `peerctx doctor` | Check the configuration, the content repo, the agents and the files |
 | `peerctx coverage` | What the interview knows per domain, the gaps, and the next domain |
 | `peerctx bank`, `answer`, `interview` | Used by the interview skill: read coverage maps, record answers, track progress |
 
 ## Status and roadmap
 
-peerctx is young. What works: the global and machine layers, sensitivity, scopes per folder and repo, `init`, `sync`, `status`, `where` and `doctor`, and the interview. The `peerctx-interview` skill interviews you in depth across 23 domains, breadth first, and records every answer through the CLI. `peerctx coverage` shows what is known, what is missing and what to ask next. The `peerctx-distill` skill then turns the answers into a full profile (read on demand) and a short context (always loaded). Every file cites the answers it uses, and peerctx refuses a file that is less sensitive than its sources.
+peerctx is young. What works: the global and machine layers, sensitivity, scopes per folder and repo, `init`, `sync`, `status`, `where` and `doctor`, and the interview. The `peerctx-interview` skill interviews you in depth across 23 domains, breadth first, and records every answer through the CLI. `peerctx coverage` shows what is known, what is missing and what to ask next. The `peerctx-distill` skill then turns the answers into a full profile (read on demand) and a short context (always loaded). Every file cites the answers it uses, and peerctx refuses a file that is less sensitive than its sources. The `peerctx-scope` skill interviews you about one project and writes the context of its scope.
 
 | Next | |
 | --- | --- |
 | Coding style | Choice questions with code samples per language, turned into `.editorconfig` for what tools can enforce and Markdown for the rest |
-| Scopes, part two | `scope new`, an interview per project, `export` to a team `AGENTS.md`, and a `post-checkout` hook for new worktrees |
 | Site | A documentation site with guides, built from `docs/` |
 
 The full plan is in [docs/plan.md](docs/plan.md) (in Dutch, like the rest of `docs/` for now).

@@ -4,7 +4,7 @@ description: Context per map en per repo, ook voor een map met meerdere repo's, 
 lastUpdated: 2026-12-14
 ---
 
-Stand: **deels gebouwd** (fase 6 in het [plan](plan.md)). Scopes laden, matchen, schrijven, `where` en `sync --here` werken. Wat als *gepland* gemarkeerd staat, volgt nog.
+Stand: **gebouwd** (fase 6 in het [plan](plan.md)). Enkel de stacklaag volgt nog, met [Codestijl](codestijl.md).
 
 Een scope is een benoemde plek met context: een map met meerdere repo's (bv. een product met meerdere services) of één repo. Elke scope hoort bij een opdracht, en die bepaalt de gevoeligheid.
 
@@ -97,10 +97,23 @@ Daarom schrijft peerctx de laag van een map-scope op twee plaatsen:
 Aandachtspunten:
 
 - Codex leest `AGENTS.override.md` in plaats van `AGENTS.md` in dezelfde map. peerctx moet het bestand dus opnieuw genereren als de `AGENTS.md` van de repo verandert (`sync`, plus de hook hieronder).
-- *Gepland:* een `post-checkout`-hook draait `peerctx sync --here`, zodat een nieuwe worktree (T3, Paperclip) de zijdeuren meteen krijgt. Tot dan doe je dat met de hand. `.git/info/exclude` geldt voor alle worktrees van een repo.
+- `.git/info/exclude` geldt voor alle worktrees van een repo.
 - Verdwijnt een scope, dan verwijdert `sync` de zijdeuren. De regels in `.git/info/exclude` blijven staan; ze kunnen geen kwaad.
 - Lege mappen ruimt peerctx enkel op onder een verborgen map (`.claude/rules`), nooit een gewone map zoals een map-scope.
 - Eigendom werkt zoals bij de globale laag: een bestand dat peerctx niet schreef, wordt nooit overschreven.
+
+## Nieuwe worktrees
+
+`sync` zet in elke repo met zijdeuren een `post-checkout`-hook (`.git/hooks/post-checkout`). Die draait `peerctx sync --here` na elke branch-checkout, ook bij `git worktree add`. Zo krijgt een nieuwe worktree (T3, Paperclip) de zijdeuren meteen. De hooks staan in de gedeelde `.git`-map, dus één hook geldt voor alle worktrees.
+
+| Situatie | Wat peerctx doet |
+| --- | --- |
+| Geen hook | Schrijft de hook |
+| Een oudere hook van peerctx | Schrijft de nieuwe versie |
+| Een eigen `post-checkout` van de repo | Laat die staan |
+| `core.hooksPath` is gezet (husky en dergelijke) | Laat het staan |
+
+De hook faalt nooit een checkout: staat `peerctx` niet op het `PATH`, of loopt de sync mis, dan gaat git gewoon verder. `peerctx where` toont de stand van de hook. Verdwijnt de scope, dan blijft de hook staan; hij doet dan niets meer.
 
 ## Volgorde
 
@@ -129,7 +142,7 @@ Kies per stuk context:
 | Jou (je werkwijze, je notities over het project) | Een scope in de content-repo | peerctx, in je privérepo |
 | Het team (build, tests, afspraken die iedereen volgt) | De `AGENTS.md` van de repo zelf | Jij, als gewone wijziging in de repo |
 
-`peerctx export` kan een voorstel maken voor de `AGENTS.md` van een repo, op basis van een scope. Committen doe je zelf.
+`peerctx scope export <scope>` drukt een voorstel af voor de `AGENTS.md` van een repo: de context van de scope en van zijn map-scope, zonder de context van de opdracht (die is persoonlijk). Inkorten tot wat het hele team volgt en committen doe je zelf.
 
 ## Commando's
 
@@ -139,10 +152,15 @@ Kies per stuk context:
 | `peerctx sync` | Gebouwd | Globaal plus alle scopes die op deze machine matchen |
 | `peerctx sync --here` | Gebouwd | Enkel de huidige repo of gemapte map (voor de hook) |
 | `peerctx status` | Gebouwd | Toont ook de scopes op de machine en ontbrekende mappen |
-| `peerctx scope new <naam> --folder <pad>` | Gepland | Maakt een map-scope aan in de content-repo en de mapping voor deze machine |
-| `peerctx scope new <naam> --repo` | Gepland | Maakt een repo-scope aan voor de repo in de huidige map, met de remote als patroon |
-| `peerctx interview --scope <naam>` | Gepland | Interview over het project: architectuur, services, domeintermen, afspraken, valkuilen. Schrijft naar `scopes/<naam>/` |
-| `peerctx export <scope>` | Gepland | Voorstel voor een gecommitte `AGENTS.md` |
+| `peerctx scope new <naam> --folder <pad>` | Gebouwd | Maakt een map-scope aan en mapt de map voor deze machine in `machines/<naam>.toml` (opmaak en commentaar blijven) |
+| `peerctx scope new <naam> --repo` | Gebouwd | Maakt een repo-scope voor de repo in de huidige map. Patroon `*/<laatste deel van de remote>`, zodat SSH en HTTPS allebei matchen. In een gemapte map wordt die map de `parent` |
+| `peerctx scope list` | Gebouwd | Elke scope, zijn opdracht en waar hij op deze machine geldt |
+| `peerctx scope export <scope>` | Gebouwd | Voorstel voor een gecommitte `AGENTS.md` |
+| Skill `peerctx-scope` | Gebouwd | Interview over het project: doel, architectuur, domeintermen, afspraken, build en tests, valkuilen, beslissingen. Leest eerst de code en schrijft `scopes/<naam>/context.md` na akkoord |
+
+`scope new` kiest de enige opdracht van de machine; heeft de machine er meer, geef dan `--engagement`. Het resultaat wordt meteen gecontroleerd; is het ongeldig, dan verandert er niets.
+
+Het ontwerp sprak van `interview --scope` en `export`. Het projectinterview werd een eigen skill, omdat het geen dekkingskaart of antwoorden gebruikt maar rechtstreeks één bestand schrijft. `export` staat onder `scope`, bij de andere scopecommando's.
 
 ## Klaar als
 
