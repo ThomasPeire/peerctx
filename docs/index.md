@@ -10,7 +10,8 @@ peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werk
 | --- | --- |
 | [Content-repo](content-repo.md) | De mappen en bestanden die peerctx leest |
 | [Agents](agents.md) | Waar peerctx voor elke agent schrijft |
-| [Commando's](commandos.md) | `init`, `sync`, `status`, `doctor` |
+| [Interview](interview.md) | Dekkingskaarten, antwoorden, voortgang en coverage |
+| [Commando's](commandos.md) | Alle commando's van de CLI |
 | [Plan](plan.md) | Fasen en wat nog komt |
 
 ## Lagen

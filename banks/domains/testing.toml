@@ -1,0 +1,28 @@
+id = "testing"
+title = "Testing approach"
+group = "Code"
+sensitivity = "professional"
+stale_after_days = 730
+purpose = "How tests should be written: frameworks, naming, structure, mocking."
+
+[[facts]]
+id = "frameworks"
+ask = "Which test frameworks and libraries do you use per stack?"
+
+[[facts]]
+id = "structure"
+ask = "How do you structure and name tests (arrange-act-assert, given-when-then, one assert)?"
+
+[[facts]]
+id = "doubles"
+ask = "How do you think about mocks, fakes and test containers?"
+
+[[facts]]
+id = "scope"
+ask = "What do you test with unit tests, and what with integration or end-to-end tests?"
+
+[deepen]
+guidance = """
+Show a short test in two styles and ask which fits. Explore test data builders, snapshot tests,
+flaky tests and how tests should run in CI."""
+saturated_when = "An agent writes tests the person would merge without rewriting."

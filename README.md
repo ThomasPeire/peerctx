@@ -118,15 +118,16 @@ The global file on a machine applies in every folder, so it follows the strictes
 | `peerctx sync [--dry-run] [--force]` | Write instructions and skills for every agent on this machine |
 | `peerctx status` | Show the active layers, what is included or left out, and the state of each file |
 | `peerctx doctor` | Check the configuration, the content repo, the agents and the files |
+| `peerctx coverage` | What the interview knows per domain, the gaps, and the next domain |
+| `peerctx bank`, `answer`, `interview` | Used by the interview skill: read coverage maps, record answers, track progress |
 
 ## Status and roadmap
 
-peerctx is young. Phase 0 works: the global and machine layers, sensitivity, the four commands, and CI on Linux, macOS and Windows.
+peerctx is young. What works: the global and machine layers, sensitivity, `init`, `sync`, `status` and `doctor`, and the interview. The `peerctx-interview` skill interviews you in depth across 23 domains, breadth first, and records every answer through the CLI. `peerctx coverage` shows what is known, what is missing and what to ask next.
 
 | Next | |
 | --- | --- |
-| Interview | A skill that fills your content repo through an in-depth, adaptive interview. It goes broad first, then deeper where your answers lead, and can be resumed over many sessions |
-| Coverage | `peerctx coverage`: what is known per domain, what is stale, where agents had to guess |
+| Distilling | Turn the interview answers into a full profile (read on demand) and a short context (always loaded), filtered by sensitivity |
 | Coding style | Choice questions with code samples per language, turned into `.editorconfig` for what tools can enforce and Markdown for the rest |
 | Engagements and projects | Matching by path and remote, rules per repo, support for worktrees |
 | Site | A documentation site with guides, built from `docs/` |

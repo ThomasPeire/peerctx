@@ -1,0 +1,33 @@
+id = "devices-tools"
+title = "Devices and tools"
+group = "My environment"
+sensitivity = "professional"
+stale_after_days = 365
+purpose = "Which machines, operating systems and tools the person uses, so agents give commands and advice that fit."
+
+[[facts]]
+id = "devices"
+ask = "Which computers do you use, with which operating system, and for what?"
+
+[[facts]]
+id = "editors"
+ask = "Which editors and IDEs do you use, and for which work?"
+
+[[facts]]
+id = "shell"
+ask = "Which shell and terminal do you use? Any tools you always have (git aliases, CLIs)?"
+
+[[facts]]
+id = "agents"
+ask = "Which AI tools and coding agents do you use, and for what?"
+
+[[facts]]
+id = "phone"
+ask = "What do you do on your phone or tablet that touches your work or projects?"
+
+[deepen]
+guidance = """
+Per device: whether it is personal or for an employer or client, and what may or may not be on it.
+That decides which engagements a machine serves. Explore preferred package managers, keyboard
+layout, and tools the person dislikes."""
+saturated_when = "An agent knows on which machine and with which tools any command will run."

@@ -34,15 +34,12 @@ fn global_outputs(layer: &GlobalLayer, home: &Path) -> Result<Vec<Output>> {
             path: agent.instructions_file(home),
             contents: document.clone(),
         });
-        for skill in layer.skills {
+        for skill in &layer.skills {
             let target = agent.skills_dir(home).join(&skill.name);
-            for file in files_below(&skill.dir)? {
-                let relative = file
-                    .strip_prefix(&skill.dir)
-                    .expect("file lies below the skill");
+            for file in &skill.files {
                 outputs.push(Output {
-                    path: target.join(relative),
-                    contents: fs::read(&file)?,
+                    path: target.join(&file.path),
+                    contents: file.contents.clone(),
                 });
             }
         }
@@ -200,23 +197,6 @@ fn sha256(contents: &[u8]) -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
-}
-
-fn files_below(dir: &Path) -> Result<Vec<PathBuf>> {
-    let mut files = Vec::new();
-    let mut pending = vec![dir.to_path_buf()];
-    while let Some(current) = pending.pop() {
-        for entry in fs::read_dir(&current)? {
-            let path = entry?.path();
-            if path.is_dir() {
-                pending.push(path);
-            } else {
-                files.push(path);
-            }
-        }
-    }
-    files.sort();
-    Ok(files)
 }
 
 #[cfg(test)]

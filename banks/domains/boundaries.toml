@@ -1,0 +1,28 @@
+id = "boundaries"
+title = "Boundaries and safety"
+group = "Working with agents"
+sensitivity = "professional"
+stale_after_days = 365
+purpose = "Hard rules around secrets, data, privacy and the line between work and private life."
+
+[[facts]]
+id = "secrets"
+ask = "How must agents handle secrets, tokens and credentials?"
+
+[[facts]]
+id = "data"
+ask = "Which data may never leave a machine or go to an external service?"
+
+[[facts]]
+id = "separation"
+ask = "Which rules keep work for different employers, clients and your private life apart?"
+
+[[facts]]
+id = "external"
+ask = "What may agents publish or send outside (issues, messages, emails, posts) without asking?"
+
+[deepen]
+guidance = """
+Explore past incidents or near misses, contractual obligations (without confidential detail), and
+how the person wants an agent to react when it finds a secret in a repo or a transcript."""
+saturated_when = "An agent knows every hard line it must not cross."

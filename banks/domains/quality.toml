@@ -1,0 +1,28 @@
+id = "quality"
+title = "Quality, testing and documentation"
+group = "Working with agents"
+sensitivity = "professional"
+stale_after_days = 365
+purpose = "What 'done' means: tests, review, documentation."
+
+[[facts]]
+id = "done"
+ask = "When is a change done for you?"
+
+[[facts]]
+id = "tests"
+ask = "Which tests do you expect with a change (unit, integration, end-to-end), and when may they be skipped?"
+
+[[facts]]
+id = "docs"
+ask = "Which documentation must be updated with a change, and in which style?"
+
+[[facts]]
+id = "review"
+ask = "What should an agent check in its own work before handing it over?"
+
+[deepen]
+guidance = """
+Explore test-first or test-after, coverage expectations, how documentation is structured, and
+examples of work the person found sloppy."""
+saturated_when = "An agent hands over work that passes the person's own definition of done."

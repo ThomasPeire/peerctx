@@ -1,0 +1,32 @@
+id = "communication"
+title = "Communication with agents"
+group = "Working with agents"
+sensitivity = "professional"
+stale_after_days = 365
+purpose = "How agents should talk to the person: language, tone, length, format."
+
+[[facts]]
+id = "language"
+ask = "In which language should agents answer? And for code, comments, commits, docs?"
+
+[[facts]]
+id = "tone"
+ask = "Which tone do you like: formal, informal, direct, warm? Emoji or not?"
+
+[[facts]]
+id = "length"
+ask = "How long should answers be? When do you want more detail?"
+
+[[facts]]
+id = "format"
+ask = "Which formats help you: tables, lists, prose, code blocks, diagrams?"
+
+[[facts]]
+id = "pet-peeves"
+ask = "Which habits of AI agents annoy you (flattery, hedging, repeating, apologizing)?"
+
+[deepen]
+guidance = """
+Show two short example answers with a different style and ask which one fits; ask why. Explore how
+the person wants bad news, disagreement and uncertainty to be communicated."""
+saturated_when = "An agent can write an answer the person would not change in tone or form."

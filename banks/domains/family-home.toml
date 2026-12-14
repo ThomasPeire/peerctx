@@ -1,0 +1,29 @@
+id = "family-home"
+title = "Family and home"
+group = "Who I am"
+sensitivity = "private"
+stale_after_days = 365
+purpose = "The people and the home life around the person, so agents understand constraints, plans and what matters to them."
+
+[[facts]]
+id = "household"
+ask = "Who do you live with (partner, children, pets)?"
+
+[[facts]]
+id = "family"
+ask = "Which family members play an important role in your life?"
+
+[[facts]]
+id = "home"
+ask = "What is your home like: house or flat, town or countryside, anything special about it?"
+
+[[facts]]
+id = "commitments"
+ask = "Which fixed family commitments shape your week (school runs, care, sports of the kids)?"
+
+[deepen]
+guidance = """
+Ask names and ages only if the person wants them recorded. Explore what family time looks like,
+traditions, plans (moving, renovating, children), and which topics are sensitive. Always confirm
+that this stays private."""
+saturated_when = "An assistant could plan around the household without asking basic questions."

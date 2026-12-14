@@ -1,0 +1,25 @@
+id = "health-sport"
+title = "Sport and health"
+group = "How I live"
+sensitivity = "private"
+stale_after_days = 365
+optional = true
+purpose = "Optional: sport and health facts the person wants agents to take into account."
+
+[[facts]]
+id = "sport"
+ask = "Which sports do you do, how often?"
+
+[[facts]]
+id = "constraints"
+ask = "Are there health matters agents should take into account (for example in planning)? Only share what you want."
+
+[[facts]]
+id = "habits"
+ask = "Which habits around sleep, food or exercise matter to you?"
+
+[deepen]
+guidance = """
+This domain is optional: ask first whether the person wants to fill it. Never press for medical
+details. Record only what the person explicitly offers."""
+saturated_when = "The person says it is enough, or chose to skip the domain."

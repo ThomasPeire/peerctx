@@ -28,12 +28,17 @@ pub struct Content {
     pub engagements: BTreeMap<String, Engagement>,
     pub machines: BTreeMap<String, Machine>,
     pub skills: Vec<Skill>,
+    /// Language the interview is held in, such as `nl`; none means the
+    /// language the person writes in.
+    pub language: Option<String>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Manifest {
     schema: u32,
+    #[serde(default)]
+    language: Option<String>,
 }
 
 pub struct ContextFile {
@@ -59,9 +64,17 @@ pub struct Machine {
     pub notes: Option<String>,
 }
 
+#[derive(Clone)]
 pub struct Skill {
     pub name: String,
-    pub dir: PathBuf,
+    pub files: Vec<SkillFile>,
+}
+
+#[derive(Clone)]
+pub struct SkillFile {
+    /// Path inside the skill folder, such as `SKILL.md`.
+    pub path: PathBuf,
+    pub contents: Vec<u8>,
 }
 
 impl Content {
@@ -82,6 +95,7 @@ impl Content {
             engagements: load_engagements(root)?,
             machines: load_machines(root)?,
             skills: load_skills(root)?,
+            language: manifest.language,
         };
         content.check_references()?;
         Ok(content)
@@ -192,9 +206,37 @@ fn load_skills(root: &Path) -> Result<Vec<Skill>> {
             declared.as_deref() == Some(name.as_str()),
             "skills/{name}/SKILL.md must declare `name: {name}` in its frontmatter"
         );
-        skills.push(Skill { name, dir });
+        let files = files_below(&dir)?
+            .into_iter()
+            .map(|file| {
+                let contents = fs::read(&file)?;
+                let path = file
+                    .strip_prefix(&dir)
+                    .expect("file lies below the skill")
+                    .to_path_buf();
+                Ok(SkillFile { path, contents })
+            })
+            .collect::<Result<_>>()?;
+        skills.push(Skill { name, files });
     }
     Ok(skills)
+}
+
+fn files_below(dir: &Path) -> Result<Vec<PathBuf>> {
+    let mut files = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(current) = pending.pop() {
+        for entry in fs::read_dir(&current)? {
+            let path = entry?.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    Ok(files)
 }
 
 /// Entries of a directory sorted by name; empty when it does not exist.

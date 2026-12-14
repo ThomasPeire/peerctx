@@ -1,0 +1,28 @@
+id = "rhythm"
+title = "Daily rhythm"
+group = "How I live"
+sensitivity = "private"
+stale_after_days = 365
+purpose = "When the person works, focuses and rests, so agents plan and time things well."
+
+[[facts]]
+id = "day"
+ask = "What does a typical working day look like, from getting up to going to bed?"
+
+[[facts]]
+id = "focus"
+ask = "When are you most focused, and when do you prefer light tasks?"
+
+[[facts]]
+id = "week"
+ask = "How is your week structured (office days, home days, fixed meetings, free evenings)?"
+
+[[facts]]
+id = "boundaries"
+ask = "When do you not want to be disturbed or get notifications?"
+
+[deepen]
+guidance = """
+Explore rituals (morning routine, weekly review), how work and private time are separated, and how
+the rhythm differs in holidays."""
+saturated_when = "An agent could plan a week for the person that fits."

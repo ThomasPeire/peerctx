@@ -1,0 +1,29 @@
+id = "goals"
+title = "Goals"
+group = "What I do"
+sensitivity = "private"
+stale_after_days = 180
+purpose = "What the person is working towards, so agents can connect tasks to what matters."
+
+[[facts]]
+id = "short-term"
+ask = "What do you want to have achieved in the coming three to six months?"
+
+[[facts]]
+id = "long-term"
+ask = "Where do you want to be in three to five years, in work and in life?"
+
+[[facts]]
+id = "projects"
+ask = "Which side projects are you working on, and why?"
+
+[[facts]]
+id = "obstacles"
+ask = "What stands in the way of those goals?"
+
+[deepen]
+guidance = """
+Per goal: why it matters, how the person will know it is reached, what has been tried. Mark goals
+that are work-related and fine to share as professional; keep the rest private. Goals change
+quickly: record dates."""
+saturated_when = "An agent can say for a task whether it moves one of the goals forward."

@@ -1,0 +1,28 @@
+id = "expertise"
+title = "Expertise and experience"
+group = "What I do"
+sensitivity = "professional"
+stale_after_days = 365
+purpose = "What the person knows well and less well, so agents explain at the right level."
+
+[[facts]]
+id = "strong"
+ask = "In which technologies and topics are you an expert?"
+
+[[facts]]
+id = "familiar"
+ask = "What do you know reasonably well but not deeply?"
+
+[[facts]]
+id = "new"
+ask = "What is new to you, where you want more explanation?"
+
+[[facts]]
+id = "years"
+ask = "How many years of experience do you have, and with which stacks?"
+
+[deepen]
+guidance = """
+Per technology: versions, what the person built with it, opinions about it. Ask which explanations
+annoy them because they are too basic, and where they want to be challenged."""
+saturated_when = "An agent can calibrate every explanation to the person's level per topic."

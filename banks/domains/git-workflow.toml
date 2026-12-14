@@ -1,0 +1,28 @@
+id = "git-workflow"
+title = "Git and delivery"
+group = "Working with agents"
+sensitivity = "professional"
+stale_after_days = 365
+purpose = "How the person works with git, branches, pull requests and releases."
+
+[[facts]]
+id = "branching"
+ask = "How do you work with branches (names, main, feature branches, trunk-based)?"
+
+[[facts]]
+id = "commits"
+ask = "What does a good commit look like for you (size, message style, language)?"
+
+[[facts]]
+id = "reviews"
+ask = "How do pull requests and reviews work, and who merges?"
+
+[[facts]]
+id = "ci"
+ask = "Which CI and release flow do you use, and what must pass before merging?"
+
+[deepen]
+guidance = """
+Ask for an example of a commit message the person likes. Explore squash versus merge, rebasing,
+tags and versioning, and what an agent should do when CI fails."""
+saturated_when = "An agent can deliver a change from branch to merge the way the person would."

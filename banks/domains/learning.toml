@@ -1,0 +1,28 @@
+id = "learning"
+title = "Learning"
+group = "What I do"
+sensitivity = "professional"
+stale_after_days = 365
+purpose = "How the person learns, so agents teach in a way that sticks."
+
+[[facts]]
+id = "style"
+ask = "How do you learn best: reading, doing, video, examples, explaining it to others?"
+
+[[facts]]
+id = "current"
+ask = "What are you learning now, or want to learn next?"
+
+[[facts]]
+id = "sources"
+ask = "Which sources do you trust (books, courses, people, sites)?"
+
+[[facts]]
+id = "teaching"
+ask = "When an agent explains something new, what should it do and avoid?"
+
+[deepen]
+guidance = """
+Ask about a recent thing the person learned well and how. Explore whether they want exercises,
+analogies, references, or just the answer."""
+saturated_when = "An agent knows how to explain a new concept to this person."

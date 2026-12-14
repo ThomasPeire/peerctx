@@ -1,0 +1,33 @@
+id = "identity"
+title = "Identity and background"
+group = "Who I am"
+sensitivity = "professional"
+stale_after_days = 730
+purpose = "Who the person is in a few lines, so every agent addresses and understands them correctly."
+
+[[facts]]
+id = "name"
+ask = "What is your name, and how do you want agents to address you?"
+
+[[facts]]
+id = "languages"
+ask = "Which languages do you speak, which is your first, and which should agents use for what?"
+
+[[facts]]
+id = "location"
+ask = "Where do you live (country and region is enough), and in which time zone?"
+
+[[facts]]
+id = "background"
+ask = "Where do you come from: education, the path that led you to what you do now?"
+
+[[facts]]
+id = "summary"
+ask = "If you had to describe yourself to a new colleague in three sentences, what would you say?"
+
+[deepen]
+guidance = """
+Follow what makes the person who they are: turning points in their path, places that shaped them,
+what they are proud of. Ask about the dialect or variant of their language if it matters for tone
+(for example Flemish versus Netherlands Dutch)."""
+saturated_when = "A stranger could introduce the person accurately and knows how to address them."

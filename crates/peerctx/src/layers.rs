@@ -4,6 +4,7 @@
 use anyhow::Result;
 
 use crate::agent::Agent;
+use crate::builtin;
 use crate::content::{Content, ContextFile, Skill};
 use crate::sensitivity::Sensitivity;
 
@@ -21,7 +22,8 @@ pub struct GlobalLayer<'a> {
     pub included: Vec<&'a ContextFile>,
     pub excluded: Vec<&'a ContextFile>,
     pub machine_notes: Option<&'a str>,
-    pub skills: &'a [Skill],
+    /// The content repo's skills plus the built-in ones it does not override.
+    pub skills: Vec<Skill>,
 }
 
 impl<'a> GlobalLayer<'a> {
@@ -46,7 +48,7 @@ impl<'a> GlobalLayer<'a> {
             included,
             excluded,
             machine_notes: machine.notes.as_deref(),
-            skills: &content.skills,
+            skills: skills(content),
         })
     }
 
@@ -70,6 +72,16 @@ impl<'a> GlobalLayer<'a> {
         }
         document
     }
+}
+
+fn skills(content: &Content) -> Vec<Skill> {
+    let mut skills = content.skills.clone();
+    for skill in builtin::skills() {
+        if !skills.iter().any(|own| own.name == skill.name) {
+            skills.push(skill);
+        }
+    }
+    skills
 }
 
 #[cfg(test)]
@@ -117,6 +129,7 @@ mod tests {
                 },
             )]),
             skills: Vec::new(),
+            language: None,
         }
     }
 
