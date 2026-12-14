@@ -1,0 +1,46 @@
+---
+// Previous and next page as cards, then a link to edit the page on GitHub.
+import { svgIcon } from '../visuals/icons';
+
+const { pagination, editUrl, entry } = Astro.locals.starlightRoute;
+const { prev, next } = pagination;
+const source = 'filePath' in entry && typeof entry.filePath === 'string' ? entry.filePath.replace(/^.*?(src\/)/, 'site/$1') : undefined;
+---
+
+{
+  entry.id !== '404' && (
+    <footer class="pc-footer print:hidden">
+      {(prev || next) && (
+        <nav class="pc-pager" aria-label="Other pages">
+          {prev ? (
+            <a href={prev.href} rel="prev">
+              <span class="pc-pager-dir">
+                <Fragment set:html={svgIcon('arrow-left')} /> Previous
+              </span>
+              <strong>{prev.label}</strong>
+            </a>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <a href={next.href} rel="next">
+              <span class="pc-pager-dir">
+                Next <Fragment set:html={svgIcon('arrow')} />
+              </span>
+              <strong>{next.label}</strong>
+            </a>
+          )}
+        </nav>
+      )}
+      {editUrl && (
+        <div class="pc-footer-meta">
+          <span>Found something to improve?</span>
+          <a href={editUrl}>
+            <Fragment set:html={svgIcon('git')} />
+            {source ? <code>{source}</code> : 'Edit this page'}
+          </a>
+        </div>
+      )}
+    </footer>
+  )
+}

@@ -57,6 +57,8 @@ Claude Code reads instruction files in every folder above the one it works in. C
 
 The side doors are listed in `.git/info/exclude`, so `git status` stays clean in every worktree. When a scope goes away, `sync` removes them.
 
+<pc-flow scenario="repos"></pc-flow>
+
 ## New worktrees
 
 `sync` installs a `post-checkout` hook in every repo with side doors. It runs `peerctx sync --here` after a branch checkout, which includes `git worktree add`, so a new worktree gets its context right away. A repo's own hook, or a `core.hooksPath`, is left alone. The hook never fails a checkout.

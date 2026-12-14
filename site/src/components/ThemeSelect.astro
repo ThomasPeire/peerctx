@@ -1,0 +1,26 @@
+---
+// A single toggle between light and dark instead of Starlight's select.
+import { svgIcon } from '../visuals/icons';
+---
+
+<pc-theme-toggle>
+  <button type="button" class="pc-theme-btn" aria-label="Switch between light and dark" title="Light or dark">
+    <span class="pc-theme-sun" set:html={svgIcon('sun')} />
+    <span class="pc-theme-moon" set:html={svgIcon('moon')} />
+  </button>
+</pc-theme-toggle>
+
+<script>
+  class ThemeToggle extends HTMLElement {
+    connectedCallback() {
+      this.querySelector('button')?.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem('starlight-theme', next);
+        } catch {}
+      });
+    }
+  }
+  if (!customElements.get('pc-theme-toggle')) customElements.define('pc-theme-toggle', ThemeToggle);
+</script>

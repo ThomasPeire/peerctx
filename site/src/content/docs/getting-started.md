@@ -39,6 +39,8 @@ peerctx sync
 
 `sync` writes the global instructions file of every agent on the machine (such as `~/.claude/CLAUDE.md`) and installs the built-in skills. Run it again after every change to the content repo, or from a timer after a `git pull`.
 
+<pc-flow scenario="sync"></pc-flow>
+
 `peerctx status` shows what is included and why, and `peerctx doctor` checks the setup.
 
 ## Fill it
