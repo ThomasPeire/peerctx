@@ -18,8 +18,8 @@ export default defineConfig({
       sidebar: [
         { label: 'Start', items: ['getting-started', 'concepts'] },
         { label: 'Filling it', items: ['interview', 'code-style', 'scopes'] },
-        { label: 'Guides', autogenerate: { directory: 'guides' } },
-        { label: 'Reference', autogenerate: { directory: 'reference' } },
+        { label: 'Guides', items: [{ autogenerate: { directory: 'guides' } }] },
+        { label: 'Reference', items: [{ autogenerate: { directory: 'reference' } }] },
         { label: 'More', items: ['comparison'] },
       ],
     }),
