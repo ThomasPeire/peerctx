@@ -19,6 +19,8 @@ peerctx builds the context an agent sees from layers, from general to specific.
 
 When layers disagree, the more specific one wins, and the team's committed file wins over all of them: in a shared repo, the team decides. Layers 1 and 2 go into each agent's global instructions file; layers 3 to 6 go into the folder and the repo. See [Scopes](/peerctx/scopes/).
 
+<pc-stack></pc-stack>
+
 ## Sensitivity and engagements
 
 Every file in `context/` and `profile/` has a sensitivity:
@@ -32,6 +34,8 @@ Every file in `context/` and `profile/` has a sensitivity:
 An engagement is someone you work for: yourself, an employer, a client. Each one has a `disclosure`, the most sensitive level it may see. A machine lists its engagements.
 
 The global file applies in every folder on a machine, so it follows the strictest engagement there. A laptop with one client at `professional` never gets your `private` context, even though the same content repo holds it.
+
+<pc-disclosure></pc-disclosure>
 
 ```toml
 # engagements/acme/engagement.toml

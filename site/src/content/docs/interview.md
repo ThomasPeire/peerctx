@@ -49,6 +49,8 @@ Ask "distill my peerctx profile" (`/peerctx-distill`). The skill turns answers i
 
 Agents learn while they work. peerctx brings that back in three ways.
 
+<pc-flow scenario="learn"></pc-flow>
+
 | Way | How |
 | --- | --- |
 | Gaps | When an agent has to guess something about you, it records the guess with `peerctx gap add <domain> --question … --why …`. The global file tells it to. The next interview session starts with those domains |

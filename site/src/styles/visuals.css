@@ -1,0 +1,930 @@
+/* The visuals. Flat colour: each kind of thing has its colour (--c) and
+   shows it as a tinted fill and a solid border. Cards are solid surfaces
+   with a 1px line. No gradients, glows or shadows. --pc-accent is reserved
+   for what is active, selected or moving. Dashed means virtual: an address
+   or a group, not a machine. */
+
+.pc-visual {
+  display: block;
+  margin-block: 1.5rem 2rem;
+  color: var(--pc-text);
+  font-size: var(--sl-text-sm);
+  line-height: 1.5;
+}
+.pc-visual code {
+  font-family: var(--sl-font-mono);
+  font-size: 0.92em;
+}
+.pc-icon {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.pc-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--c);
+  flex: none;
+}
+/* Buttons */
+.pc-ctl {
+  font: inherit;
+  cursor: pointer;
+  color: var(--pc-text);
+  background: var(--pc-card-2);
+  border: 1px solid var(--pc-line-2);
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pc-ctl:hover {
+  border-color: var(--pc-accent);
+}
+:is(.pc-ctl, .pc-tab, .pc-card):focus-visible {
+  outline: 2px solid var(--pc-accent);
+  outline-offset: 2px;
+}
+
+.pc-flow {
+  position: relative;
+  background: var(--pc-card);
+  border: 1px solid var(--pc-line);
+  border-radius: 12px;
+  padding: clamp(0.9rem, 2vw, 1.4rem);
+}
+/* Canvas inside a sheet: a quiet dot grid. */
+.pc-flow-stage {
+  border: 1px solid var(--pc-line);
+  border-radius: 12px;
+  background-color: var(--pc-bg);
+  background-image: radial-gradient(var(--pc-dot-grid) 1.2px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+
+/* ---------- Isometric stack (home) ---------- */
+.pc-stack {
+  position: relative;
+}
+.pc-stack-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.pc-stack-spine {
+  stroke: var(--pc-line-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.pc-stack-layer {
+  cursor: pointer;
+  outline: none;
+  opacity: 0;
+  transform: translateY(-26px);
+  transition: opacity 0.5s ease calc(var(--i) * 110ms), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 110ms);
+}
+.in .pc-stack-layer {
+  opacity: 1;
+  transform: none;
+}
+.pc-stack-lift {
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
+}
+.pc-stack-layer:hover .pc-stack-lift,
+.pc-stack-layer:focus-visible .pc-stack-lift,
+.pc-stack-layer.active .pc-stack-lift {
+  transform: translateY(-8px);
+}
+.pc-stack-layer.above .pc-stack-lift {
+  transform: translateY(-22px);
+  opacity: 0.62;
+}
+.pc-stack-layer.below .pc-stack-lift {
+  transform: translateY(7px);
+  opacity: 0.52;
+}
+.pc-stack-nodes {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.pc-stack-layer.active .pc-stack-nodes {
+  opacity: 1;
+}
+.pc-stack-node {
+  fill: var(--c);
+  stroke: var(--pc-bg);
+  stroke-width: 1.8;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .pc-home .pc-stack-scroll {
+      animation: pc-stack-parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 520px;
+    }
+    @keyframes pc-stack-parallax {
+      from { transform: translateY(0px); }
+      to { transform: translateY(calc((var(--i) - 2.5) * 14px)); }
+    }
+  }
+}
+.pc-stack-drawer {
+  position: relative;
+  z-index: 2;
+  margin-top: 1.15rem;
+  min-height: 4.1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  border: 1px dashed var(--pc-line);
+  background: color-mix(in srgb, var(--pc-page) 60%, transparent);
+  transition: border-color 0.2s, background 0.2s;
+}
+.pc-stack-drawer.active {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--c) 45%, var(--pc-line));
+  background: var(--pc-card);
+}
+.pc-stack-drawer.pinned {
+  border-color: var(--c);
+}
+.pc-stack-drawer-hint {
+  font-size: 0.76rem;
+  color: var(--pc-text-3);
+  text-align: center;
+}
+.pc-stack-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+}
+.pc-stack-drawer-head strong {
+  color: var(--pc-text);
+  font-weight: 600;
+}
+.pc-stack-drawer-tip {
+  font-size: 0.7rem;
+  color: var(--pc-text-3);
+}
+.pc-stack-drawer-go {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--pc-link);
+  text-decoration: none;
+}
+.pc-stack-drawer-go:hover {
+  text-decoration: underline;
+}
+.pc-stack-drawer-close {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  color: var(--pc-text-3);
+  cursor: pointer;
+}
+.pc-stack-drawer-close:hover {
+  background: var(--pc-card-2);
+  color: var(--pc-text);
+}
+.pc-stack-drawer-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.pc-stack-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--pc-line);
+  background: var(--pc-bg);
+  color: var(--pc-text-2);
+  font-family: var(--sl-font-mono);
+  font-size: 0.68rem;
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+.pc-stack-chip:hover {
+  border-color: var(--c);
+  color: var(--pc-text);
+}
+.pc-stack-top {
+  fill: color-mix(in srgb, var(--c) 22%, var(--pc-bg));
+  stroke: var(--c);
+  stroke-width: 1.4;
+  transition: fill 0.25s;
+}
+.pc-stack-side.l {
+  fill: color-mix(in srgb, var(--c) 45%, var(--pc-bg));
+  stroke: var(--c);
+  stroke-width: 1;
+}
+.pc-stack-side.r {
+  fill: color-mix(in srgb, var(--c) 32%, var(--pc-bg));
+  stroke: var(--c);
+  stroke-width: 1;
+}
+.pc-stack-grid {
+  color: var(--c);
+  pointer-events: none;
+}
+.pc-stack-layer:hover .pc-stack-top,
+.pc-stack-layer:focus-visible .pc-stack-top,
+.pc-stack-layer.pulse .pc-stack-top {
+  fill: color-mix(in srgb, var(--c) 42%, var(--pc-bg));
+}
+.pc-stack-leader {
+  stroke: var(--c);
+  stroke-width: 1;
+  fill: none;
+}
+.pc-stack-dot {
+  fill: var(--c);
+}
+.pc-stack-title {
+  font-family: var(--pc-display);
+  font-weight: 700;
+  font-size: 15px;
+  fill: var(--pc-text);
+}
+.pc-stack-sub {
+  font-family: var(--sl-font-mono);
+  font-size: 10.5px;
+  fill: var(--pc-text-3);
+}
+.pc-stack-core {
+  fill: var(--pc-accent);
+}
+.pc-stack-ring {
+  fill: none;
+  stroke: var(--pc-accent);
+  stroke-width: 1.5;
+}
+
+/* ---------- Flow ---------- */
+.pc-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.pc-tab {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: var(--pc-bg);
+  border: 1px solid var(--pc-line);
+  transition: border-color 0.15s, background 0.15s;
+}
+.pc-tab strong {
+  font-weight: 600;
+}
+.pc-tab span {
+  color: var(--pc-text-3);
+  font-size: 0.74rem;
+}
+.pc-tab:hover {
+  border-color: var(--pc-line-2);
+}
+.pc-tab.on {
+  border-color: var(--pc-accent);
+  background: color-mix(in srgb, var(--pc-accent) 12%, var(--pc-bg));
+}
+.pc-flow-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pc-group rect {
+  fill: color-mix(in srgb, var(--pc-stack) 5%, transparent);
+  stroke: color-mix(in srgb, var(--pc-stack) 50%, transparent);
+  stroke-dasharray: 6 5;
+}
+.pc-group text {
+  fill: var(--pc-stack);
+  font-family: var(--sl-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pc-wires line {
+  stroke: var(--pc-line-2);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 5;
+}
+.pc-actor-box {
+  fill: color-mix(in srgb, var(--c) 12%, var(--pc-card));
+  stroke: color-mix(in srgb, var(--c) 55%, transparent);
+  stroke-width: 1.2;
+  transition: fill 0.2s, stroke 0.2s, stroke-width 0.2s;
+}
+.pc-actor-tab {
+  display: none;
+}
+.pc-actor-icon {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pc-actor-label {
+  font-family: var(--pc-display);
+  font-weight: 700;
+  font-size: 15px;
+  fill: var(--pc-text);
+}
+.pc-actor-sub {
+  font-family: var(--sl-font-mono);
+  font-size: 10.5px;
+  fill: var(--pc-text-3);
+}
+.pc-actor.active .pc-actor-box {
+  fill: color-mix(in srgb, var(--c) 24%, var(--pc-card));
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.pc-actor.arrive .pc-actor-box {
+  animation: pc-arrive 0.6s ease;
+}
+@keyframes pc-arrive {
+  0%,
+  40% {
+    stroke: var(--pc-accent);
+    stroke-width: 3;
+  }
+}
+.pc-trail {
+  fill: none;
+  stroke: var(--pc-accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.pc-trail.old {
+  stroke: var(--pc-line-2);
+  stroke-width: 1.6;
+}
+.pc-arr-live {
+  fill: var(--pc-accent);
+}
+.pc-arr-old {
+  fill: var(--pc-line-2);
+}
+.pc-packet-dot {
+  fill: var(--pc-accent);
+  stroke: var(--pc-bg);
+  stroke-width: 2;
+}
+.pc-packet-stem {
+  stroke: var(--pc-accent);
+  stroke-width: 1.5;
+}
+.pc-packet rect {
+  fill: var(--pc-accent);
+}
+.pc-packet text {
+  fill: var(--pc-accent-ink);
+  font-family: var(--sl-font-mono);
+  font-weight: 600;
+  font-size: 11.5px;
+  dominant-baseline: middle;
+}
+.pc-packet.landed {
+  animation: pc-fade-out 0.4s ease forwards 0.8s;
+}
+@keyframes pc-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.pc-flow-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+@media (max-width: 52rem) {
+  .pc-flow-bottom {
+    grid-template-columns: 1fr;
+  }
+}
+.pc-flow-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+/* Fixed height on wide screens, so the controls below do not jump between steps. */
+.pc-flow-explain {
+  display: grid;
+  min-height: 11.5rem;
+}
+.pc-flow-intro,
+.pc-flow-card {
+  padding: 0.95rem 1.05rem;
+  border-radius: 12px;
+  background: var(--pc-bg);
+  border: 1px solid var(--pc-line);
+}
+.pc-flow-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.pc-flow-intro strong {
+  font-family: var(--pc-display);
+  font-size: 1.15rem;
+}
+.pc-flow-intro span {
+  color: var(--pc-text-3);
+}
+.pc-flow-card {
+  border-color: color-mix(in srgb, var(--pc-accent) 45%, var(--pc-line));
+}
+.pc-flow-count {
+  font-family: var(--sl-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pc-accent);
+}
+.pc-flow-label {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.95rem !important;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  background: var(--pc-accent);
+  color: var(--pc-accent-ink);
+  overflow-wrap: anywhere;
+}
+.pc-flow-card p {
+  margin: 0.6rem 0 0;
+  line-height: 1.6;
+  color: var(--pc-text-2);
+  font-size: 0.9rem;
+}
+.pc-flow-controls {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pc-ctl {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+}
+.pc-ctl .pc-icon {
+  fill: currentColor;
+  stroke-width: 0;
+}
+.pc-ctl[aria-label='Opnieuw'] .pc-icon {
+  fill: none;
+  stroke-width: 2;
+}
+.pc-speed {
+  margin-left: auto;
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--pc-text-3);
+  font-size: 0.76rem;
+}
+.pc-speed select {
+  font: inherit;
+  color: var(--pc-text);
+  background: var(--pc-card-2);
+  border: 1px solid var(--pc-line-2);
+  border-radius: 8px;
+  padding: 0.25rem 0.4rem;
+}
+.pc-flow-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pc-flow-steps li {
+  margin: 0;
+}
+.pc-flow-steps li button {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.38rem 0.5rem;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--pc-text-3);
+}
+.pc-flow-steps li button:hover {
+  background: var(--pc-card-2);
+  color: var(--pc-text);
+}
+.pc-flow-steps li button:focus-visible {
+  outline: 2px solid var(--pc-accent);
+}
+.pc-flow-steps .n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  border: 1px solid var(--pc-line-2);
+  font-family: var(--sl-font-mono);
+  font-size: 0.68rem;
+}
+.pc-flow-steps code {
+  font-size: 0.76rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pc-flow-steps li.done button {
+  color: var(--pc-text-2);
+}
+.pc-flow-steps li.done .n {
+  background: var(--pc-card-2);
+}
+.pc-flow-steps li.cur button {
+  color: var(--pc-text);
+  background: color-mix(in srgb, var(--pc-accent) 12%, transparent);
+}
+.pc-flow-steps li.cur .n {
+  background: var(--pc-accent);
+  border-color: var(--pc-accent);
+  color: var(--pc-accent-ink);
+  font-weight: 700;
+}
+
+
+/* ---------- Pages ---------- */
+.pc-section {
+  margin-top: 3.5rem !important;
+}
+.pc-section-title {
+  margin: 0 !important;
+  font-size: 1.45rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--pc-text);
+}
+.pc-section-text {
+  margin: 0.4rem 0 0 !important;
+  color: var(--pc-text-3);
+  max-width: 46rem;
+}
+
+/* Hero */
+.pc-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 3rem;
+  align-items: center;
+  padding: 0 0 2rem;
+}
+@media (max-width: 56rem) {
+  .pc-hero {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding-top: 1rem;
+  }
+}
+.pc-hero h1 {
+  margin: 0.6rem 0 1rem;
+  font-size: clamp(2.3rem, 4.6vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+  color: var(--pc-text);
+}
+.pc-lede {
+  font-size: 1.15rem;
+  line-height: 1.65;
+  color: var(--pc-text-3);
+  max-width: 34rem;
+  margin: 0;
+}
+.pc-cta {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 1.75rem;
+}
+.pc-cta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 1.05rem;
+  border-radius: 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.pc-cta .primary {
+  background: var(--pc-primary);
+  color: var(--pc-primary-ink);
+}
+.pc-cta .primary:hover {
+  background: color-mix(in srgb, var(--pc-primary) 88%, black);
+}
+.pc-cta .secondary {
+  border: 1px solid var(--pc-line);
+  background: var(--pc-page);
+  color: var(--pc-text);
+}
+.pc-cta .secondary:hover {
+  border-color: var(--pc-line-2);
+}
+/* Card grid, as on a product docs home page. */
+.pc-explore {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+@media (max-width: 64rem) {
+  .pc-explore {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 34rem) {
+  .pc-explore {
+    grid-template-columns: 1fr;
+  }
+}
+.pc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  border-radius: 0.6rem;
+  background: var(--pc-card);
+  border: 1px solid var(--pc-line);
+  color: var(--pc-text);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.pc-card:hover {
+  border-color: var(--pc-line-2);
+}
+.pc-card:hover strong {
+  color: var(--pc-link);
+}
+.pc-card-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.6rem;
+  border-radius: 0.45rem;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  font-size: 1.1rem;
+}
+.pc-card strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: color 0.15s;
+}
+.pc-card-text {
+  color: var(--pc-text-3);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+@media (min-width: 72rem) {
+  .pc-explore.wide {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Compact cards: a list of reference pages, two per row. */
+@media (min-width: 34rem) {
+  .pc-explore.compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.pc-explore.compact .pc-card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+}
+.pc-explore.compact .pc-card-icon {
+  flex: none;
+  margin: 0;
+}
+.pc-explore.compact .pc-card > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+/* The stack on the home page sits on a canvas, like the other visuals. */
+.pc-hero-art {
+  border: 1px solid var(--pc-line);
+  border-radius: 16px;
+  background-color: var(--pc-bg);
+  background-image: radial-gradient(var(--pc-dot-grid) 1.2px, transparent 1.3px);
+  background-size: 22px 22px;
+  padding: 1.5rem 1.25rem;
+}
+.pc-hero-art .pc-visual {
+  margin: 0;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 40rem) {
+  /* The stack scales down: bigger titles, no subtitles. */
+  .pc-stack-title {
+    font-size: 24px;
+  }
+  .pc-stack-sub {
+    display: none;
+  }
+  .pc-hero-art {
+    padding: 0.75rem 0.5rem;
+  }
+  /* The flow keeps a readable size and scrolls sideways. */
+  .pc-flow-stage {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pc-flow-svg {
+    width: 44rem;
+    max-width: none;
+  }
+
+}
+
+/* The hero comes in once: text first, then the stack. */
+.pc-hero > div:first-child > *,
+.pc-hero-art {
+  animation: pc-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.pc-hero > div:first-child > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.pc-hero > div:first-child > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.pc-hero > div:first-child > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.pc-hero > div:first-child > :nth-child(5) {
+  animation-delay: 240ms;
+}
+.pc-hero-art {
+  animation-delay: 150ms;
+}
+@keyframes pc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ---------- Home: a landing page, not a docs page ---------- */
+html:has(.pc-home) .content-panel:has(.pc-home) {
+  padding-top: 0;
+}
+html:has(.pc-home) .main-frame {
+  overflow-x: clip;
+}
+/* Full-bleed band behind the hero: the same dot grid as the visuals. */
+.pc-hero-band {
+  margin-inline: calc(50% - 50vw);
+  padding: clamp(2rem, 4.5vw, 3.5rem) calc(50vw - 50%) clamp(4rem, 7vw, 5.5rem);
+  background-color: var(--pc-bg);
+  background-image: radial-gradient(var(--pc-dot-grid) 1.2px, transparent 1.3px);
+  background-size: 22px 22px;
+  border-bottom: 1px solid var(--pc-line);
+}
+.pc-hero-band .pc-hero {
+  padding: 0;
+}
+.pc-hero-band .pc-hero-art {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+/* A landing page ends with its own text, not with "next page". */
+html:has(.pc-home) .pc-pager {
+  display: none;
+}
+
+
+/* ---------- Disclosure ---------- */
+.pc-disc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.pc-disc-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.pc-disc-files li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icon name level' 'icon text level';
+  column-gap: 0.75rem;
+  align-items: center;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--pc-line);
+  border-left: 3px solid var(--c);
+  border-radius: 0.5rem;
+  background: var(--pc-card);
+  transition: opacity 0.25s, background 0.25s;
+}
+.pc-disc-files li .pc-icon {
+  grid-area: icon;
+  color: var(--c);
+}
+.pc-disc-files li code {
+  grid-area: name;
+  font-weight: 600;
+}
+.pc-disc-text {
+  grid-area: text;
+  color: var(--pc-text-3);
+  font-size: 0.78rem;
+}
+.pc-disc-level {
+  grid-area: level;
+  font-family: var(--sl-font-mono);
+  font-size: 0.7rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.pc-disc-files li.out {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--pc-hatch) 6px 7px);
+  opacity: 0.6;
+}
+.pc-disc-files li.out code {
+  text-decoration: line-through;
+}
+.pc-disc-out {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 1rem;
+  border: 1px dashed var(--pc-line-2);
+  border-radius: 0.75rem;
+}
+.pc-disc-out > .pc-icon {
+  color: var(--pc-accent);
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.pc-disc-out div {
+  display: grid;
+}
+.pc-disc-out span {
+  color: var(--pc-text-3);
+  font-size: 0.78rem;
+}
+@media (max-width: 50rem) {
+  .pc-disc-body {
+    grid-template-columns: 1fr;
+  }
+}

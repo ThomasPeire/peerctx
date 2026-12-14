@@ -1,0 +1,35 @@
+---
+// Two rows: title, search, GitHub and theme toggle on top; the tabs below.
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import { tabs } from './tabs';
+import { svgIcon } from '../visuals/icons';
+import { REPO_URL } from './repo';
+
+const items = tabs(Astro.locals.starlightRoute.sidebar);
+---
+
+<div class="pc-header">
+  <div class="pc-header-top">
+    <div class="pc-title"><SiteTitle /></div>
+    <div class="pc-nav-search print:hidden"><Search /></div>
+    <div class="pc-header-right sl-hidden md:sl-flex print:hidden">
+      <a class="pc-repo-btn" href={REPO_URL} title="The repo on GitHub">
+        <Fragment set:html={svgIcon('git')} />
+        GitHub
+      </a>
+      <ThemeSelect />
+    </div>
+  </div>
+  <nav class="pc-nav-tabs print:hidden" aria-label="Sections">
+    {
+      items.map((t) => (
+        <a href={t.href} aria-current={t.current ? 'true' : undefined}>
+          <Fragment set:html={svgIcon(t.icon)} />
+          {t.label}
+        </a>
+      ))
+    }
+  </nav>
+</div>

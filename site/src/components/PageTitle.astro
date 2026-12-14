@@ -1,0 +1,62 @@
+---
+// Breadcrumbs, the title, a button that copies the page as Markdown, and the
+// description as a lead.
+import { svgIcon } from '../visuals/icons';
+import { trail } from './tabs';
+import { withBase } from './repo';
+
+const { entry } = Astro.locals.starlightRoute;
+const { title, description } = entry.data;
+const body = 'body' in entry && typeof entry.body === 'string' ? entry.body : undefined;
+const crumbs = trail(Astro.locals.starlightRoute.sidebar);
+const markdown = body ? `# ${title}\n\n${body.replace(/\r\n/g, '\n').trim()}\n` : undefined;
+---
+
+{
+  crumbs.length > 0 && (
+    <p class="pc-crumbs" data-pagefind-ignore>
+      {crumbs.map((c, i) => (
+        <>
+          {i > 0 && <span aria-hidden="true">/</span>}
+          {c}
+        </>
+      ))}
+    </p>
+  )
+}
+<div class="pc-title-row">
+  {Astro.url.pathname.replace(/\/$/, '') !== withBase('') && <h1 id="_top">{title}</h1>}
+  {
+    markdown && (
+      <pc-copy-page data-md={markdown} data-pagefind-ignore>
+        <button type="button" class="pc-copy-btn">
+          <span class="pc-copy-idle">
+            <Fragment set:html={svgIcon('copy')} />
+            Copy page
+          </span>
+          <span class="pc-copy-done">
+            <Fragment set:html={svgIcon('check')} />
+            Copied
+          </span>
+        </button>
+      </pc-copy-page>
+    )
+  }
+</div>
+{markdown && description && <p class="pc-title-lede">{description}</p>}
+
+<script>
+  class CopyPage extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector('button');
+      button?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(this.dataset.md ?? '');
+          button.classList.add('done');
+          setTimeout(() => button.classList.remove('done'), 1800);
+        } catch {}
+      });
+    }
+  }
+  if (!customElements.get('pc-copy-page')) customElements.define('pc-copy-page', CopyPage);
+</script>
