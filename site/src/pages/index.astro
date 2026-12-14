@@ -1,5 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import TerminalExample from '../components/TerminalExample.astro';
 import { Code } from '@astrojs/starlight/components';
 import { getEntry } from 'astro:content';
 import { svgIcon } from '../visuals/icons';
@@ -45,14 +46,9 @@ peerctx sync`;
             <p>Open your agent and say <strong>“Start the peerctx interview.”</strong> Ask it to turn your answers into instructions, then run <code>peerctx sync</code> again.</p>
           </section>
         </div>
-        <div class="pc-hero-art"><pc-stack></pc-stack></div>
+        <TerminalExample />
       </section>
     </div>
-
-    <section class="pc-section">
-      <h2 class="pc-section-title">How context reaches an agent</h2>
-      <pc-flow></pc-flow>
-    </section>
 
     <section class="pc-section">
       <h2 class="pc-section-title">Explore the documentation</h2>
