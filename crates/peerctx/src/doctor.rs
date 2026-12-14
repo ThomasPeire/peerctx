@@ -79,7 +79,7 @@ fn check(checks: &mut Checks, paths: &Paths) {
         } else {
             checks.warn(format!(
                 "agent {agent} is not on the PATH (`{}`)",
-                agent.command()
+                agent.commands().join("` or `")
             ));
         }
     }
