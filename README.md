@@ -1,26 +1,138 @@
 # peerctx
 
-One source of context for your coding agents. You describe who you are, how agents should work with you and your coding style once, in a private content repo. peerctx writes it for every agent on every machine, filtered by what each machine and engagement may see.
+**One source of context for your coding agents.**
 
-| Layer | Source | Status |
-| --- | --- | --- |
-| Global | `context/*.md` with a sensitivity (`public`, `professional`, `private`) | Works |
-| Machine | `machines/<name>.toml` and `.md` | Works |
-| Engagement | `engagements/<name>/` (yourself, your company, each client) | Disclosure works; matching by path and remote is planned |
-| Stack and project | `stacks/<name>/`, the repo's own `AGENTS.md` | Planned |
+Every coding agent starts a session knowing nothing about you. Each one reads a different file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), on every machine, in every repo. Without a central source you copy rules around until they drift apart, or you put your personal notes on the work laptop.
 
-Agents: Claude Code, Codex and Antigravity. An interview skill that fills the content repo through in-depth questions is planned.
+peerctx fixes that. Describe yourself once in a private Git repo: who you are, how agents should work with you, your coding style. peerctx writes it for every agent on every machine. Each machine and engagement gets only the context it is allowed to see.
 
-```sh
-peerctx init --content ~/repos/my-context --machine laptop
-peerctx sync --dry-run
-peerctx sync
-peerctx status
-peerctx doctor
+```console
+$ peerctx status
+Machine      work-laptop
+Engagements  self, acme
+Level        professional (strictest engagement on this machine)
+Agents       claude, codex
+
+Global context
+  + context/10-about-me.md         professional
+  + context/20-working-with-me.md  professional
+  - context/30-home.md             private (above professional)
+  31 lines (budget 150)
+
+Files
+  up to date   ~/.claude/CLAUDE.md
+  update       ~/.codex/AGENTS.md
 ```
 
-peerctx never overwrites a file it did not write or that was edited by hand: `sync` reports a conflict instead.
+## How it works
 
-Documentation (Dutch): [docs/index.md](docs/index.md). Plan: [docs/plan.md](docs/plan.md).
+```text
+ your content repo (private)                     every machine
+ ─────────────────────────────                   ──────────────────────────────
+ context/*.md      with a sensitivity    ─┐
+ engagements/      what each may see      ├─ peerctx sync ─▶  ~/.claude/CLAUDE.md
+ machines/         engagements, agents    │                   ~/.codex/AGENTS.md
+ skills/           shared skills         ─┘                   ~/.gemini/AGENTS.md
+                                                              + skills per agent
+```
 
-License: MIT.
+- **One source.** Context lives in one repo of your own, in plain Markdown, under version control. The files the agents read are generated and never edited by hand.
+- **Layers.** Global context, notes per machine, and (planned) rules per engagement, stack and project. The narrowest layer wins.
+- **Sensitivity.** Each context file is `public`, `professional` or `private`. Each engagement (yourself, your own company, each client) says how much it may see. A laptop used for a client never gets your private context.
+- **Safe by default.** peerctx tracks the hash of every file it writes. It never overwrites a file it did not write, or one you edited by hand. That is a conflict until you pass `--force`.
+- **Agent-neutral.** Claude Code, Codex and Antigravity today. An agent is a set of file paths, so adding one is cheap.
+
+## Quick start
+
+peerctx is a single binary. Until the first release, build it from source with a recent stable Rust:
+
+```sh
+git clone https://github.com/ThomasPeire/peerctx
+cargo install --path peerctx/crates/peerctx
+```
+
+Create a content repo:
+
+```text
+my-context/
+├── peerctx.toml                      schema = 1
+├── context/
+│   ├── 10-about-me.md
+│   └── 20-working-with-me.md
+├── engagements/self/engagement.toml  disclosure = "private"
+└── machines/laptop.toml              engagements = ["self"]
+                                      agents = ["claude", "codex"]
+```
+
+Each context file states its sensitivity:
+
+```markdown
+---
+sensitivity: professional
+---
+# Working with me
+
+- Answer in short sentences; use tables for facts.
+- Recommend one option instead of listing them all.
+```
+
+Link the machine and sync:
+
+```sh
+peerctx init --content ~/my-context --machine laptop
+peerctx sync --dry-run   # see what would change
+peerctx sync
+peerctx doctor           # check config, content, agents and files
+```
+
+## Engagements
+
+A consultant with their own company and several clients adds one engagement per context:
+
+```toml
+# engagements/acme/engagement.toml
+disclosure = "professional"   # acme sees your role and style, not your private life
+```
+
+```toml
+# machines/work-laptop.toml
+engagements = ["self", "acme"]
+agents = ["claude"]
+```
+
+The global file on a machine applies in every folder, so it follows the strictest engagement on that machine. Rules per engagement go into the repos of that engagement, matched by path and Git remote. That part is planned.
+
+## Agents
+
+| Agent | Global instructions | Skills |
+| --- | --- | --- |
+| Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
+| Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
+| Antigravity | `~/.gemini/AGENTS.md` | `~/.gemini/config/skills/` |
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `peerctx init --content <dir> --machine <name>` | Link this machine to a content repo |
+| `peerctx sync [--dry-run] [--force]` | Write instructions and skills for every agent on this machine |
+| `peerctx status` | Show the active layers, what is included or left out, and the state of each file |
+| `peerctx doctor` | Check the configuration, the content repo, the agents and the files |
+
+## Status and roadmap
+
+peerctx is young. Phase 0 works: the global and machine layers, sensitivity, the four commands, and CI on Linux, macOS and Windows.
+
+| Next | |
+| --- | --- |
+| Interview | A skill that fills your content repo through an in-depth, adaptive interview. It goes broad first, then deeper where your answers lead, and can be resumed over many sessions |
+| Coverage | `peerctx coverage`: what is known per domain, what is stale, where agents had to guess |
+| Coding style | Choice questions with code samples per language, turned into `.editorconfig` for what tools can enforce and Markdown for the rest |
+| Engagements and projects | Matching by path and remote, rules per repo, support for worktrees |
+| Site | A documentation site with guides, built from `docs/` |
+
+The full plan is in [docs/plan.md](docs/plan.md) (in Dutch, like the rest of `docs/` for now).
+
+## License
+
+[MIT](LICENSE)
