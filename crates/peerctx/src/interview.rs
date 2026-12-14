@@ -57,7 +57,18 @@ pub enum AnswerCommand {
         sensitivity: Option<Sensitivity>,
     },
     /// Show the answers of one domain.
-    List { domain: String },
+    List {
+        domain: String,
+        /// Only answers older than the domain's `stale_after_days`.
+        #[arg(long)]
+        stale: bool,
+    },
+    /// Mark answers as still true today, after the person confirmed them.
+    Confirm {
+        domain: String,
+        #[arg(required = true)]
+        ids: Vec<u32>,
+    },
     /// All answers of every domain as JSON, for distilling.
     Export,
 }
@@ -175,9 +186,22 @@ pub fn answer(content_root: &Path, command: AnswerCommand) -> Result<()> {
             println!("{}", serde_json::to_string_pretty(&all)?);
             Ok(())
         }
-        AnswerCommand::List { domain } => {
+        AnswerCommand::Confirm { domain, ids } => {
             bank::domain(&domain)?;
+            let mut answers = Answers::load(content_root, &domain)?;
+            let today = date::today();
+            for id in ids {
+                answers.get_mut(id)?.date = today.clone();
+            }
+            answers.save(content_root, &domain)
+        }
+        AnswerCommand::List { domain, stale } => {
+            let bank = bank::domain(&domain)?;
+            let today = date::today();
             for item in Answers::load(content_root, &domain)?.items {
+                if stale && date::days_between(&item.date, &today)? <= bank.stale_after_days {
+                    continue;
+                }
                 let tags: Vec<&str> = [item.fact.as_deref(), item.thread.as_deref()]
                     .into_iter()
                     .flatten()

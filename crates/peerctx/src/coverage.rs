@@ -9,13 +9,15 @@ use serde::Serialize;
 use crate::answers::Answers;
 use crate::bank::{self, Domain};
 use crate::date;
+use crate::gaps::{Gap, Gaps};
 use crate::progress::{MAX_DEPTH, Progress, Status};
 
 #[derive(Serialize)]
 pub struct Coverage {
     pub language: Option<String>,
     pub today: String,
-    /// The domain to take up next: breadth first, required before optional.
+    /// The domain to take up next: domains with gaps or stale answers first,
+    /// then breadth first, required before optional.
     pub next: Option<String>,
     pub domains: Vec<DomainCoverage>,
 }
@@ -36,15 +38,20 @@ pub struct DomainCoverage {
     pub last_answer: Option<String>,
     /// No answer for longer than the domain's `stale_after_days`.
     pub stale: bool,
+    /// Answers older than `stale_after_days`: worth confirming in a refresh.
+    pub stale_answers: usize,
+    /// Things agents had to guess while working (`peerctx gap add`).
+    pub gaps: Vec<Gap>,
     pub open: Vec<String>,
     pub note: Option<String>,
 }
 
 pub fn compute(content_root: &Path, language: Option<String>, today: &str) -> Result<Coverage> {
     let progress = Progress::load(content_root)?;
+    let gaps = Gaps::load(content_root)?;
     let domains = bank::domains()
         .into_iter()
-        .map(|domain| domain_coverage(content_root, &progress, domain, today))
+        .map(|domain| domain_coverage(content_root, &progress, &gaps, domain, today))
         .collect::<Result<Vec<_>>>()?;
     Ok(Coverage {
         language,
@@ -57,6 +64,7 @@ pub fn compute(content_root: &Path, language: Option<String>, today: &str) -> Re
 fn domain_coverage(
     content_root: &Path,
     progress: &Progress,
+    gaps: &Gaps,
     domain: Domain,
     today: &str,
 ) -> Result<DomainCoverage> {
@@ -73,6 +81,13 @@ fn domain_coverage(
         Some(last) => date::days_between(last, today)? > domain.stale_after_days,
         None => false,
     };
+    let domain_gaps = gaps.in_domain(&domain.id).cloned().collect();
+    let mut stale_answers = 0;
+    for answer in &answers.items {
+        if date::days_between(&answer.date, today)? > domain.stale_after_days {
+            stale_answers += 1;
+        }
+    }
     // Answers without a recorded status still mean the domain was started.
     let status = match state.status {
         Status::NotStarted if !answers.items.is_empty() => Status::InProgress,
@@ -92,19 +107,25 @@ fn domain_coverage(
         missing,
         last_answer,
         stale,
+        stale_answers,
+        gaps: domain_gaps,
         open: state.open,
         note: state.note,
     })
 }
 
-/// Breadth first: the shallowest unfinished (or stale) domain, required
-/// domains before optional ones, in interview order.
+/// Domains with gaps from agents come first, even when finished: those are
+/// questions that came up in real work. Then breadth first: the shallowest
+/// unfinished (or stale) domain, required before optional, in interview order.
 fn next(domains: &[DomainCoverage]) -> Option<String> {
     domains
         .iter()
         .enumerate()
-        .filter(|(_, d)| !d.status.is_finished() || d.stale)
-        .min_by_key(|(index, d)| (d.optional, if d.stale { 0 } else { d.depth }, *index))
+        .filter(|(_, d)| !d.status.is_finished() || d.stale || !d.gaps.is_empty())
+        .min_by_key(|(index, d)| {
+            let depth = if d.stale { 0 } else { d.depth };
+            (d.gaps.is_empty(), d.optional, depth, *index)
+        })
         .map(|(_, d)| d.id.clone())
 }
 
@@ -161,6 +182,24 @@ pub fn print(coverage: &Coverage) {
                 println!("  {:<16} open: {thread}", d.id);
             }
         }
+    }
+    let gaps: Vec<&Gap> = coverage.domains.iter().flat_map(|d| &d.gaps).collect();
+    if !gaps.is_empty() {
+        println!();
+        println!("Gaps from agents");
+        for gap in gaps {
+            println!("  {:<16} #{} {}", gap.domain, gap.id, gap.question);
+        }
+    }
+    let stale: Vec<String> = coverage
+        .domains
+        .iter()
+        .filter(|d| d.stale_answers > 0)
+        .map(|d| format!("{} ({})", d.id, d.stale_answers))
+        .collect();
+    if !stale.is_empty() {
+        println!();
+        println!("Answers to confirm: {}", stale.join(", "));
     }
     if let Some(next) = &coverage.next {
         println!();
@@ -243,6 +282,26 @@ mod tests {
     }
 
     #[test]
+    fn a_gap_puts_a_finished_domain_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut progress = Progress::default();
+        progress.domain_mut("testing").status = Status::Saturated;
+        progress.save(dir.path()).unwrap();
+        crate::gaps::run(
+            dir.path(),
+            crate::gaps::GapCommand::Add {
+                domain: "testing".into(),
+                question: "Real database in integration tests?".into(),
+                why: None,
+            },
+        )
+        .unwrap();
+        let coverage = compute(dir.path(), None, "2026-12-14").unwrap();
+        assert_eq!(coverage.next.as_deref(), Some("testing"));
+        assert_eq!(find(&coverage, "testing").gaps.len(), 1);
+    }
+
+    #[test]
     fn old_answers_make_a_finished_domain_stale_and_next() {
         let dir = tempfile::tempdir().unwrap();
         add(dir.path(), "goals", "short-term", "2025-01-01");
@@ -253,6 +312,7 @@ mod tests {
         progress.save(dir.path()).unwrap();
         let coverage = compute(dir.path(), None, "2026-12-14").unwrap();
         assert!(find(&coverage, "goals").stale);
+        assert_eq!(find(&coverage, "goals").stale_answers, 1);
         assert_eq!(coverage.next.as_deref(), Some("goals"));
     }
 }

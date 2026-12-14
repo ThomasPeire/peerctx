@@ -22,6 +22,7 @@ machines/<naam>.md                  optioneel: notities enkel voor die machine
 skills/<naam>/SKILL.md              skills voor elke agent
 answers/<domein>.toml               antwoorden uit het interview
 interview/state.toml                voortgang van het interview
+interview/gaps.toml                 gaten: wat agents moesten gokken
 ```
 
 | Bestand | Velden |
@@ -42,4 +43,4 @@ Onbekende velden geven een fout, zodat een tikfout niet stil genegeerd wordt.
 
 ## Het globale bestand
 
-Het bestand begint met een commentaarregel die zegt dat het gegenereerd is. Daarna volgen de contextbestanden tot het niveau van de machine, en als laatste `machines/<naam>.md`. Houd het onder 150 regels: alles wordt in elke sessie geladen. `status` toont de lengte en `doctor` waarschuwt erboven.
+Het bestand begint met een commentaarregel die zegt dat het gegenereerd is. Daarna volgen de contextbestanden tot het niveau van de machine, dan `machines/<naam>.md`, de index van het profiel, en als laatste een korte vaste sectie *Learning about me*: hoe een agent een gok noteert (`peerctx gap add`) en wanneer hij `peerctx-learn` voorstelt. Houd het onder 150 regels: alles wordt in elke sessie geladen. `status` toont de lengte en `doctor` waarschuwt erboven.

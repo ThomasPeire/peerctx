@@ -8,6 +8,7 @@ mod coverage;
 mod date;
 mod doctor;
 mod frontmatter;
+mod gaps;
 mod git;
 mod interview;
 mod layers;
@@ -96,6 +97,9 @@ enum Command {
     /// Track the progress of the interview.
     #[command(subcommand)]
     Interview(InterviewCommand),
+    /// Record what an agent had to guess about you, for the next interview.
+    #[command(subcommand)]
+    Gap(gaps::GapCommand),
 }
 
 fn main() -> ExitCode {
@@ -130,6 +134,9 @@ fn run(cli: Cli) -> Result<ExitCode> {
         Command::Bank(command) => interview::bank(command).map(|()| ExitCode::SUCCESS),
         Command::Answer(command) => {
             interview::answer(&Config::load(&paths)?.content, command).map(|()| ExitCode::SUCCESS)
+        }
+        Command::Gap(command) => {
+            gaps::run(&Config::load(&paths)?.content, command).map(|()| ExitCode::SUCCESS)
         }
         Command::Interview(command) => {
             interview::interview(&Config::load(&paths)?.content, command)

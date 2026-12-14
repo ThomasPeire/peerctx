@@ -53,6 +53,7 @@ Elk domein heeft een dekkingskaart in `banks/domains/<domein>.toml`, ingebouwd i
 | --- | --- |
 | `answers/<domein>.toml` | Elk antwoord: `id`, optioneel `fact` en `thread`, `question`, `answer`, `sensitivity`, `date` |
 | `interview/state.toml` | Per domein: `status` (`not-started`, `in-progress`, `saturated`, `skipped`), `depth` (0–3), `open` (draden), `note` |
+| `interview/gaps.toml` | Gaten uit gebruik: `id`, `domain`, `question`, optioneel `why`, `date`. Een gesloten gat verdwijnt; zijn id wordt nooit hergebruikt |
 
 | Diepte | Betekenis |
 | --- | --- |
@@ -84,4 +85,22 @@ Doe het interview niet op twee machines tegelijk: twee sessies die hetzelfde dom
 
 `peerctx coverage` toont per domein de gedekte minimumfeiten, de diepte, het aantal antwoorden, de laatste datum en de status. Daaronder de gaten in begonnen domeinen (ontbrekende feiten, open draden) en het volgende domein. `--json` geeft hetzelfde voor de skill.
 
-Het volgende domein is het minst diepe onafgewerkte (of verouderde) domein, verplichte voor optionele, in interviewvolgorde.
+Daarna volgen de gaten van agents en de domeinen met antwoorden om te bevestigen.
+
+Het volgende domein:
+
+1. eerst een domein met gaten van agents, ook als het al af is;
+2. dan het minst diepe onafgewerkte (of verouderde) domein;
+3. verplichte voor optionele, in interviewvolgorde.
+
+## Feedbacklus
+
+Agents leren tijdens het werk. peerctx brengt dat terug naar de content-repo, langs drie wegen.
+
+| Weg | Hoe | Resultaat |
+| --- | --- | --- |
+| Gaten | Moet een agent iets over je gokken, dan noteert hij dat met `peerctx gap add <domein> --question … --why …`. Het globale bestand eindigt met die instructie | De volgende interviewsessie begint bij die domeinen. De skill vraagt het gat, bewaart het antwoord en sluit het gat |
+| Feedback en projectmemory | De skill `peerctx-learn` zoekt regels in de sessie, in de memory van de agent en in projectinstructies, en stelt per regel een plaats voor | Algemene regels worden antwoorden (en via distilleren context), stijl gaat naar de stack, projectkennis naar de scope. Pas na je akkoord, en de bron wordt enkel opgeruimd als je dat wil |
+| Opfrissen | Antwoorden ouder dan `stale_after_days` van hun domein staan in `coverage`. De skill leest ze voor en vraagt of ze nog kloppen | `peerctx answer confirm` of `answer amend` |
+
+Is er een tool die je op je gsm bereikt (een MCP-server voor vragen en antwoorden), dan mogen agents met je akkoord open gaten zonder code daarlangs vragen.
