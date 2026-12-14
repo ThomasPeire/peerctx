@@ -997,3 +997,24 @@ fn a_new_content_repo_syncs_right_away() {
             .success()
     );
 }
+
+#[test]
+fn new_detects_antigravity_by_its_cli_or_editor_command() {
+    for name in ["agy", "antigravity", "agy.exe", "antigravity.cmd"] {
+        let sandbox = Sandbox::new();
+        sandbox.write(&format!("bin/{name}"), "");
+        let output = Command::new(env!("CARGO_BIN_EXE_peerctx"))
+            .args(["new", "my-context", "--machine", "box"])
+            .current_dir(sandbox.home())
+            .env("PATH", sandbox.home().join("bin"))
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert!(
+            sandbox
+                .read("my-context/machines/box.toml")
+                .contains("agents = [\"antigravity\"]"),
+            "failed to detect {name}"
+        );
+    }
+}

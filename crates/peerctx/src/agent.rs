@@ -23,12 +23,14 @@ impl Agent {
         let Some(path) = env::var_os("PATH") else {
             return false;
         };
-        let names = [
-            self.command().to_string(),
-            format!("{}.exe", self.command()),
-            format!("{}.cmd", self.command()),
-        ];
-        env::split_paths(&path).any(|dir| names.iter().any(|name| dir.join(name).is_file()))
+        env::split_paths(&path).any(|dir| {
+            self.commands().iter().any(|name| {
+                let command = dir.join(name);
+                command.is_file()
+                    || command.with_extension("exe").is_file()
+                    || command.with_extension("cmd").is_file()
+            })
+        })
     }
 
     /// The global instructions file, always loaded by the agent.
@@ -50,12 +52,12 @@ impl Agent {
         }
     }
 
-    /// The command that shows the agent is installed.
-    pub fn command(self) -> &'static str {
+    /// Command names used by the CLI or editor.
+    pub fn commands(self) -> &'static [&'static str] {
         match self {
-            Self::Claude => "claude",
-            Self::Codex => "codex",
-            Self::Antigravity => "antigravity",
+            Self::Claude => &["claude"],
+            Self::Codex => &["codex"],
+            Self::Antigravity => &["agy", "antigravity"],
         }
     }
 }
