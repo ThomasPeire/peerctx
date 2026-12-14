@@ -35,6 +35,21 @@ pub fn print_layer(layer: &GlobalLayer, content_root: &Path) {
         ""
     };
     println!("  {lines} lines (budget {LINE_BUDGET}){budget}");
+    if !layer.profile_included.is_empty() || !layer.profile_excluded.is_empty() {
+        println!(
+            "Profile (read on demand, from {})",
+            layer.profile_dir.display()
+        );
+        for file in &layer.profile_included {
+            println!("  + {:<32} {}", file.name, file.sensitivity);
+        }
+        for file in &layer.profile_excluded {
+            println!(
+                "  - {:<32} {} (above {})",
+                file.name, file.sensitivity, layer.level
+            );
+        }
+    }
     if !layer.skills.is_empty() {
         let names: Vec<&str> = layer.skills.iter().map(|s| s.name.as_str()).collect();
         println!("Skills       {}", names.join(", "));

@@ -123,11 +123,10 @@ The global file on a machine applies in every folder, so it follows the strictes
 
 ## Status and roadmap
 
-peerctx is young. What works: the global and machine layers, sensitivity, `init`, `sync`, `status` and `doctor`, and the interview. The `peerctx-interview` skill interviews you in depth across 23 domains, breadth first, and records every answer through the CLI. `peerctx coverage` shows what is known, what is missing and what to ask next.
+peerctx is young. What works: the global and machine layers, sensitivity, `init`, `sync`, `status` and `doctor`, and the interview. The `peerctx-interview` skill interviews you in depth across 23 domains, breadth first, and records every answer through the CLI. `peerctx coverage` shows what is known, what is missing and what to ask next. The `peerctx-distill` skill then turns the answers into a full profile (read on demand) and a short context (always loaded). Every file cites the answers it uses, and peerctx refuses a file that is less sensitive than its sources.
 
 | Next | |
 | --- | --- |
-| Distilling | Turn the interview answers into a full profile (read on demand) and a short context (always loaded), filtered by sensitivity |
 | Coding style | Choice questions with code samples per language, turned into `.editorconfig` for what tools can enforce and Markdown for the rest |
 | Engagements and projects | Matching by path and remote, rules per repo, support for worktrees |
 | Site | A documentation site with guides, built from `docs/` |

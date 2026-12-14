@@ -11,6 +11,7 @@ peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werk
 | [Content-repo](content-repo.md) | De mappen en bestanden die peerctx leest |
 | [Agents](agents.md) | Waar peerctx voor elke agent schrijft |
 | [Interview](interview.md) | Dekkingskaarten, antwoorden, voortgang en coverage |
+| [Distilleren](distilleren.md) | Van antwoorden naar profiel en context, met bronnen en gevoeligheid |
 | [Commando's](commandos.md) | Alle commando's van de CLI |
 | [Codestijl](codestijl.md) | Ontwerp: afdwingbaar, principes en werkwijze (gepland) |
 | [Scopes](scopes.md) | Ontwerp: context per map en repo, en waar peerctx schrijft (gepland) |

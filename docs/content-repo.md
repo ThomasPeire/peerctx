@@ -9,6 +9,7 @@ De content-repo is privé en bevat de invulling voor één persoon.
 ```text
 peerctx.toml                        schema = 1, optioneel language = "nl"
 context/<nn>-<onderwerp>.md         altijd geladen, met frontmatter `sensitivity`
+profile/<naam>.md                   volledig profiel, op aanvraag gelezen
 engagements/<naam>/engagement.toml  disclosure = "private" | "professional" | "public"
 machines/<naam>.toml                opdrachten en agents van een machine
 machines/<naam>.md                  optioneel: notities enkel voor die machine
@@ -20,7 +21,8 @@ interview/state.toml                voortgang van het interview
 | Bestand | Velden |
 | --- | --- |
 | `peerctx.toml` | `schema` (nu `1`), `language` (optioneel: de taal van het interview) |
-| `context/*.md` | Frontmatter `sensitivity` (verplicht) en `description`. De tekst komt in de volgorde van de bestandsnaam in het globale bestand |
+| `context/*.md` | Frontmatter `sensitivity` (verplicht), `description` en `sources` (`<domein>#<id>, …`). De tekst komt in de volgorde van de bestandsnaam in het globale bestand |
+| `profile/*.md` | Dezelfde frontmatter. `description` komt in de index van het globale bestand. Zie [Distilleren](distilleren.md) |
 | `engagement.toml` | `disclosure`: het gevoeligste niveau dat de opdracht mag zien |
 | `machines/<naam>.toml` | `engagements` (minstens één), `agents` (`claude`, `codex`, `antigravity`) |
 | `skills/<naam>/SKILL.md` | Frontmatter `name` gelijk aan de mapnaam. Vervangt een ingebouwde skill met dezelfde naam |

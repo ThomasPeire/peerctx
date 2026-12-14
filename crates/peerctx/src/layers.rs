@@ -1,6 +1,8 @@
 //! Resolves the global layer for one machine: which context it may see and
 //! the document every agent on it loads.
 
+use std::path::{Path, PathBuf};
+
 use anyhow::Result;
 
 use crate::agent::Agent;
@@ -21,13 +23,17 @@ pub struct GlobalLayer<'a> {
     pub level: Sensitivity,
     pub included: Vec<&'a ContextFile>,
     pub excluded: Vec<&'a ContextFile>,
+    pub profile_included: Vec<&'a ContextFile>,
+    pub profile_excluded: Vec<&'a ContextFile>,
+    /// Where the profile files go on this machine (`~/.peerctx/profile`).
+    pub profile_dir: PathBuf,
     pub machine_notes: Option<&'a str>,
     /// The content repo's skills plus the built-in ones it does not override.
     pub skills: Vec<Skill>,
 }
 
 impl<'a> GlobalLayer<'a> {
-    pub fn resolve(content: &'a Content, machine_name: &'a str) -> Result<Self> {
+    pub fn resolve(content: &'a Content, machine_name: &'a str, home: &Path) -> Result<Self> {
         let machine = content.machine(machine_name)?;
         let level = machine
             .engagements
@@ -39,6 +45,10 @@ impl<'a> GlobalLayer<'a> {
             .context
             .iter()
             .partition(|file| file.sensitivity <= level);
+        let (profile_included, profile_excluded) = content
+            .profile
+            .iter()
+            .partition(|file| file.sensitivity <= level);
 
         Ok(Self {
             machine: machine_name,
@@ -47,6 +57,9 @@ impl<'a> GlobalLayer<'a> {
             level,
             included,
             excluded,
+            profile_included,
+            profile_excluded,
+            profile_dir: home.join(".peerctx/profile"),
             machine_notes: machine.notes.as_deref(),
             skills: skills(content),
         })
@@ -70,7 +83,25 @@ impl<'a> GlobalLayer<'a> {
             document.push_str(section);
             document.push('\n');
         }
+        if !self.profile_included.is_empty() {
+            document.push_str("\n# Profile\n\nMore about me, in full. Read a file when it is relevant to the task:\n\n");
+            for file in &self.profile_included {
+                let path = self.profile_path(file);
+                match &file.description {
+                    Some(description) => {
+                        document.push_str(&format!("- `{}`: {description}\n", path.display()))
+                    }
+                    None => document.push_str(&format!("- `{}`\n", path.display())),
+                }
+            }
+        }
         document
+    }
+
+    /// Where a profile file lands on this machine.
+    pub fn profile_path(&self, file: &ContextFile) -> PathBuf {
+        let name = file.name.strip_prefix("profile/").unwrap_or(&file.name);
+        self.profile_dir.join(name)
     }
 }
 
@@ -95,6 +126,8 @@ mod tests {
         ContextFile {
             name: name.into(),
             sensitivity,
+            description: None,
+            sources: Vec::new(),
             body: format!("# {name}"),
         }
     }
@@ -105,6 +138,10 @@ mod tests {
             context: vec![
                 context("work", Sensitivity::Professional),
                 context("home", Sensitivity::Private),
+            ],
+            profile: vec![
+                context("profile/hobbies.md", Sensitivity::Private),
+                context("profile/career.md", Sensitivity::Professional),
             ],
             engagements: engagements
                 .iter()
@@ -133,10 +170,19 @@ mod tests {
         }
     }
 
+    /// A profile path as the document shows it, with this platform's separators.
+    fn profile_file(name: &str) -> String {
+        Path::new("/home/me")
+            .join(".peerctx/profile")
+            .join(name)
+            .display()
+            .to_string()
+    }
+
     #[test]
     fn private_machine_sees_everything() {
         let content = content(&[("self", Sensitivity::Private)]);
-        let layer = GlobalLayer::resolve(&content, "laptop").unwrap();
+        let layer = GlobalLayer::resolve(&content, "laptop", Path::new("/home/me")).unwrap();
         assert_eq!(layer.level, Sensitivity::Private);
         assert!(layer.excluded.is_empty());
         assert!(layer.document().contains("# home"));
@@ -148,7 +194,7 @@ mod tests {
             ("self", Sensitivity::Private),
             ("client", Sensitivity::Professional),
         ]);
-        let layer = GlobalLayer::resolve(&content, "laptop").unwrap();
+        let layer = GlobalLayer::resolve(&content, "laptop", Path::new("/home/me")).unwrap();
         assert_eq!(layer.level, Sensitivity::Professional);
         let document = layer.document();
         assert!(document.contains("# work"));
@@ -156,15 +202,39 @@ mod tests {
     }
 
     #[test]
-    fn machine_notes_come_last() {
+    fn machine_notes_follow_the_context_and_the_profile_index_comes_last() {
         let content = content(&[("self", Sensitivity::Private)]);
-        let document = GlobalLayer::resolve(&content, "laptop").unwrap().document();
-        assert!(document.trim_end().ends_with("# Machine notes"));
+        let document = GlobalLayer::resolve(&content, "laptop", Path::new("/home/me"))
+            .unwrap()
+            .document();
+        let notes = document.find("# Machine notes").unwrap();
+        assert!(document.find("# home").unwrap() < notes);
+        assert!(notes < document.find("# Profile").unwrap());
+        let career = format!("`{}`", profile_file("career.md"));
+        assert!(document.trim_end().ends_with(&career));
+    }
+
+    #[test]
+    fn the_profile_index_follows_the_level() {
+        let private = content(&[("self", Sensitivity::Private)]);
+        let layer = GlobalLayer::resolve(&private, "laptop", Path::new("/home/me")).unwrap();
+        assert_eq!(layer.profile_included.len(), 2);
+        assert!(layer.document().contains(&profile_file("hobbies.md")));
+
+        let client = content(&[
+            ("self", Sensitivity::Private),
+            ("client", Sensitivity::Professional),
+        ]);
+        let layer = GlobalLayer::resolve(&client, "laptop", Path::new("/home/me")).unwrap();
+        assert_eq!(layer.profile_excluded.len(), 1);
+        let document = layer.document();
+        assert!(!document.contains("hobbies.md"));
+        assert!(document.contains("career.md"));
     }
 
     #[test]
     fn unknown_machine_is_an_error() {
         let content = content(&[("self", Sensitivity::Private)]);
-        assert!(GlobalLayer::resolve(&content, "other").is_err());
+        assert!(GlobalLayer::resolve(&content, "other", Path::new("/home/me")).is_err());
     }
 }

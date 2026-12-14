@@ -269,3 +269,93 @@ fn answers_are_checked_against_the_coverage_map() {
     assert!(!unknown_fact.status.success());
     assert!(!sandbox.home().join("content/answers").exists());
 }
+
+fn add_hobby_answer(sandbox: &Sandbox) {
+    let add = sandbox.run(&[
+        "answer",
+        "add",
+        "hobbies",
+        "--fact",
+        "activities",
+        "--question",
+        "Which hobbies do you have?",
+        "--answer",
+        "Diving.",
+    ]);
+    assert!(
+        add.status.success(),
+        "{}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+}
+
+#[test]
+fn profile_files_are_synced_and_listed_in_the_context() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    add_hobby_answer(&sandbox);
+    sandbox.write(
+        "content/profile/hobbies.md",
+        "---\nsensitivity: private\ndescription: Diving and more.\nsources: hobbies#1\n---\n# Hobbies\n\nI dive.\n",
+    );
+
+    assert!(sandbox.run(&["sync"]).status.success());
+    assert!(
+        sandbox
+            .read(".peerctx/profile/hobbies.md")
+            .contains("I dive.")
+    );
+    let index = format!(
+        "`{}/.peerctx/profile/hobbies.md`: Diving and more.",
+        sandbox.home().display()
+    );
+    assert!(sandbox.read(".claude/CLAUDE.md").contains(&index));
+
+    let export: serde_json::Value =
+        serde_json::from_str(&stdout(&sandbox.run(&["answer", "export"]))).unwrap();
+    assert_eq!(export["hobbies"][0]["cited"], true);
+}
+
+#[test]
+fn a_client_machine_gets_no_private_profile() {
+    let sandbox = Sandbox::new();
+    sandbox.init("work");
+    add_hobby_answer(&sandbox);
+    sandbox.write(
+        "content/profile/hobbies.md",
+        "---\nsensitivity: private\nsources: hobbies#1\n---\n# Hobbies\n",
+    );
+    assert!(sandbox.run(&["sync"]).status.success());
+    assert!(!sandbox.home().join(".peerctx/profile/hobbies.md").exists());
+    assert!(!sandbox.read(".claude/CLAUDE.md").contains("hobbies.md"));
+}
+
+#[test]
+fn a_file_may_not_be_less_sensitive_than_its_sources() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    add_hobby_answer(&sandbox);
+    sandbox.write(
+        "content/context/50-leak.md",
+        "---\nsensitivity: professional\nsources: hobbies#1\n---\nI dive.\n",
+    );
+    let sync = sandbox.run(&["sync"]);
+    assert!(!sync.status.success());
+    assert!(String::from_utf8_lossy(&sync.stderr).contains("cites hobbies#1, which is private"));
+    assert!(!sandbox.run(&["doctor"]).status.success());
+}
+
+#[test]
+fn a_source_must_exist() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    sandbox.write(
+        "content/profile/goals.md",
+        "---\nsensitivity: private\nsources: goals#7\n---\n# Goals\n",
+    );
+    let status = sandbox.run(&["status"]);
+    assert!(!status.status.success());
+    assert!(
+        String::from_utf8_lossy(&status.stderr).contains("cites goals#7, which does not exist")
+    );
+}
