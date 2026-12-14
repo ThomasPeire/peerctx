@@ -205,14 +205,23 @@ fn write(path: &Path, contents: &[u8], state: &mut State) -> Result<()> {
 /// (`~/.claude/skills/x`, `~/repos/shop/.claude`), never a direct child of the
 /// home directory, and never an ordinary folder such as a mapped scope folder.
 fn remove_empty_parents(path: &Path, home: &Path) {
+    // Paths from git are canonical, so compare with both spellings of home
+    // (on macOS a temporary home lies behind a symlink).
+    let canonical = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
+    let homes = [home, canonical.as_path()];
     let mut dir = path.parent();
     while let Some(current) = dir {
-        let hidden = current.strip_prefix(home).is_ok_and(|relative| {
-            relative
-                .components()
-                .any(|c| c.as_os_str().to_string_lossy().starts_with('.'))
+        let hidden = homes.iter().any(|home| {
+            current.strip_prefix(home).is_ok_and(|relative| {
+                relative
+                    .components()
+                    .any(|c| c.as_os_str().to_string_lossy().starts_with('.'))
+            })
         });
-        if current.parent() == Some(home) || !hidden || fs::remove_dir(current).is_err() {
+        let top = current
+            .parent()
+            .is_some_and(|parent| homes.contains(&parent));
+        if top || !hidden || fs::remove_dir(current).is_err() {
             break;
         }
         dir = current.parent();
@@ -369,5 +378,22 @@ mod tests {
         sync(&f, vec![], false);
         assert!(!file.exists());
         assert!(folder.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cleans_up_below_a_home_behind_a_symlink() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("real");
+        let home = dir.path().join("home");
+        fs::create_dir_all(real.join("repo/.claude/rules")).unwrap();
+        std::os::unix::fs::symlink(&real, &home).unwrap();
+        // Git reports the canonical path, not the one through HOME.
+        let rule = real.join("repo/.claude/rules/peerctx.md");
+        fs::write(&rule, "v1").unwrap();
+        fs::remove_file(&rule).unwrap();
+        remove_empty_parents(&rule, &home);
+        assert!(!real.join("repo/.claude").exists());
+        assert!(real.join("repo").exists());
     }
 }
