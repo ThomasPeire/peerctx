@@ -31,10 +31,8 @@ jobs:
       run:
         shell: bash
     steps:
-      # The repo uses SHA-256 object IDs.
+      # v6 or later: earlier versions cannot check out a SHA-256 repository.
       - uses: actions/checkout@v6
-        with:
-          object-format: sha256
       - run: rustup toolchain install && rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Pack
@@ -48,7 +46,8 @@ jobs:
             tar -czf "$name.tar.gz" -C "$dir" peerctx -C "$GITHUB_WORKSPACE" LICENSE README.md
             file="$name.tar.gz"
           fi
-          shasum -a 256 "$file" > "$file.sha256"
+          # sha256sum on Linux and Windows (Git Bash), shasum on macOS.
+          if command -v sha256sum >/dev/null; then sha256sum "$file"; else shasum -a 256 "$file"; fi > "$file.sha256"
           echo "FILE=$file" >> "$GITHUB_ENV"
       - run: gh release upload "$GITHUB_REF_NAME" "$FILE" "$FILE.sha256" --repo "$GITHUB_REPOSITORY"
         env:

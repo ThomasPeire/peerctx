@@ -16,10 +16,8 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      # The repo uses SHA-256 object IDs.
+      # v6 or later: earlier versions cannot check out a SHA-256 repository.
       - uses: actions/checkout@v6
-        with:
-          object-format: sha256
       # Installs the toolchain pinned in rust-toolchain.toml.
       - run: rustup toolchain install
       - run: cargo fmt --check
