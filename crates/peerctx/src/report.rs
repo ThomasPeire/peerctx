@@ -1,8 +1,10 @@
-//! Human-readable output for `status`, `sync` and `doctor`.
+//! Human-readable output for `status`, `sync`, `where` and `doctor`.
 
 use std::path::Path;
 
 use crate::layers::{GlobalLayer, LINE_BUDGET};
+use crate::machine::Plan;
+use crate::scopes::{Place, Site};
 use crate::sync::{Action, Change};
 
 pub fn print_layer(layer: &GlobalLayer, content_root: &Path) {
@@ -53,6 +55,96 @@ pub fn print_layer(layer: &GlobalLayer, content_root: &Path) {
     if !layer.skills.is_empty() {
         let names: Vec<&str> = layer.skills.iter().map(|s| s.name.as_str()).collect();
         println!("Skills       {}", names.join(", "));
+    }
+}
+
+pub fn print_sites(plan: &Plan, home: &Path) {
+    if plan.sites.is_empty() && plan.scopes.missing_folders.is_empty() {
+        return;
+    }
+    println!("Scopes");
+    for site in &plan.sites {
+        println!(
+            "  {:<7} {:<40} {}",
+            site.kind(),
+            tilde(&site.path, home),
+            describe(site)
+        );
+    }
+    for (name, path) in &plan.scopes.missing_folders {
+        println!("  folder  {:<40} {name}: missing", tilde(path, home));
+    }
+}
+
+/// `scope peerhub, folder shop, engagement self` for the parts that apply.
+fn describe(site: &Site) -> String {
+    let mut parts = Vec::new();
+    if let Some(scope) = site.scope {
+        parts.push(format!("scope {scope}"));
+    }
+    if let Some(folder) = site.folder {
+        parts.push(format!("folder {folder}"));
+    }
+    parts.push(format!("engagement {}", site.engagement));
+    if !site.stacks.is_empty() {
+        parts.push(format!("stacks {}", site.stacks.join(", ")));
+    }
+    parts.join(", ")
+}
+
+pub fn print_where(plan: &Plan, dir: &Path, home: &Path) {
+    let Some(site) = plan.sites.first() else {
+        println!("Here         {}", tilde(dir, home));
+        println!();
+        println!("No scope applies here: the agents see only the global layer.");
+        println!();
+        println!("Layers");
+        print_global_sources(plan);
+        return;
+    };
+    println!("Here         {} ({})", tilde(&site.path, home), site.kind());
+    if let Place::Repo(repo) = &site.place {
+        let remotes = if repo.remotes.is_empty() {
+            "(none)".to_string()
+        } else {
+            repo.remotes.join(", ")
+        };
+        println!("Remotes      {remotes}");
+    }
+    println!("Scope        {}", describe(site));
+    println!();
+    println!("Layers, most specific first");
+    if matches!(site.place, Place::Repo(_)) {
+        for team in ["AGENTS.md", "CLAUDE.md"] {
+            if site.path.join(team).exists() {
+                println!("  {:<40} team file of the repo, wins", team);
+            }
+        }
+    }
+    for layer in &site.layers {
+        let note = if site.covered.contains(&layer.source) {
+            "for Claude via the folder's CLAUDE.md"
+        } else {
+            ""
+        };
+        println!("  {:<40} {note}", layer.source);
+    }
+    if site.layers.is_empty() {
+        println!("  (the scopes here have no context.md yet)");
+    }
+    print_global_sources(plan);
+    print_changes(&plan.changes, home);
+}
+
+fn print_global_sources(plan: &Plan) {
+    if plan.layer.machine_notes.is_some() {
+        println!(
+            "  {:<40} global",
+            format!("machines/{}.md", plan.layer.machine)
+        );
+    }
+    for file in &plan.layer.included {
+        println!("  {:<40} global", file.name);
     }
 }
 

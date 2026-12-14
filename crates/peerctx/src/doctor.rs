@@ -9,8 +9,9 @@ use crate::agent::Agent;
 use crate::config::{Config, Paths};
 use crate::content::Content;
 use crate::layers::{GlobalLayer, LINE_BUDGET};
+use crate::machine;
 use crate::report;
-use crate::sync::{self, Action};
+use crate::sync::Action;
 
 #[derive(Default)]
 struct Checks {
@@ -91,11 +92,17 @@ fn check(checks: &mut Checks, paths: &Paths) {
         ));
     }
 
-    let changes = sync::plan_global(&layer, &paths.home, &paths.state_file);
-    let Some(changes) = checks.require("generated files can be planned", changes) else {
+    let plan = machine::whole(&content, &config, paths);
+    let Some(plan) = checks.require("generated files can be planned", plan) else {
         return;
     };
-    for change in &changes {
+    for (name, path) in &plan.scopes.missing_folders {
+        checks.warn(format!(
+            "folder scope `{name}` is mapped to {}, which does not exist",
+            report::tilde(path, &paths.home)
+        ));
+    }
+    for change in &plan.changes {
         let path = report::tilde(&change.path, &paths.home);
         match change.action {
             Action::UpToDate => {}

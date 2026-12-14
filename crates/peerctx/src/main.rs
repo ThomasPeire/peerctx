@@ -8,10 +8,13 @@ mod coverage;
 mod date;
 mod doctor;
 mod frontmatter;
+mod git;
 mod interview;
 mod layers;
+mod machine;
 mod progress;
 mod report;
+mod scopes;
 mod sensitivity;
 mod sync;
 
@@ -24,7 +27,7 @@ use clap::{Parser, Subcommand};
 use crate::config::{Config, Paths};
 use crate::content::Content;
 use crate::interview::{AnswerCommand, BankCommand, InterviewCommand};
-use crate::layers::GlobalLayer;
+use crate::machine::Plan;
 use crate::sync::Action;
 
 /// One source of context for your coding agents.
@@ -57,9 +60,14 @@ enum Command {
         /// Also overwrite files that were edited by hand or not written by peerctx.
         #[arg(long)]
         force: bool,
+        /// Only the repo or mapped folder of the current directory (for a git hook).
+        #[arg(long)]
+        here: bool,
     },
-    /// Show which layers are active here and the state of every generated file.
+    /// Show which layers are active on this machine and the state of every generated file.
     Status,
+    /// Explain where the context in the current directory comes from.
+    Where,
     /// Check the configuration, the content repo and the agents.
     Doctor,
     /// Show what the interview knows per domain, and what to ask next.
@@ -97,8 +105,13 @@ fn run(cli: Cli) -> Result<ExitCode> {
             machine,
             force,
         } => init(&paths, content, machine, force),
-        Command::Sync { dry_run, force } => sync(&paths, dry_run, force),
+        Command::Sync {
+            dry_run,
+            force,
+            here,
+        } => sync(&paths, dry_run, force, here),
         Command::Status => status(&paths),
+        Command::Where => where_(&paths),
         Command::Doctor => Ok(doctor::run(&paths)),
         Command::Coverage { json } => coverage(&paths, json),
         Command::Bank(command) => interview::bank(command).map(|()| ExitCode::SUCCESS),
@@ -125,18 +138,25 @@ fn init(paths: &Paths, content: PathBuf, machine: String, force: bool) -> Result
     Ok(ExitCode::SUCCESS)
 }
 
-fn sync(paths: &Paths, dry_run: bool, force: bool) -> Result<ExitCode> {
+fn sync(paths: &Paths, dry_run: bool, force: bool, here: bool) -> Result<ExitCode> {
     let config = Config::load(paths)?;
     let content = Content::load(&config.content)?;
-    let layer = GlobalLayer::resolve(&content, &config.machine, &paths.home)?;
-    let changes = sync::plan_global(&layer, &paths.home, &paths.state_file)?;
+    let plan = if here {
+        machine::here(&content, &config, paths, &std::env::current_dir()?)?
+    } else {
+        machine::whole(&content, &config, paths)?
+    };
+    let Plan { sites, changes, .. } = &plan;
 
-    report::print_changes(&changes, &paths.home);
+    report::print_changes(changes, &paths.home);
     let conflicts = changes.iter().any(|c| c.action == Action::Conflict);
     if dry_run {
         return Ok(ExitCode::SUCCESS);
     }
-    sync::apply(&changes, &paths.state_file, &paths.home, force)?;
+    sync::apply(changes, &paths.state_file, &paths.home, force)?;
+    for site in sites.iter().filter(|site| !site.layers.is_empty()) {
+        site.hide()?;
+    }
     if conflicts && !force {
         eprintln!(
             "\nConflicts were skipped: those files were edited by hand or not written by peerctx."
@@ -152,11 +172,20 @@ fn sync(paths: &Paths, dry_run: bool, force: bool) -> Result<ExitCode> {
 fn status(paths: &Paths) -> Result<ExitCode> {
     let config = Config::load(paths)?;
     let content = Content::load(&config.content)?;
-    let layer = GlobalLayer::resolve(&content, &config.machine, &paths.home)?;
-    let changes = sync::plan_global(&layer, &paths.home, &paths.state_file)?;
+    let plan = machine::whole(&content, &config, paths)?;
 
-    report::print_layer(&layer, &content.root);
-    report::print_changes(&changes, &paths.home);
+    report::print_layer(&plan.layer, &content.root);
+    report::print_sites(&plan, &paths.home);
+    report::print_changes(&plan.changes, &paths.home);
+    Ok(ExitCode::SUCCESS)
+}
+
+fn where_(paths: &Paths) -> Result<ExitCode> {
+    let config = Config::load(paths)?;
+    let content = Content::load(&config.content)?;
+    let dir = std::env::current_dir()?;
+    let plan = machine::here(&content, &config, paths, &dir)?;
+    report::print_where(&plan, &dir, &paths.home);
     Ok(ExitCode::SUCCESS)
 }
 

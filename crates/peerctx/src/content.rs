@@ -5,7 +5,10 @@
 //! context/<nn>-<topic>.md          always-loaded context, frontmatter `sensitivity`
 //! profile/<domain>.md              full profile, read by agents on demand
 //! engagements/<name>/engagement.toml
-//! machines/<name>.toml             engagements and agents of a machine
+//! engagements/<name>/context.md    optional context for every scope of it
+//! scopes/<name>/scope.toml         a folder or repo with its own context
+//! scopes/<name>/context.md         optional context for that scope
+//! machines/<name>.toml             engagements, agents and folders of a machine
 //! machines/<name>.md               optional notes for that machine only
 //! skills/<name>/SKILL.md           skills installed for every agent
 //! ```
@@ -29,6 +32,7 @@ pub struct Content {
     pub context: Vec<ContextFile>,
     pub profile: Vec<ContextFile>,
     pub engagements: BTreeMap<String, Engagement>,
+    pub scopes: BTreeMap<String, Scope>,
     pub machines: BTreeMap<String, Machine>,
     pub skills: Vec<Skill>,
     /// Language the interview is held in, such as `nl`; none means the
@@ -90,6 +94,38 @@ impl std::fmt::Display for Source {
 pub struct Engagement {
     /// The most sensitive context this engagement may see.
     pub disclosure: Sensitivity,
+    /// `context.md`: written into every scope of the engagement.
+    #[serde(skip)]
+    pub context: Option<String>,
+}
+
+/// A place with its own context: a folder with repos, or one repo.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scope {
+    pub kind: ScopeKind,
+    /// Required for a folder; a repo either names one or inherits it from
+    /// its parent.
+    #[serde(default)]
+    pub engagement: Option<String>,
+    /// The folder scope a repo belongs to.
+    #[serde(default)]
+    pub parent: Option<String>,
+    /// Glob patterns on the git remote URL (repo scopes only).
+    #[serde(default)]
+    pub remotes: Vec<String>,
+    /// Stacks that apply here; used from the code style phase on.
+    #[serde(default)]
+    pub stacks: Vec<String>,
+    #[serde(skip)]
+    pub context: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ScopeKind {
+    Folder,
+    Repo,
 }
 
 #[derive(Debug, Deserialize)]
@@ -97,6 +133,12 @@ pub struct Engagement {
 pub struct Machine {
     pub engagements: Vec<String>,
     pub agents: Vec<Agent>,
+    /// Folder scope name to its path on this machine; `~/` is the home directory.
+    #[serde(default)]
+    pub folders: BTreeMap<String, String>,
+    /// Directories searched for repos that match a repo scope.
+    #[serde(default)]
+    pub repo_roots: Vec<String>,
     #[serde(skip)]
     pub notes: Option<String>,
 }
@@ -131,6 +173,7 @@ impl Content {
             context: load_markdown(root, "context")?,
             profile: load_markdown(root, "profile")?,
             engagements: load_engagements(root)?,
+            scopes: load_scopes(root)?,
             machines: load_machines(root)?,
             skills: load_skills(root)?,
             language: manifest.language,
@@ -144,6 +187,15 @@ impl Content {
         self.machines.get(name).with_context(|| {
             format!("no machine `{name}`: add machines/{name}.toml to the content repo")
         })
+    }
+
+    /// The engagement a scope belongs to, inherited from its parent.
+    pub fn scope_engagement<'a>(&'a self, scope: &'a Scope) -> &'a str {
+        match (&scope.engagement, &scope.parent) {
+            (Some(engagement), _) => engagement,
+            (None, Some(parent)) => self.scope_engagement(&self.scopes[parent]),
+            (None, None) => unreachable!("checked when the content is loaded"),
+        }
     }
 
     /// A distilled file may never be less sensitive than the answers it cites:
@@ -176,6 +228,9 @@ impl Content {
     }
 
     fn check_references(&self) -> Result<()> {
+        for (name, scope) in &self.scopes {
+            self.check_scope(name, scope)?;
+        }
         for (name, machine) in &self.machines {
             ensure!(
                 !machine.engagements.is_empty(),
@@ -186,6 +241,60 @@ impl Content {
                     self.engagements.contains_key(engagement),
                     "machine `{name}` refers to unknown engagement `{engagement}`"
                 );
+            }
+            for folder in machine.folders.keys() {
+                let scope = self
+                    .scopes
+                    .get(folder)
+                    .filter(|scope| scope.kind == ScopeKind::Folder)
+                    .with_context(|| {
+                        format!("machine `{name}` maps `{folder}`, which is not a folder scope")
+                    })?;
+                let engagement = self.scope_engagement(scope);
+                ensure!(
+                    machine.engagements.iter().any(|e| e == engagement),
+                    "machine `{name}` maps `{folder}` of engagement `{engagement}`, which the machine does not have"
+                );
+            }
+        }
+        Ok(())
+    }
+
+    fn check_scope(&self, name: &str, scope: &Scope) -> Result<()> {
+        if let Some(engagement) = &scope.engagement {
+            ensure!(
+                self.engagements.contains_key(engagement),
+                "scope `{name}` refers to unknown engagement `{engagement}`"
+            );
+        }
+        match scope.kind {
+            ScopeKind::Folder => {
+                ensure!(
+                    scope.engagement.is_some(),
+                    "folder scope `{name}` needs an `engagement`"
+                );
+                ensure!(
+                    scope.parent.is_none() && scope.remotes.is_empty(),
+                    "folder scope `{name}` cannot have a `parent` or `remotes`"
+                );
+            }
+            ScopeKind::Repo => {
+                ensure!(
+                    !scope.remotes.is_empty(),
+                    "repo scope `{name}` needs `remotes` to match"
+                );
+                ensure!(
+                    scope.engagement.is_some() != scope.parent.is_some(),
+                    "repo scope `{name}` needs either an `engagement` or a `parent`, not both"
+                );
+                if let Some(parent) = &scope.parent {
+                    ensure!(
+                        self.scopes
+                            .get(parent)
+                            .is_some_and(|p| p.kind == ScopeKind::Folder),
+                        "repo scope `{name}` has parent `{parent}`, which is not a folder scope"
+                    );
+                }
             }
         }
         Ok(())
@@ -238,11 +347,34 @@ fn load_engagements(root: &Path) -> Result<BTreeMap<String, Engagement>> {
     let mut engagements = BTreeMap::new();
     for dir in sorted_entries(&root.join("engagements"))? {
         if dir.is_dir() {
-            let engagement = read_toml(&dir.join("engagement.toml"))?;
+            let mut engagement: Engagement = read_toml(&dir.join("engagement.toml"))?;
+            engagement.context = read_optional(&dir.join("context.md"))?;
             engagements.insert(file_name(&dir), engagement);
         }
     }
     Ok(engagements)
+}
+
+fn load_scopes(root: &Path) -> Result<BTreeMap<String, Scope>> {
+    let mut scopes = BTreeMap::new();
+    for dir in sorted_entries(&root.join("scopes"))? {
+        if dir.is_dir() {
+            let mut scope: Scope = read_toml(&dir.join("scope.toml"))?;
+            scope.context = read_optional(&dir.join("context.md"))?;
+            scopes.insert(file_name(&dir), scope);
+        }
+    }
+    Ok(scopes)
+}
+
+/// The trimmed text of a file that may be missing; none when it is missing
+/// or empty.
+fn read_optional(path: &Path) -> Result<Option<String>> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text.trim().to_string()).filter(|t| !t.is_empty())),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error).with_context(|| format!("cannot read {}", path.display())),
+    }
 }
 
 fn load_machines(root: &Path) -> Result<BTreeMap<String, Machine>> {
@@ -250,10 +382,7 @@ fn load_machines(root: &Path) -> Result<BTreeMap<String, Machine>> {
     for path in sorted_entries(&root.join("machines"))? {
         if path.extension().is_some_and(|ext| ext == "toml") {
             let mut machine: Machine = read_toml(&path)?;
-            let notes = path.with_extension("md");
-            if notes.exists() {
-                machine.notes = Some(fs::read_to_string(&notes)?.trim().to_string());
-            }
+            machine.notes = read_optional(&path.with_extension("md"))?;
             let name = path
                 .file_stem()
                 .unwrap_or_default()

@@ -11,7 +11,10 @@ peerctx.toml                        schema = 1, optioneel language = "nl"
 context/<nn>-<onderwerp>.md         altijd geladen, met frontmatter `sensitivity`
 profile/<naam>.md                   volledig profiel, op aanvraag gelezen
 engagements/<naam>/engagement.toml  disclosure = "private" | "professional" | "public"
-machines/<naam>.toml                opdrachten en agents van een machine
+engagements/<naam>/context.md       optioneel: context voor elke scope van de opdracht
+scopes/<naam>/scope.toml            een map met repo's of één repo
+scopes/<naam>/context.md            optioneel: de context van die scope
+machines/<naam>.toml                opdrachten, agents en mappen van een machine
 machines/<naam>.md                  optioneel: notities enkel voor die machine
 skills/<naam>/SKILL.md              skills voor elke agent
 answers/<domein>.toml               antwoorden uit het interview
@@ -24,7 +27,10 @@ interview/state.toml                voortgang van het interview
 | `context/*.md` | Frontmatter `sensitivity` (verplicht), `description` en `sources` (`<domein>#<id>, …`). De tekst komt in de volgorde van de bestandsnaam in het globale bestand |
 | `profile/*.md` | Dezelfde frontmatter. `description` komt in de index van het globale bestand. Zie [Distilleren](distilleren.md) |
 | `engagement.toml` | `disclosure`: het gevoeligste niveau dat de opdracht mag zien |
-| `machines/<naam>.toml` | `engagements` (minstens één), `agents` (`claude`, `codex`, `antigravity`) |
+| `engagements/<naam>/context.md` | Gewone Markdown zonder frontmatter. Komt in elke scope van de opdracht, niet in het globale bestand |
+| `scope.toml` | `kind`, `engagement`, `parent`, `remotes`, `stacks`. Zie [Scopes](scopes.md) |
+| `scopes/<naam>/context.md` | Gewone Markdown zonder frontmatter. De opdracht bepaalt wie het ziet |
+| `machines/<naam>.toml` | `engagements` (minstens één), `agents` (`claude`, `codex`, `antigravity`), optioneel `repo_roots` (mappen waaronder peerctx repo's zoekt) en `[folders]` (map-scope = pad op deze machine) |
 | `skills/<naam>/SKILL.md` | Frontmatter `name` gelijk aan de mapnaam. Vervangt een ingebouwde skill met dezelfde naam |
 | `answers/`, `interview/` | Geschreven door de interviewcommando's, zie [Interview](interview.md) |
 

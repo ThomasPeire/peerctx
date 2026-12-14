@@ -62,8 +62,13 @@ impl Sandbox {
     }
 
     fn run(&self, args: &[&str]) -> Output {
+        self.run_in(self.home(), args)
+    }
+
+    fn run_in(&self, dir: &Path, args: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_peerctx"))
             .args(args)
+            .current_dir(dir)
             .env("HOME", self.home())
             .env("XDG_CONFIG_HOME", self.home().join(".config"))
             .env("XDG_STATE_HOME", self.home().join(".local/state"))
@@ -358,4 +363,228 @@ fn a_source_must_exist() {
     assert!(
         String::from_utf8_lossy(&status.stderr).contains("cites goals#7, which does not exist")
     );
+}
+
+/// Runs git in `dir` with a fixed identity, and returns its output.
+fn git(dir: &Path, args: &[&str]) -> String {
+    let output = Command::new("git")
+        .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+        .args(["-c", "init.defaultBranch=main"])
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+/// A repo with one commit and an `origin` remote.
+fn repo(sandbox: &Sandbox, relative: &str, remote: &str) -> std::path::PathBuf {
+    let dir = sandbox.home().join(relative);
+    fs::create_dir_all(&dir).unwrap();
+    git(&dir, &["init", "-q"]);
+    git(&dir, &["remote", "add", "origin", remote]);
+    fs::write(dir.join("README.md"), "readme\n").unwrap();
+    git(&dir, &["add", "."]);
+    git(&dir, &["commit", "-qm", "init"]);
+    dir
+}
+
+fn with_scopes() -> Sandbox {
+    let sandbox = Sandbox::new();
+    sandbox.write(
+        "content/engagements/self/context.md",
+        "# Self\n\nMy own projects.\n",
+    );
+    sandbox.write(
+        "content/scopes/shop/scope.toml",
+        "kind = \"folder\"\nengagement = \"self\"\nstacks = [\"dotnet\"]\n",
+    );
+    sandbox.write(
+        "content/scopes/shop/context.md",
+        "# Shop\n\nThree services.\n",
+    );
+    sandbox.write(
+        "content/scopes/orders/scope.toml",
+        "kind = \"repo\"\nparent = \"shop\"\nremotes = [\"*/shop-orders.git\"]\n",
+    );
+    sandbox.write(
+        "content/scopes/orders/context.md",
+        "# Orders\n\nOwns the order flow.\n",
+    );
+    sandbox.write(
+        "content/scopes/peerhub/scope.toml",
+        "kind = \"repo\"\nengagement = \"self\"\nremotes = [\"*/peerhub.git\"]\n",
+    );
+    sandbox.write(
+        "content/scopes/peerhub/context.md",
+        "# Peerhub\n\nHome dashboard.\n",
+    );
+    sandbox.write(
+        "content/scopes/acme/scope.toml",
+        "kind = \"repo\"\nengagement = \"client\"\nremotes = [\"*/acme-*\"]\n",
+    );
+    sandbox.write(
+        "content/scopes/acme/context.md",
+        "# Acme\n\nClient secrets.\n",
+    );
+    sandbox.write(
+        "content/machines/box.toml",
+        "engagements = [\"self\"]\nagents = [\"claude\", \"codex\"]\nrepo_roots = [\"~/repos\"]\n\n[folders]\nshop = \"~/work/shop\"\n",
+    );
+    sandbox.init("box");
+    sandbox
+}
+
+#[test]
+fn scopes_reach_every_agent_in_folders_and_repos() {
+    let sandbox = with_scopes();
+    let orders = repo(
+        &sandbox,
+        "work/shop/orders",
+        "git@example.com:me/shop-orders.git",
+    );
+    let web = repo(&sandbox, "work/shop/web", "git@example.com:me/shop-web.git");
+    let peerhub = repo(&sandbox, "repos/peerhub", "git@example.com:me/peerhub.git");
+    let acme = repo(
+        &sandbox,
+        "repos/acme-api",
+        "git@example.com:acme/acme-api.git",
+    );
+    fs::write(orders.join("AGENTS.md"), "# Team\n\nRun make test.\n").unwrap();
+    git(&orders, &["add", "AGENTS.md"]);
+    git(&orders, &["commit", "-qm", "team rules"]);
+
+    let output = sandbox.run(&["sync"]);
+    assert!(output.status.success(), "{}", stdout(&output));
+
+    // The folder itself, for work across the services.
+    let folder = sandbox.read("work/shop/AGENTS.md");
+    assert!(folder.contains("Three services.") && folder.contains("My own projects."));
+    assert!(sandbox.read("work/shop/CLAUDE.md").contains("@AGENTS.md"));
+
+    // Claude reads the folder's CLAUDE.md, so its side door holds only the repo.
+    let claude = fs::read_to_string(orders.join(".claude/rules/peerctx.md")).unwrap();
+    assert!(claude.contains("Owns the order flow."));
+    assert!(!claude.contains("Three services."));
+    assert!(!web.join(".claude/rules/peerctx.md").exists());
+
+    // Codex does not look above the repo: it gets everything, team rules first.
+    let codex = fs::read_to_string(orders.join("AGENTS.override.md")).unwrap();
+    let team = codex.find("Run make test.").unwrap();
+    assert!(team < codex.find("Owns the order flow.").unwrap());
+    assert!(codex.contains("Three services.") && codex.contains("My own projects."));
+    assert!(
+        fs::read_to_string(web.join("AGENTS.override.md"))
+            .unwrap()
+            .contains("Three services.")
+    );
+
+    let peerhub_rule = fs::read_to_string(peerhub.join(".claude/rules/peerctx.md")).unwrap();
+    assert!(peerhub_rule.contains("Home dashboard.") && peerhub_rule.contains("My own projects."));
+
+    // An engagement the machine does not have stays out.
+    assert!(!acme.join("AGENTS.override.md").exists());
+
+    for repo in [&orders, &web, &peerhub] {
+        assert_eq!(
+            git(repo, &["status", "--porcelain"]),
+            "",
+            "{}",
+            repo.display()
+        );
+    }
+
+    let again = sandbox.run(&["sync"]);
+    assert!(again.status.success());
+    assert!(!stdout(&again).contains("create"));
+    assert!(!stdout(&again).contains("update"));
+
+    let status = stdout(&sandbox.run(&["status"]));
+    assert!(status.contains("scope orders, folder shop, engagement self, stacks dotnet"));
+
+    let here = stdout(&sandbox.run_in(&orders, &["where"]));
+    assert!(here.contains("git@example.com:me/shop-orders.git"));
+    let order = [
+        "AGENTS.md",
+        "scopes/orders/context.md",
+        "scopes/shop/context.md",
+        "engagements/self/context.md",
+        "context/10-work.md",
+    ]
+    .map(|line| {
+        here.find(line)
+            .unwrap_or_else(|| panic!("{line} in {here}"))
+    });
+    assert!(order.is_sorted(), "{here}");
+}
+
+#[test]
+fn a_worktree_gets_its_side_doors_from_sync_here_and_keeps_them() {
+    let sandbox = with_scopes();
+    let peerhub = repo(&sandbox, "repos/peerhub", "git@example.com:me/peerhub.git");
+    let worktree = sandbox.home().join("worktrees/peerhub-feature");
+    git(
+        &peerhub,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            worktree.to_str().unwrap(),
+            "-b",
+            "feature",
+        ],
+    );
+
+    let output = sandbox.run_in(&worktree, &["sync", "--here"]);
+    assert!(output.status.success());
+    let out = stdout(&output);
+    assert!(
+        out.contains("peerhub-feature/.claude/rules/peerctx.md"),
+        "{out}"
+    );
+    assert!(!out.contains(".claude/CLAUDE.md"), "only this repo: {out}");
+    assert_eq!(git(&worktree, &["status", "--porcelain"]), "");
+
+    // A full sync does not search ~/worktrees, but knows the repo from its files.
+    let full = stdout(&sandbox.run(&["sync"]));
+    assert!(!full.contains("remove"), "{full}");
+    assert!(worktree.join("AGENTS.override.md").exists());
+}
+
+#[test]
+fn side_doors_go_when_the_scope_goes() {
+    let sandbox = with_scopes();
+    let peerhub = repo(&sandbox, "repos/peerhub", "git@example.com:me/peerhub.git");
+    assert!(sandbox.run(&["sync"]).status.success());
+    assert!(peerhub.join(".claude/rules/peerctx.md").exists());
+
+    fs::remove_dir_all(sandbox.home().join("content/scopes/peerhub")).unwrap();
+    let output = sandbox.run(&["sync"]);
+    assert!(output.status.success());
+    assert!(!peerhub.join(".claude").exists());
+    assert!(!peerhub.join("AGENTS.override.md").exists());
+}
+
+#[test]
+fn a_folder_of_an_engagement_the_machine_lacks_is_an_error() {
+    let sandbox = with_scopes();
+    sandbox.write(
+        "content/scopes/acme-folder/scope.toml",
+        "kind = \"folder\"\nengagement = \"client\"\n",
+    );
+    sandbox.write(
+        "content/machines/box.toml",
+        "engagements = [\"self\"]\nagents = [\"claude\"]\n\n[folders]\nacme-folder = \"~/acme\"\n",
+    );
+    let output = sandbox.run(&["sync"]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("which the machine does not have"));
 }

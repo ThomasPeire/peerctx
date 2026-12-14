@@ -100,7 +100,29 @@ engagements = ["self", "acme"]
 agents = ["claude"]
 ```
 
-The global file on a machine applies in every folder, so it follows the strictest engagement on that machine. Rules per engagement go into the repos of that engagement, matched by path and Git remote. That part is planned.
+The global file on a machine applies in every folder, so it follows the strictest engagement on that machine. Context for one engagement, folder or repo lives in a *scope*, and only goes into the places it belongs to.
+
+## Scopes
+
+A scope is a folder with several repos (a product with its services) or one repo. Repos match on their Git remote, so the same scope works on every machine; folders map to a path per machine.
+
+```toml
+# scopes/shop/scope.toml
+kind = "folder"
+engagement = "acme"
+
+# scopes/shop-orders/scope.toml
+kind = "repo"
+parent = "shop"
+remotes = ["*/shop-orders.git"]
+
+# machines/work-laptop.toml
+repo_roots = ["~/repos"]
+[folders]
+shop = "~/repos/acme/shop"
+```
+
+peerctx writes a folder scope into the folder itself (`AGENTS.md`, and a `CLAUDE.md` that imports it). Codex and Antigravity do not look above a repo, so every repo also gets the layers through side doors that the team's files never see: `.claude/rules/peerctx.md`, `AGENTS.override.md` (with the repo's own `AGENTS.md` on top) and `.agents/rules/peerctx.md`. They are listed in `.git/info/exclude`, so `git status` stays clean, in every worktree. `peerctx where` explains, in any folder, which layers apply and where they come from.
 
 ## Agents
 
@@ -115,20 +137,22 @@ The global file on a machine applies in every folder, so it follows the strictes
 | Command | What it does |
 | --- | --- |
 | `peerctx init --content <dir> --machine <name>` | Link this machine to a content repo |
-| `peerctx sync [--dry-run] [--force]` | Write instructions and skills for every agent on this machine |
-| `peerctx status` | Show the active layers, what is included or left out, and the state of each file |
+| `peerctx sync [--dry-run] [--force]` | Write instructions and skills for every agent on this machine, and the context of every scope |
+| `peerctx sync --here` | Only the repo or folder of the current directory, for a Git hook |
+| `peerctx status` | Show the active layers, what is included or left out, the scopes, and the state of each file |
+| `peerctx where` | Show which layers apply in the current directory and where they come from |
 | `peerctx doctor` | Check the configuration, the content repo, the agents and the files |
 | `peerctx coverage` | What the interview knows per domain, the gaps, and the next domain |
 | `peerctx bank`, `answer`, `interview` | Used by the interview skill: read coverage maps, record answers, track progress |
 
 ## Status and roadmap
 
-peerctx is young. What works: the global and machine layers, sensitivity, `init`, `sync`, `status` and `doctor`, and the interview. The `peerctx-interview` skill interviews you in depth across 23 domains, breadth first, and records every answer through the CLI. `peerctx coverage` shows what is known, what is missing and what to ask next. The `peerctx-distill` skill then turns the answers into a full profile (read on demand) and a short context (always loaded). Every file cites the answers it uses, and peerctx refuses a file that is less sensitive than its sources.
+peerctx is young. What works: the global and machine layers, sensitivity, scopes per folder and repo, `init`, `sync`, `status`, `where` and `doctor`, and the interview. The `peerctx-interview` skill interviews you in depth across 23 domains, breadth first, and records every answer through the CLI. `peerctx coverage` shows what is known, what is missing and what to ask next. The `peerctx-distill` skill then turns the answers into a full profile (read on demand) and a short context (always loaded). Every file cites the answers it uses, and peerctx refuses a file that is less sensitive than its sources.
 
 | Next | |
 | --- | --- |
 | Coding style | Choice questions with code samples per language, turned into `.editorconfig` for what tools can enforce and Markdown for the rest |
-| Engagements and projects | Matching by path and remote, rules per repo, support for worktrees |
+| Scopes, part two | `scope new`, an interview per project, `export` to a team `AGENTS.md`, and a `post-checkout` hook for new worktrees |
 | Site | A documentation site with guides, built from `docs/` |
 
 The full plan is in [docs/plan.md](docs/plan.md) (in Dutch, like the rest of `docs/` for now).

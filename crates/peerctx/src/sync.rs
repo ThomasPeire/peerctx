@@ -16,18 +16,32 @@ use crate::content::ContextFile;
 use crate::layers::GlobalLayer;
 
 /// A file peerctx wants on disk.
-struct Output {
-    path: PathBuf,
-    contents: Vec<u8>,
+pub struct Output {
+    pub path: PathBuf,
+    pub contents: Vec<u8>,
 }
 
-/// What a sync of the global layer would do, given what is on disk now.
-pub fn plan_global(layer: &GlobalLayer, home: &Path, state_file: &Path) -> Result<Vec<Change>> {
-    plan(global_outputs(layer, home)?, &State::load(state_file)?)
+/// What a sync would do, given what is on disk now. With `within`, only
+/// those paths are considered for removal; otherwise every owned file is.
+pub fn plan(
+    outputs: Vec<Output>,
+    state_file: &Path,
+    within: Option<&[PathBuf]>,
+) -> Result<Vec<Change>> {
+    let mut state = State::load(state_file)?;
+    if let Some(within) = within {
+        state.files.retain(|path, _| within.contains(path));
+    }
+    plan_against(outputs, &state)
+}
+
+/// The files peerctx owns on this machine.
+pub fn owned_files(state_file: &Path) -> Result<Vec<PathBuf>> {
+    Ok(State::load(state_file)?.files.into_keys().collect())
 }
 
 /// Every file of the global layer: the instructions and the skills, per agent.
-fn global_outputs(layer: &GlobalLayer, home: &Path) -> Result<Vec<Output>> {
+pub fn global_outputs(layer: &GlobalLayer, home: &Path) -> Vec<Output> {
     let document = layer.document().into_bytes();
     let mut outputs: Vec<Output> = layer
         .profile_included
@@ -52,7 +66,7 @@ fn global_outputs(layer: &GlobalLayer, home: &Path) -> Result<Vec<Output>> {
             }
         }
     }
-    Ok(outputs)
+    outputs
 }
 
 fn profile_document(file: &ContextFile) -> String {
@@ -109,7 +123,7 @@ pub struct Change {
     contents: Option<Vec<u8>>,
 }
 
-fn plan(outputs: Vec<Output>, state: &State) -> Result<Vec<Change>> {
+fn plan_against(outputs: Vec<Output>, state: &State) -> Result<Vec<Change>> {
     let mut changes = Vec::new();
     let mut wanted = BTreeSet::new();
 
@@ -171,6 +185,8 @@ pub fn apply(changes: &[Change], state_path: &Path, home: &Path, force: bool) ->
             _ => {}
         }
     }
+    // Files deleted by hand are no longer owned.
+    state.files.retain(|path, _| path.exists());
     state.save(state_path)
 }
 
@@ -184,15 +200,28 @@ fn write(path: &Path, contents: &[u8], state: &mut State) -> Result<()> {
 }
 
 /// Removes directories left empty by a removed file, such as the folder of a
-/// skill. Stops at the first directory with entries, and never removes a
-/// direct child of the home directory (`~/.claude`, `~/.codex`, ...).
+/// skill or `.claude/rules` in a repo. Stops at the first directory with
+/// entries. Only removes directories below a hidden one in the home directory
+/// (`~/.claude/skills/x`, `~/repos/shop/.claude`), never a direct child of the
+/// home directory, and never an ordinary folder such as a mapped scope folder.
 fn remove_empty_parents(path: &Path, home: &Path) {
+    // Paths from git are canonical, so compare with both spellings of home
+    // (on macOS a temporary home lies behind a symlink).
+    let canonical = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
+    let homes = [home, canonical.as_path()];
     let mut dir = path.parent();
     while let Some(current) = dir {
-        if current.parent() == Some(home)
-            || !current.starts_with(home)
-            || fs::remove_dir(current).is_err()
-        {
+        let hidden = homes.iter().any(|home| {
+            current.strip_prefix(home).is_ok_and(|relative| {
+                relative
+                    .components()
+                    .any(|c| c.as_os_str().to_string_lossy().starts_with('.'))
+            })
+        });
+        let top = current
+            .parent()
+            .is_some_and(|parent| homes.contains(&parent));
+        if top || !hidden || fs::remove_dir(current).is_err() {
             break;
         }
         dir = current.parent();
@@ -245,7 +274,7 @@ mod tests {
     }
 
     fn sync(f: &Fixture, outputs: Vec<Output>, force: bool) -> Vec<Action> {
-        let changes = plan(outputs, &State::load(&f.state).unwrap()).unwrap();
+        let changes = plan(outputs, &f.state, None).unwrap();
         apply(&changes, &f.state, f.home.path(), force).unwrap();
         actions(&changes)
     }
@@ -326,5 +355,45 @@ mod tests {
         assert_eq!(sync(&f, vec![], false), [Action::Release]);
         assert!(f.file.exists());
         assert!(sync(&f, vec![], false).is_empty());
+    }
+
+    #[test]
+    fn a_limited_sync_leaves_other_owned_files_alone() {
+        let f = fixture();
+        let other = f.home.path().join(".agent/CLAUDE.md");
+        sync(&f, vec![output(&f.file, "v1"), output(&other, "v1")], false);
+        let changes = plan(vec![], &f.state, Some(std::slice::from_ref(&f.file))).unwrap();
+        assert_eq!(actions(&changes), [Action::Remove]);
+        apply(&changes, &f.state, f.home.path(), false).unwrap();
+        assert!(other.exists());
+        assert!(owned_files(&f.state).unwrap().contains(&other));
+    }
+
+    #[test]
+    fn keeps_ordinary_folders_that_become_empty() {
+        let f = fixture();
+        let folder = f.home.path().join("repos/shop");
+        let file = folder.join("AGENTS.md");
+        sync(&f, vec![output(&file, "v1")], false);
+        sync(&f, vec![], false);
+        assert!(!file.exists());
+        assert!(folder.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cleans_up_below_a_home_behind_a_symlink() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().canonicalize().unwrap().join("real");
+        let home = dir.path().join("home");
+        fs::create_dir_all(real.join("repo/.claude/rules")).unwrap();
+        std::os::unix::fs::symlink(&real, &home).unwrap();
+        // Git reports the canonical path, not the one through HOME.
+        let rule = real.join("repo/.claude/rules/peerctx.md");
+        fs::write(&rule, "v1").unwrap();
+        fs::remove_file(&rule).unwrap();
+        remove_empty_parents(&rule, &home);
+        assert!(!real.join("repo/.claude").exists());
+        assert!(real.join("repo").exists());
     }
 }
