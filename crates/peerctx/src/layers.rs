@@ -170,6 +170,15 @@ mod tests {
         }
     }
 
+    /// A profile path as the document shows it, with this platform's separators.
+    fn profile_file(name: &str) -> String {
+        Path::new("/home/me")
+            .join(".peerctx/profile")
+            .join(name)
+            .display()
+            .to_string()
+    }
+
     #[test]
     fn private_machine_sees_everything() {
         let content = content(&[("self", Sensitivity::Private)]);
@@ -201,11 +210,8 @@ mod tests {
         let notes = document.find("# Machine notes").unwrap();
         assert!(document.find("# home").unwrap() < notes);
         assert!(notes < document.find("# Profile").unwrap());
-        assert!(
-            document
-                .trim_end()
-                .ends_with("`/home/me/.peerctx/profile/career.md`")
-        );
+        let career = format!("`{}`", profile_file("career.md"));
+        assert!(document.trim_end().ends_with(&career));
     }
 
     #[test]
@@ -213,11 +219,7 @@ mod tests {
         let private = content(&[("self", Sensitivity::Private)]);
         let layer = GlobalLayer::resolve(&private, "laptop", Path::new("/home/me")).unwrap();
         assert_eq!(layer.profile_included.len(), 2);
-        assert!(
-            layer
-                .document()
-                .contains("/home/me/.peerctx/profile/hobbies.md")
-        );
+        assert!(layer.document().contains(&profile_file("hobbies.md")));
 
         let client = content(&[
             ("self", Sensitivity::Private),
