@@ -874,3 +874,77 @@ fn a_scope_may_not_use_an_unknown_stack() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("unknown stack `cobol`"));
 }
+
+#[test]
+fn gaps_from_agents_lead_the_next_interview_session() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    let added = sandbox.run(&[
+        "gap",
+        "add",
+        "testing",
+        "--question",
+        "Real database in integration tests?",
+        "--why",
+        "Wrote order tests; guessed an in-memory fake.",
+    ]);
+    assert!(
+        added.status.success(),
+        "{}",
+        String::from_utf8_lossy(&added.stderr)
+    );
+    assert_eq!(stdout(&added).trim(), "1");
+    assert!(
+        !sandbox
+            .run(&["gap", "add", "nope", "--question", "?"])
+            .status
+            .success()
+    );
+
+    let coverage: serde_json::Value =
+        serde_json::from_str(&stdout(&sandbox.run(&["coverage", "--json"]))).unwrap();
+    assert_eq!(coverage["next"], "testing");
+    assert!(stdout(&sandbox.run(&["coverage"])).contains("Gaps from agents"));
+
+    assert!(sandbox.run(&["gap", "close", "1"]).status.success());
+    assert!(stdout(&sandbox.run(&["gap", "list"])).contains("No open gaps."));
+}
+
+#[test]
+fn old_answers_can_be_listed_and_confirmed() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    sandbox.write(
+        "content/answers/goals.toml",
+        "[[answer]]\nid = 1\nquestion = \"Q?\"\nanswer = \"A\"\nsensitivity = \"private\"\ndate = \"2020-01-01\"\n",
+    );
+    assert!(stdout(&sandbox.run(&["answer", "list", "goals", "--stale"])).contains("#1"));
+    assert!(
+        sandbox
+            .run(&["answer", "confirm", "goals", "1"])
+            .status
+            .success()
+    );
+    assert!(!stdout(&sandbox.run(&["answer", "list", "goals", "--stale"])).contains("#1"));
+    assert!(
+        !sandbox
+            .run(&["answer", "confirm", "goals", "9"])
+            .status
+            .success()
+    );
+}
+
+#[test]
+fn the_global_file_tells_agents_how_to_feed_back() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    assert!(sandbox.run(&["sync"]).status.success());
+    let document = sandbox.read(".claude/CLAUDE.md");
+    assert!(document.contains("peerctx gap add"));
+    assert!(
+        sandbox
+            .home()
+            .join(".claude/skills/peerctx-learn/SKILL.md")
+            .exists()
+    );
+}

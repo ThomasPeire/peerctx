@@ -128,6 +128,10 @@ peerctx writes a folder scope into the folder itself (`AGENTS.md`, and a `CLAUDE
 
 Style comes in three layers. What a tool can enforce goes into the tool: the `peerctx-style` skill asks choice questions with code samples from a built-in style bank (braces, `var`, namespaces, naming rules and more for .NET), records each pick with `peerctx stack choose`, and peerctx generates the `.editorconfig` from them. Principles (function size, error handling, when to abstract) become `stacks/<stack>/principles.md`, in your words with a wrong and a right example, from scenario questions. A scope with `stacks = ["dotnet"]` gets the principles in every agent's context, and a mapped folder gets the `.editorconfig`.
 
+## Learning from use
+
+Agents learn while they work, and peerctx brings that back. The global file ends with a short instruction: when an agent has to guess something about you, it records the guess with `peerctx gap add`, and the next interview session starts there. The `peerctx-learn` skill moves feedback and project memory that hold beyond one project into the right place: an interview answer, a stack, a scope. Answers older than their domain's refresh period come back for a quick confirmation.
+
 ## Agents
 
 | Agent | Global instructions | Skills |
@@ -149,11 +153,12 @@ Style comes in three layers. What a tool can enforce goes into the tool: the `pe
 | `peerctx scope new\|list\|export` | Create a scope for a folder or repo, list scopes, or propose a team `AGENTS.md` |
 | `peerctx doctor` | Check the configuration, the content repo, the agents and the files |
 | `peerctx coverage` | What the interview knows per domain, the gaps, and the next domain |
+| `peerctx gap add\|list\|close` | Record what an agent had to guess about you, for the next interview |
 | `peerctx bank`, `answer`, `interview` | Used by the interview skill: read coverage maps, record answers, track progress |
 
 ## Status and roadmap
 
-peerctx is young. What works: the global and machine layers, sensitivity, scopes per folder and repo, `init`, `sync`, `status`, `where` and `doctor`, and the interview. The `peerctx-interview` skill interviews you in depth across 23 domains, breadth first, and records every answer through the CLI. `peerctx coverage` shows what is known, what is missing and what to ask next. The `peerctx-distill` skill then turns the answers into a full profile (read on demand) and a short context (always loaded). Every file cites the answers it uses, and peerctx refuses a file that is less sensitive than its sources. The `peerctx-scope` skill interviews you about one project and writes the context of its scope, and the `peerctx-style` skill captures your code style per stack.
+peerctx is young. What works: the global and machine layers, sensitivity, scopes per folder and repo, `init`, `sync`, `status`, `where` and `doctor`, and the interview. The `peerctx-interview` skill interviews you in depth across 23 domains, breadth first, and records every answer through the CLI. `peerctx coverage` shows what is known, what is missing and what to ask next. The `peerctx-distill` skill then turns the answers into a full profile (read on demand) and a short context (always loaded). Every file cites the answers it uses, and peerctx refuses a file that is less sensitive than its sources. The `peerctx-scope` skill interviews you about one project and writes the context of its scope, the `peerctx-style` skill captures your code style per stack, and the `peerctx-learn` skill moves what agents learned into your context.
 
 | Next | |
 | --- | --- |

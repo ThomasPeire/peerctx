@@ -20,6 +20,10 @@ const SKILLS: &[(&str, &[u8])] = &[
         "peerctx-style",
         include_bytes!("../../../skills/peerctx-style/SKILL.md"),
     ),
+    (
+        "peerctx-learn",
+        include_bytes!("../../../skills/peerctx-learn/SKILL.md"),
+    ),
 ];
 
 pub fn skills() -> Vec<Skill> {

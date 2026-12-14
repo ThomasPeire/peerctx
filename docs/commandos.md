@@ -25,6 +25,11 @@ lastUpdated: 2026-12-14
 | `peerctx answer amend <domein> <id> [--answer …] [--fact …] [--thread …] [--sensitivity …]` | Verbetert een antwoord |
 | `peerctx answer list <domein>` | Toont de antwoorden van een domein |
 | `peerctx answer export` | Alle antwoorden als JSON, per domein, met `cited`: of een context- of profielbestand het antwoord al gebruikt |
+| `peerctx answer list <domein> --stale` | Enkel antwoorden ouder dan `stale_after_days` van het domein |
+| `peerctx answer confirm <domein> <id>…` | Markeert antwoorden als vandaag nog juist |
+| `peerctx gap add <domein> --question … [--why …]` | Noteert iets dat een agent moest gokken, en toont zijn id |
+| `peerctx gap list [--json]` | De open gaten |
+| `peerctx gap close <id>…` | Sluit gaten die een antwoord nu dekt |
 | `peerctx interview set <domein> [--status …] [--depth 0-3] [--open …] [--close …] [--note …]` | Werkt de voortgang van een domein bij |
 
 De commando's voor het interview gebruiken de content-repo uit de configuratie van `init`.

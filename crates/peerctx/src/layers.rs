@@ -14,6 +14,14 @@ use crate::sensitivity::Sensitivity;
 /// is loaded into every session, so it has to stay short.
 pub const LINE_BUDGET: usize = 150;
 
+/// How agents feed what they learn back into the content repo.
+const LEARNING: &str = "
+# Learning about me
+
+- When you have to guess something about me (a preference, a habit, how I want something done), record it after you guessed: `peerctx gap add <domain> --question \"…\" --why \"…\"`. `peerctx bank list` shows the domains.
+- When I give feedback that holds beyond this project, offer to move it into my context with the `peerctx-learn` skill.
+";
+
 pub struct GlobalLayer<'a> {
     pub machine: &'a str,
     pub engagements: &'a [String],
@@ -95,6 +103,7 @@ impl<'a> GlobalLayer<'a> {
                 }
             }
         }
+        document.push_str(LEARNING);
         document
     }
 
@@ -207,7 +216,7 @@ mod tests {
     }
 
     #[test]
-    fn machine_notes_follow_the_context_and_the_profile_index_comes_last() {
+    fn machine_notes_follow_the_context_then_the_profile_index_then_learning() {
         let content = content(&[("self", Sensitivity::Private)]);
         let document = GlobalLayer::resolve(&content, "laptop", Path::new("/home/me"))
             .unwrap()
@@ -216,7 +225,8 @@ mod tests {
         assert!(document.find("# home").unwrap() < notes);
         assert!(notes < document.find("# Profile").unwrap());
         let career = format!("`{}`", profile_file("career.md"));
-        assert!(document.trim_end().ends_with(&career));
+        assert!(document.find(&career).unwrap() < document.find("# Learning about me").unwrap());
+        assert!(document.ends_with(LEARNING));
     }
 
     #[test]

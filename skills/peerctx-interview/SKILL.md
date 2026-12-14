@@ -19,6 +19,9 @@ You work only through the `peerctx` CLI. Never edit `answers/` or `interview/` b
 | `peerctx answer add <domain> --question "…" --answer "…" [--fact <id>] [--thread <name>] [--sensitivity public\|professional\|private]` | Record one answer; prints its id |
 | `peerctx answer amend <domain> <id> --answer "…"` | Correct an answer after the person reviewed it |
 | `peerctx answer list <domain>` | What is already known in a domain |
+| `peerctx answer list <domain> --stale` | Answers older than the domain's `stale_after_days` |
+| `peerctx answer confirm <domain> <id>…` | Mark answers as still true today |
+| `peerctx gap list` / `peerctx gap close <id>…` | What agents had to guess while working; close a gap once an answer covers it |
 | `peerctx interview set <domain> [--status in-progress\|saturated\|skipped] [--depth 0-3] [--open "<thread>"] [--close "<thread>"] [--note "…"]` | Track progress |
 
 ## Start of a session
@@ -27,6 +30,21 @@ You work only through the `peerctx` CLI. Never edit `answers/` or `interview/` b
 2. Hold the interview in `language` when it is set; otherwise in the language the person writes in. Record answers in that language too.
 3. First session: explain in three sentences what will happen (many questions, any order the person likes, stop whenever, nothing is saved to their repo without their review), then start.
 4. Later sessions: say in two lines where things stand (domains finished, open threads) and propose `next`. The person may pick another domain.
+
+## Gaps first
+
+`coverage` lists per domain the `gaps`: things agents had to guess while working. `next` puts domains with gaps first, even finished ones. Start there: ask the gap's question (its `why` tells you what the agent was doing), record the answer, and close the gap with `peerctx gap close <id>`.
+
+If a tool is available that reaches the person on their phone (an MCP server for questions and answers), and the person agrees, gaps that need no code may be asked through it between sessions.
+
+## Refresh
+
+When the person asks to refresh, or `coverage` shows `stale_answers`:
+
+1. Per domain, `peerctx answer list <domain> --stale`.
+2. Read each old answer back in one or two sentences and ask whether it still holds.
+3. Still true: `peerctx answer confirm <domain> <id>…`. Changed: `peerctx answer amend`. Follow up where the change opens a new thread.
+4. Afterwards, suggest distilling again if answers changed.
 
 ## How to interview
 

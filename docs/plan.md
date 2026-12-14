@@ -110,4 +110,5 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 | 4 | Klaar (2026-12-14): profiel en context met bronnen, controle op gevoeligheid, index in het instructiebestand, skill `peerctx-distill`. Zie [Distilleren](distilleren.md) |
 | 6 | Klaar (2026-12-14): scopes per map en repo, zijdeuren verborgen via `.git/info/exclude`, `post-checkout`-hook voor nieuwe worktrees, `where`, `sync --here`, `scope new\|list\|export`, skill `peerctx-scope`. De stacklaag volgt met fase 5. Zie [Scopes](scopes.md) |
 | 5 | Klaar voor .NET (2026-12-14): stijlbank `dotnet` met 21 keuzevragen, `stack list\|choices\|choose\|build\|copy`, gegenereerde `.editorconfig`, `principles.md` als stacklaag, skill `peerctx-style`. Nog te doen: stijlbanken voor TypeScript/React, Rust en infra, en de controle met `dotnet format`. Zie [Codestijl](codestijl.md) |
-| 7, 8, site | Gepland |
+| 7 | Klaar (2026-12-14): `gap add\|list\|close`, gaten eerst in `coverage`, `answer list --stale` en `answer confirm`, opfrismodus in de interviewskill, instructie onderaan het globale bestand, skill `peerctx-learn`. Het ontwerp sprak van `interview --refresh`; dat werd een modus van de skill. Zie [Interview](interview.md#feedbacklus). Nog te doen door jou: projectmemory verhuizen met `peerctx-learn` |
+| 8, site | Gepland |
