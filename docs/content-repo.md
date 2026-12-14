@@ -1,0 +1,30 @@
+---
+title: Content-repo
+description: De mappen en bestanden in een content-repo die peerctx leest.
+lastUpdated: 2026-12-14
+---
+
+De content-repo is privé en bevat de invulling voor één persoon.
+
+```text
+peerctx.toml                        schema = 1
+context/<nn>-<onderwerp>.md         altijd geladen, met frontmatter `sensitivity`
+engagements/<naam>/engagement.toml  disclosure = "private" | "professional" | "public"
+machines/<naam>.toml                opdrachten en agents van een machine
+machines/<naam>.md                  optioneel: notities enkel voor die machine
+skills/<naam>/SKILL.md              skills voor elke agent
+```
+
+| Bestand | Velden |
+| --- | --- |
+| `peerctx.toml` | `schema` (nu `1`) |
+| `context/*.md` | Frontmatter `sensitivity` (verplicht) en `description`. De tekst komt in de volgorde van de bestandsnaam in het globale bestand |
+| `engagement.toml` | `disclosure`: het gevoeligste niveau dat de opdracht mag zien |
+| `machines/<naam>.toml` | `engagements` (minstens één), `agents` (`claude`, `codex`, `antigravity`) |
+| `skills/<naam>/SKILL.md` | Frontmatter `name` gelijk aan de mapnaam |
+
+Onbekende velden geven een fout, zodat een tikfout niet stil genegeerd wordt.
+
+## Het globale bestand
+
+Het bestand begint met een commentaarregel die zegt dat het gegenereerd is. Daarna volgen de contextbestanden tot het niveau van de machine, en als laatste `machines/<naam>.md`. Houd het onder 150 regels: alles wordt in elke sessie geladen. `status` toont de lengte en `doctor` waarschuwt erboven.
