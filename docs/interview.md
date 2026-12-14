@@ -45,7 +45,7 @@ Elk domein heeft een dekkingskaart in `banks/domains/<domein>.toml`, ingebouwd i
 | Keuzes met voorbeelden | Bij voorkeuren (toon, lengte, codestijl) opties met een kort voorbeeld, daarna "waarom?" |
 | Niets aannemen | Enkel opslaan wat de persoon zei |
 | Controle | Om de acht antwoorden en per domein een samenvatting: "klopt dit?" |
-| Einde | Samenvatting, `peerctx coverage`, en een commit in de content-repo pas na akkoord |
+| Einde | Samenvatting, `peerctx coverage`, en pas na akkoord een commit en push in de content-repo (zie [Opslaan en delen](#opslaan-en-delen)) |
 
 ## In de content-repo
 
@@ -62,6 +62,23 @@ Elk domein heeft een dekkingskaart in `banks/domains/<domein>.toml`, ingebouwd i
 | 3 | Verzadigd: `saturated_when` klopt |
 
 Antwoorden zijn ruwe bron. Agents laden ze nooit rechtstreeks; het distilleren (fase 4) maakt er profiel en context van.
+
+## Opslaan en delen
+
+De antwoorden komen in de lokale clone van de content-repo terecht. Pas na een commit en een push bereiken ze de andere machines.
+
+| Stap | Wie | Hoe |
+| --- | --- | --- |
+| Tijdens de sessie | De CLI | `answer add` en `interview set` schrijven in `answers/` en `interview/`, nog zonder commit |
+| Einde van de sessie | De skill, na jouw akkoord | Toont wat veranderde, commit enkel `answers/` en `interview/`, doet `git pull --rebase` en `git push` |
+| Een push lukt niet | De skill | Stopt en zegt waarom. Nooit force-pushen, nooit zelf een conflict in je antwoorden oplossen |
+| Op de andere machines | `peerctx sync` (of een timer) | Na een `git pull` van de content-repo |
+
+De machine waarop je het interview doet, moet dus naar de content-repo mogen pushen: met je eigen git-rechten, of met een deploy key met schrijfrechten.
+
+Let op: wie naar de content-repo kan pushen, bepaalt de context van al je agents. Een machine met schrijfrechten geeft die macht ook aan elke agent die er draait. Beperk schrijfrechten tot machines waar je het interview echt doet, en lees de diff voor je akkoord geeft.
+
+Doe het interview niet op twee machines tegelijk: twee sessies die hetzelfde domein bijwerken, geven een conflict bij de push.
 
 ## Coverage
 
