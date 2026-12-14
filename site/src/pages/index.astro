@@ -1,6 +1,5 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import PreferenceExample from '../components/PreferenceExample.astro';
 import { Code } from '@astrojs/starlight/components';
 import { getEntry } from 'astro:content';
 import { svgIcon } from '../visuals/icons';
@@ -38,16 +37,16 @@ peerctx sync`;
     <div class="pc-hero-band not-content">
       <section class="pc-hero">
         <div>
-          <h1 id="_top" tabindex="-1">Keep your AI assistants in sync across computers</h1>
+          <h1 id="_top" tabindex="-1">Manage your AI instructions in one place</h1>
           <p class="pc-lede">
-            You change a rule for Claude Code on your laptop. Codex on your desktop still follows the old rule. Your virtual machine has a third copy to keep up to date.
+            When you keep separate instructions for each assistant on each computer, updating one copy leaves the others out of date.
           </p>
           <p class="pc-lede">
-            With peerctx, you keep those instructions in one place. Edit a rule once and sync each computer. Claude Code, Codex and Antigravity then get the current rules for that machine and project.
+            With peerctx, you change a rule once. When you sync your computers, each assistant gets your shared preferences plus the rules that apply to that machine and project.
           </p>
           <a class="pc-start-link" href="#quickstart">How to get started <Fragment set:html={svgIcon('arrow')} /></a>
         </div>
-        <PreferenceExample />
+        <pc-stack></pc-stack>
       </section>
     </div>
 
@@ -55,14 +54,14 @@ peerctx sync`;
       <h2 id="quickstart-title" class="pc-section-title">Try it with your assistant</h2>
       <ol>
         <li>
-          <a href={withBase('/getting-started/#install')}>Install peerctx</a> on the computer where you use your assistant. Then run the three setup commands below.
+          <a href={withBase('/getting-started/#install')}>Install peerctx</a> where you use Claude Code, Codex or Antigravity. Run the setup commands below.
           <details>
             <summary>Show the setup commands</summary>
             <Code code={setup} lang="sh" />
           </details>
         </li>
-        <li>Open your assistant and say <strong>“Start the peerctx interview.”</strong> Answer a few questions about how you like to work.</li>
-        <li>Ask it to turn your answers into instructions. Review them, then run <code>peerctx sync</code>. Your next chat starts with those instructions.</li>
+        <li>Open your assistant and say <strong>“Start the peerctx interview.”</strong> Tell it how you like to work.</li>
+        <li>Ask it to write up your preferences. Review them, then run <code>peerctx sync</code>. Your next chat starts with those instructions.</li>
       </ol>
       <p class="pc-section-text">Using another computer? <a href={withBase('/getting-started/#add-another-computer')}>Connect it to the same instructions.</a></p>
     </section>
