@@ -133,3 +133,12 @@ Acceptance checks for registering `laptop01`:
 - With an unrelated change staged, publish the registration. A second checkout can pull `machines/laptop01.toml`, and the unrelated change stays staged on the laptop.
 - If pushing would also publish other local commits, show those commits and ask whether to include them. The user can keep everything local.
 - If the commit fails, keep the saved registration. If the push fails, show the local commit ID and how to retry. Retrying should reuse the existing commit and respect remote changes.
+
+## Planned setup and daily sync
+
+- Start with `peerctx connect`. Accept a pasted checkout path, including a quoted Windows path with spaces. If the path cannot be opened, explain the problem and let the user correct it in the same prompt.
+- Show one setup summary with the machine, agents, registration destination, affected files and receiving schedule. Once confirmed, publish the registration, apply the context and enable scheduled receiving. Recognize an existing external scheduler such as `peerctx-sync.timer` on devbox01 and keep its existing job.
+- Offer the same publishing choice when adding a rule. Remember the choice for that checkout so subsequent approved rules can reach other machines without manual Git commands. Limit automatic publishing to the reviewed changes.
+- On a temporary network failure, keep the pending operation and retry on the next scheduled run. After an interruption, resume from the completed step. Surface conflicts, missing permissions or other decisions in `peerctx status`, alongside the last successful apply and the action needed to continue.
+
+Acceptance check: connect a Windows laptop using a quoted path and publish a rule containing `PEERCTX-LAPTOP-01` from devbox01. The laptop should receive and apply it without a manual Git or sync command. Repeat with the laptop offline during the first scheduled run. After reconnection, `peerctx status` should show the applied commit and time, with one registration, one rule commit and one receiving job.
