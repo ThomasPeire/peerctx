@@ -114,3 +114,13 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 | 7 | Klaar (2026-12-14): `gap add\|list\|close`, gaten eerst in `coverage`, `answer list --stale` en `answer confirm`, opfrismodus in de interviewskill, instructie onderaan het globale bestand, skill `peerctx-learn`. Het ontwerp sprak van `interview --refresh`; dat werd een modus van de skill. Zie [Interview](interview.md#feedbacklus). Nog te doen door jou: projectmemory verhuizen met `peerctx-learn` |
 | Site | Gebouwd (2026-12-14): Starlight in `site/`, workflow `site.yml` bouwt bij elke PR en publiceert vanaf `main` op GitHub Pages; linkcontrole met `starlight-links-validator`. Pagina's: start, Getting started, Concepts, Interview, Code style, Scopes, drie gidsen, referentie en vergelijking. `peerctx new` zet een content-repo klaar. Agent-containers volgen met fase 8 |
 | 8 | Gepland |
+
+## Proposals after sync status and autosync
+
+These ideas are candidates for a future release. The command names below are examples.
+
+| Proposal | How someone would use it | Acceptance example |
+| --- | --- | --- |
+| Add one rule from the terminal | Run `peerctx rule add "List the tests you ran"`, choose whether the rule applies globally, to this machine or to this project, and review the destination and diff before saving. Publishing the change is a separate choice. | Add a project rule and sync. The rule appears in that project, stays out of an unrelated project, and can be shared after review. |
+| Connect a second computer with guided setup | Run `peerctx connect` on a new laptop. Select an existing checkout or clone the private content repo, choose or register a machine, review detected agents and preview file conflicts before the first sync. | Connect machine-02 to the repo used by machine-01, keep an existing Claude instruction, and verify that Codex receives the shared rule. |
+| See all machines and agents in one place | Open one table showing each registered machine, its configured agents and engagements, and the time and revision of its last confirmed sync when available. | An offline laptop shows its last confirmed revision and timestamp. A machine that has never reported shows “unknown”, even if its configuration is present in Git. |
