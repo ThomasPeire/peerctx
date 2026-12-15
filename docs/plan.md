@@ -123,3 +123,9 @@ Release v0.9.0 also includes these commands.
 
 - `peerctx rule add` previews and saves a global, machine or project rule. See [Add a rule from the terminal](../site/src/content/docs/guides/project-rule.md#add-a-rule-from-the-terminal).
 - `peerctx machine list` shows configured agents, engagements and the last confirmed full apply. `peerctx machine report` lets the user share that confirmation explicitly. See [Check other machines](../site/src/content/docs/guides/autosync.md#check-other-machines).
+
+## Planned: commit a new machine registration from the wizard
+
+In v0.9.0, `peerctx connect` saves `machines/<name>.toml` locally. The planned wizard will show the registration diff and offer **Save and commit locally** alongside **Save only**. Choosing the commit option should create the commit immediately and show its ID. Pushing to the remote remains an explicit action.
+
+Acceptance check: register `laptop01` while an unrelated change is staged. The new commit should contain only `machines/laptop01.toml`, and the unrelated change should still be staged. Running the wizard again for the same registration should produce no duplicate commit. If Git cannot create the commit, the wizard should keep the saved registration and explain how to finish.
