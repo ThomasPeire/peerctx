@@ -44,12 +44,18 @@ jobs:
       - name: Generate manifests from the public release
         run: python packaging/winget/prepare.py $env:RELEASE_TAG manifests
       - name: Set up WinGet
+        shell: powershell
+        working-directory: ${{ runner.temp }}
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          Install-Module Microsoft.WinGet.Client -Repository PSGallery -Force -Scope CurrentUser
-          Repair-WinGetPackageManager -AllUsers -Latest
-          winget --version
+          $bundle = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
+          gh release download --repo microsoft/winget-cli --pattern $bundle --pattern DesktopAppInstaller_Dependencies.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive DesktopAppInstaller_Dependencies.zip -DestinationPath dependencies
+          $dependencies = (Get-ChildItem dependencies/x64 -File).FullName
+          Add-AppxPackage -Path $bundle -DependencyPath $dependencies
+          (Get-AppxPackage Microsoft.DesktopAppInstaller).InstallLocation | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Validate and install
         env:
           TEST_CATALOG: ${{ inputs.catalog }}
