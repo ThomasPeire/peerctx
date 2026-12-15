@@ -116,7 +116,7 @@ export class PcFlow extends Visual {
     );
     this.append(h('div', { class: 'pc-flow' }, tabs,
       h('div', { class: 'pc-flow-stage' }, this.svg),
-      h('div', { class: 'pc-flow-bottom' }, h('div', { class: 'pc-flow-left' }, this.explain, controls), this.stepList)));
+      h('div', { class: 'pc-flow-bottom' }, h('div', { class: 'pc-flow-left' }, controls, this.explain), this.stepList)));
 
     this.load(shown[0].id, false);
     onVisible(this, () => this.go(0, !reducedMotion()), 0.35);

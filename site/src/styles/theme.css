@@ -526,6 +526,9 @@ html:has(.pc-home) .content-panel:has(.pc-title-row) {
 .sl-markdown-content {
   color: var(--pc-text-2);
 }
+.sl-markdown-content > :is(p, ul, ol, blockquote):not(:has(> :is(pc-stack, pc-flow, pc-disclosure))) {
+  max-inline-size: 76ch;
+}
 .sl-markdown-content :is(h2, h3, h4) {
   color: var(--pc-text);
   font-weight: 650;
@@ -594,6 +597,12 @@ html:has(.pc-home) .content-panel:has(.pc-title-row) {
   .sl-markdown-content table {
     display: block;
     overflow-x: auto;
+  }
+}
+
+@media (max-width: 40rem) {
+  .sl-markdown-content :is(th, td) {
+    padding: 0.4rem 0.55rem;
   }
 }
 
