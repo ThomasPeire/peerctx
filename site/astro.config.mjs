@@ -35,15 +35,22 @@ export default defineConfig({
       // Top-level groups are the tabs in the header; their groups the sections in the sidebar.
       sidebar: [
         {
-          label: 'Learn',
-          items: [
-            { label: 'Start', items: ['getting-started', 'concepts'] },
-            { label: 'Filling it', items: ['interview', 'code-style', 'scopes'] },
-            { label: 'More', items: ['comparison'] },
-          ],
+          label: 'Start here',
+          items: ['getting-started', 'install'],
         },
-        { label: 'Guides', items: [{ label: 'Guides', items: [{ autogenerate: { directory: 'guides' } }] }] },
-        { label: 'Reference', items: [{ label: 'Reference', items: [{ autogenerate: { directory: 'reference' } }] }] },
+        {
+          label: 'Everyday tasks',
+          items: ['guides/everyday-tasks', 'guides/share-a-rule', 'guides/connect', 'guides/project-rule',
+            'guides/work-laptop', 'guides/autosync', 'guides/update', 'guides/multi-repo-product', 'guides/consultant'],
+        },
+        {
+          label: 'How it works',
+          items: ['concepts', 'interview', 'scopes', 'code-style', 'comparison'],
+        },
+        {
+          label: 'Help & reference',
+          items: ['troubleshooting', 'reference/commands', 'reference/agents', 'reference/content-repo'],
+        },
       ],
     }),
   ],

@@ -56,3 +56,13 @@ Agents learn while they work. peerctx brings that back in three ways.
 | Gaps | When an agent has to guess something about you, it records the guess with `peerctx gap add <domain> --question … --why …`. The global file tells it to. The next interview session starts with those domains |
 | Feedback and memory | The `peerctx-learn` skill finds rules in the session, the agent's memory and project instructions, and proposes for each where it belongs: an answer, a stack, a scope or the team's file. It changes nothing without your agreement |
 | Refresh | Answers older than their domain's refresh period show up in `coverage`. The interview reads them back and asks whether they still hold |
+
+## Keep a correction for future chats
+
+In the conversation where you gave feedback, say **“Use peerctx-learn to remember this correction. Show me where it belongs.”** The assistant proposes a destination and asks for approval. A project rule can reach that project at the next sync. For a correction saved as a personal interview answer, ask **“Use peerctx-distill to turn my answer into instructions”**, review the text, then apply it locally.
+
+```sh
+peerctx sync
+```
+
+Start a new chat to try the preference. When you approve publishing, the assistant can commit and push the source changes. The other computer picks them up on its next pull and sync.

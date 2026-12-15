@@ -44,7 +44,7 @@ Files
 
 ## Quick start
 
-Download the binary for your platform from the [latest release](https://github.com/ThomasPeire/peerctx/releases/latest). For Windows x64, see the [installation and WinGet upgrade instructions](https://thomaspeire.github.io/peerctx/getting-started/#install).
+Download the binary for your platform from the [latest release](https://github.com/ThomasPeire/peerctx/releases/latest). For Windows x64, see the [installation and WinGet upgrade instructions](https://thomaspeire.github.io/peerctx/install/#windows-x64).
 
 To build from source with stable Rust:
 

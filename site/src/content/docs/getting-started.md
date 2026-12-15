@@ -1,92 +1,87 @@
 ---
 title: Getting started
-description: Install peerctx, create a content repo, link a machine and sync your agents.
+description: Set up your first computer, keep the instructions you already use, or connect a new computer to your existing preferences.
 ---
 
-You need Git and at least one agent: Claude Code, Codex or Antigravity.
+| Where are you starting? | Start here |
+| --- | --- |
+| First time using peerctx | [Set up machine-01](#install) |
+| My assistant already has an instructions file | [Keep my existing instructions](#i-already-have-instructions) |
+| I already have a private peerctx repo | [Connect machine-02](/peerctx/guides/connect/) |
 
 ## Install
 
-Download the archive for your platform from the [latest release](https://github.com/ThomasPeire/peerctx/releases/latest): Linux (x86_64), macOS (Apple silicon and Intel) or Windows (x86_64). Each archive has a `.sha256` file next to it. Put the `peerctx` binary on your `PATH`.
-
-Track the first WinGet release in the [catalog submission](https://github.com/microsoft/winget-pkgs/pull/506867). On Windows x64, use the release ZIP until `winget show --id ThomasPeire.peerctx --exact --source winget` lists the package. Extract `peerctx.exe` into a folder on your `PATH` and run `peerctx --version`.
-
-Once the package appears in the catalog, install it with WinGet. Use the upgrade command for subsequent WinGet releases.
-
-```powershell
-winget install --id ThomasPeire.peerctx --exact --source winget
-winget upgrade --id ThomasPeire.peerctx --exact --source winget
-```
-
-Or build it with Rust:
-
-```sh
-git clone https://github.com/ThomasPeire/peerctx.git
-cargo install --path peerctx/crates/peerctx
-```
-
-`cargo install --git` does not work: the repository uses SHA-256 object IDs, which the Git library in Cargo cannot read yet.
+On **machine-01**, your first computer, [install the CLI for your operating system](/peerctx/install/). Have Git and at least one supported assistant installed. Run `peerctx --version` in a new terminal before continuing.
 
 ## Create a content repo
 
-The content repo holds what your agents should know about you. Keep it private.
+On **machine-01**, open a terminal in the folder where you keep your repos. The following commands create a local content repo, detect your installed assistants and link this computer to it. `machine-01` is an example name.
 
 ```sh
-peerctx new my-context --machine laptop
+peerctx new my-context --machine machine-01
+cd my-context
+peerctx init --content . --machine machine-01
 ```
 
-This creates `peerctx.toml`, one engagement (`self`, which may see everything), a machine file for this computer with the agents it finds, two starter files in `context/` and a Git repo. The example names this machine `laptop`. Use the same name in the next step.
+Open `context/20-working-with-me.md` in your editor. Keep the existing frontmatter and add a rule below the heading, for example:
 
-Push it to a private remote to use it on other machines.
+```markdown
+- In change summaries, list the tests you ran.
+```
 
-## Link this machine
+<span id="link-this-machine"></span>
+
+## Apply the first rule
+
+From the same terminal on **machine-01**, preview the files peerctx will write.
 
 ```sh
-peerctx init --content my-context --machine laptop
+peerctx sync --dry-run
+```
+
+If you see `conflict`, follow [the existing-instructions steps](#i-already-have-instructions) before continuing. Otherwise apply the rule and check the setup.
+
+```sh
 peerctx sync
+peerctx doctor
 ```
 
-`sync` writes the global instructions file of every agent on the machine (such as `~/.claude/CLAUDE.md`) and installs the built-in skills. Run it again after every change to the content repo, or from a timer after a `git pull`.
+Open the instructions file for an agent you selected and search for `list the tests you ran`. For Claude Code, open `~/.claude/CLAUDE.md`; for Codex, open `~/.codex/AGENTS.md`. On Windows, `~` means your user folder. Open a new assistant chat to use the rule. [Paths for all agents](/peerctx/reference/agents/).
 
-<pc-flow scenario="sync"></pc-flow>
+### I already have instructions
 
-`peerctx status` shows what is included and why, and `peerctx doctor` checks the setup.
+On **machine-01**, [install peerctx](/peerctx/install/) and complete the [create and link steps](#create-a-content-repo) if needed. If you already linked this machine, run `peerctx status` to find the content repo. Run `peerctx sync --dry-run` to identify the exact files marked `conflict`.
 
-## Fill it
+1. Make a backup of each conflicting file outside both the content repo and your agent's instructions folders. Open the backup and check it contains your original instructions.
+2. Copy the rules you want to share into `context/20-working-with-me.md`. Keep its frontmatter. Put private rules in a separate file marked `sensitivity: private`. Keep team and project rules [with their project](/peerctx/scopes/).
+3. After checking the backups, move the conflicting originals out of the generated paths. Run `peerctx sync --dry-run` again. Once the planned changes look right, run `peerctx sync` and inspect the generated files for your rules.
 
-Ask your agent: "start the peerctx interview" (in Claude Code also `/peerctx-interview`). It asks one question at a time, across 23 domains, and records every answer in the content repo. Stop whenever you like; the next session picks up where you left off.
+## Share the repo
 
-When enough is known, ask it to "distill my peerctx profile". That turns the answers into a short context, loaded in every session, and a full profile that agents read when it is relevant.
+On **machine-01**, [create an empty private GitHub repo](https://github.com/new) named `my-context`. Leave the README, license and .gitignore options empty. In the local `my-context` folder, replace `YOUR-ACCOUNT` with the account that owns it. Git may prompt you to sign in.
 
-Next: [Concepts](/peerctx/concepts/), or the [interview](/peerctx/interview/) in detail.
+```sh
+git add .
+git diff --cached
+git commit -m "Save my initial agent preferences"
+git branch -M main
+git remote add origin https://github.com/YOUR-ACCOUNT/my-context.git
+git push -u origin main
+```
+
+Open your private repo on GitHub and check that `context/20-working-with-me.md` contains the rule. If your repo already has commits and a remote, use its existing branch and push your reviewed changes.
 
 ## Add another computer
 
-Use the same private content repo on both computers. For example, to give Codex on your own virtual machine the preferences you saved on your laptop:
+<span id="on-machine-01-register-machine-02"></span>
+<span id="on-machine-02-link-the-clone"></span>
 
-1. In the content repo on your laptop, register the VM and share its settings.
+Follow [Connect machine-02](/peerctx/guides/connect/) to register the second computer on **machine-01**, clone the private repo on **machine-02** and verify the same rule there.
 
-   ```sh
-   peerctx machine add vm --engagement self --agent codex
-   git add -- machines/vm.toml
-   git commit -m "Register my VM" -- machines/vm.toml
-   git push
-   ```
+### Add an agent to a machine you already registered
 
-   The command creates `machines/vm.toml`. Your laptop keeps its own settings. The `self` engagement is for your personal machine. For a work VM, choose its work engagement instead.
+[Enable another assistant on an existing machine](/peerctx/guides/connect/#add-an-agent-later).
 
-   If your installed version lacks `machine add` (including v0.6.0), create `machines/vm.toml` with these two lines, then use the same Git commands above.
+## Fill it
 
-   ```toml
-   engagements = ["self"]
-   agents = ["codex"]
-   ```
-
-2. On the VM, install peerctx and clone that private repo. From inside the clone, run:
-
-   ```sh
-   peerctx init --content . --machine vm
-   peerctx sync
-   ```
-
-3. When you change a preference on the laptop, commit and push the update. In the VM’s clone, run `git pull --ff-only` and then `peerctx sync`. Open a new Codex chat to use the updated instructions.
+In an assistant chat, say **“Start the peerctx interview.”** Stop whenever you like. Run `peerctx coverage` to see what has been recorded. Ask **“Distill my peerctx profile”** when you want the approved answers turned into instructions, then run `peerctx sync`. [The interview](/peerctx/interview/).

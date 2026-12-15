@@ -33,7 +33,7 @@ Every file in `context/` and `profile/` has a sensitivity:
 
 An engagement is someone you work for: yourself, an employer, a client. Each one has a `disclosure`, the most sensitive level it may see. A machine lists its engagements.
 
-The global file applies in every folder on a machine, so it follows the strictest engagement there. A laptop with one client at `professional` never gets your `private` context, even though the same content repo holds it.
+The global file applies in every folder on a machine, so it follows the strictest engagement there. With a client at `professional`, peerctx leaves private context and profile files out of the generated instructions. The Git clone still contains the original files. [Choose what reaches a work laptop](/peerctx/guides/work-laptop/).
 
 <pc-disclosure></pc-disclosure>
 
@@ -49,6 +49,8 @@ agents = ["claude", "codex"]
 A consultant with several clients gives each its own engagement. Scopes belong to one engagement, and only reach machines that have it. See the [consultant guide](/peerctx/guides/consultant/).
 
 ## File ownership
+
+<pc-flow scenario="sync"></pc-flow>
 
 peerctx records the SHA-256 of every file it writes. It only replaces or removes a file while the file still has that hash.
 
