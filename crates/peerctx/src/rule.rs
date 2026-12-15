@@ -1,21 +1,28 @@
-//! Append a reviewed rule to its source. Publishing and applying remain explicit.
+//! Append a reviewed rule to its source. Optionally publish approved changes to the content checkout's upstream.
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 use clap::{Subcommand, ValueEnum};
+mod publishing;
+use publishing::{Decision, PublishingMode};
 
 use crate::config::{Config, Paths};
 use crate::content::Content;
 use crate::git::Repo;
-use crate::prompt::{confirm, prompt};
+use crate::prompt::prompt;
 use crate::scopes::Scopes;
 use crate::sensitivity::Sensitivity;
-use crate::{history, scope_command};
+use crate::{history, publication, scope_command};
 
 #[derive(Subcommand)]
 pub enum RuleCommand {
+    /// Show or change how approved rules are published from this content checkout.
+    Publishing {
+        #[arg(value_enum)]
+        mode: Option<PublishingMode>,
+    },
     /// Preview and save one rule for every eligible machine, this machine, or this project.
     Add {
         text: String,
@@ -133,17 +140,23 @@ impl Destination {
 
 impl RuleCommand {
     pub fn run(self, paths: &Paths) -> Result<()> {
-        let Self::Add {
-            text,
-            target,
-            sensitivity,
-        } = self;
+        let config = Config::load(paths)?;
+        let (text, target, sensitivity) = match self {
+            Self::Add {
+                text,
+                target,
+                sensitivity,
+            } => (text, target, sensitivity),
+            Self::Publishing { mode } => {
+                PublishingMode::configure(&config.content, mode)?;
+                return Ok(());
+            }
+        };
         let text = text.trim();
         ensure!(
             !text.is_empty() && !text.chars().any(char::is_control),
             "provide one nonempty line of rule text"
         );
-        let config = Config::load(paths)?;
         let content = Content::load(&config.content)?;
         let target = match target {
             Some(target) => target,
@@ -184,9 +197,20 @@ impl RuleCommand {
             preview(&dest.relative.with_file_name("scope.toml"), definition);
         }
         preview(&dest.relative, &addition);
-        if !confirm("Save this change in the content checkout?")? {
-            return Ok(());
+        let mut upstream = match publishing::review(&config.content)? {
+            Decision::Cancel => return Ok(()),
+            Decision::Publish(dest) => Some(dest),
+            Decision::Local => None,
+        };
+        let mut source_paths = vec![dest.relative.clone()];
+        if dest.new_scope.is_some() {
+            source_paths.push(dest.relative.with_file_name("scope.toml"));
         }
+        let names: Vec<_> = source_paths
+            .iter()
+            .map(|p| p.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"))
+            .collect();
+        let files: Vec<_> = names.iter().map(String::as_str).collect();
 
         let _lock = history::lock(paths, "sync.lock")?;
         let current = Config::load(paths)?;
@@ -198,7 +222,13 @@ impl RuleCommand {
             read_source(&path, &config.content)? == before,
             "the source changed; review the rule again"
         );
-        if let Some(definition) = dest.new_scope {
+        if upstream.is_some() && !publication::paths_clean(&config.content, &files)? {
+            println!(
+                "Destination already has local changes. Saving locally; review its full diff before publishing."
+            );
+            upstream = None;
+        }
+        if let Some(definition) = &dest.new_scope {
             let dir = path.parent().unwrap();
             ensure!(
                 !dir.try_exists()?,
@@ -208,13 +238,25 @@ impl RuleCommand {
             // Both the scope and the first rule become visible together.
             let stage = tempfile::tempdir_in(&config.content)?;
             fs::write(stage.path().join("scope.toml"), definition)?;
-            fs::write(stage.path().join("context.md"), addition)?;
+            fs::write(stage.path().join("context.md"), &addition)?;
             fs::rename(stage.path(), dir)?;
         } else {
             save(&path, before.as_deref(), &addition)?;
         }
+        if let Some(upstream) = upstream {
+            let message = format!("Add rule to {}", files[0]);
+            let revision = publication::commit(&config.content, &message, &files)?;
+            let mut changes = vec![(files[0], before.as_deref(), format!("{original}{addition}"))];
+            if let Some(definition) = dest.new_scope {
+                changes.push((files[1], None, definition));
+            }
+            publication::verify_rule(&config.content, &revision, &changes).with_context(|| {
+                format!("Commit {revision} kept locally. Inspect its diff before publishing.")
+            })?;
+            publication::publish(&config.content, &upstream, &revision)?;
+        }
         println!(
-            "Saved {}. Run `peerctx sync{}` to apply. Review, commit and push the source to share it.",
+            "Saved {}. Run `peerctx sync{}` to apply.",
             dest.relative.display(),
             if target == Target::Project {
                 " --here"

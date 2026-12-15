@@ -12,6 +12,7 @@ sidebar:
 | `peerctx new <dir> [--machine <name>]` | Creates a content repo to start from |
 | `peerctx machine add <name> --engagement <name> --agent <agent> [--content <dir>]` | **Since v0.7.0**. On v0.6.0 use the [machine file](/guides/connect/). Creates a machine entry in the content repo (default: current directory). Repeat either flag for multiple engagements or agents. |
 | `peerctx rule add "<rule>" [--target global\|machine\|project] [--sensitivity <level>]` | Review the destination and additions before saving to the content checkout (since v0.9.0). See [adding a rule](/guides/project-rule/#add-a-rule-from-the-terminal). |
+| `peerctx rule publishing [auto\|local\|ask]` | Show or change how approved rules are published from the linked checkout (after v0.9.0). See [automatic rule publishing](/guides/project-rule/#publish-approved-rules-automatically). |
 | `peerctx machine list` | List registered machines, agents, engagements and the last confirmed full apply (since v0.9.0). |
 | `peerctx machine report` | Write the local confirmation to a file for explicit sharing (since v0.9.0). See [machine reports](/guides/autosync/#check-other-machines). |
 | `peerctx connect [--content <dir>] [--clone <URL>] [--machine <name>]` | Guided checkout, machine registration, conflict preview and first sync (since v0.9.0). See [Connect a computer](/guides/connect/#guided-setup-on-machine-02). |

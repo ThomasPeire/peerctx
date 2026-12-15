@@ -221,7 +221,7 @@ fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bo
     .collect::<Result<Vec<_>>>()?;
     let file = format!("machines/{}.toml", config.machine);
     println!("Create {file}:\n{}", settings(&engagements, &agents)?);
-    let destination = crate::registration::upstream(&config.content);
+    let destination = crate::publication::upstream(&config.content);
     if let Some(dest) = &destination {
         println!("Publish to {} on {}.", dest.branch, dest.remote);
     }
@@ -261,12 +261,16 @@ fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bo
     if choice == "save" {
         println!("Saved {file} locally.");
     } else {
-        crate::registration::commit(
+        let revision = crate::publication::commit(
             &config.content,
-            &config.machine,
-            &file,
-            destination.as_ref().filter(|_| choice == "publish"),
+            &format!("Register {}", config.machine),
+            &[&file],
         )?;
+        if choice == "publish"
+            && let Some(dest) = destination
+        {
+            crate::publication::publish(&config.content, &dest, &revision)?;
+        }
     }
     Ok(true)
 }
