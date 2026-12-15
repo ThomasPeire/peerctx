@@ -62,14 +62,14 @@ pub(super) fn manage(paths: &Paths, action: Autosync) -> Result<()> {
     let has_service = owned(&service)?;
     let mut external = Vec::new();
     for user in [false, true] {
+        // systemctl exits with 1 when no unit matches a positional pattern.
         let units = systemctl(
             user,
             &[
                 "list-unit-files",
                 "--no-legend",
                 "--no-pager",
-                "*peerctx*.timer",
-                SERVICE,
+                "--type=timer,service",
             ],
         )
         .with_context(|| {
@@ -80,6 +80,9 @@ pub(super) fn manage(paths: &Paths, action: Autosync) -> Result<()> {
             let Some(name) = line.split_whitespace().next() else {
                 continue;
             };
+            if name != SERVICE && !(name.ends_with(".timer") && name.contains("peerctx")) {
+                continue;
+            }
             if user && ((name == TIMER && has_timer) || (name == SERVICE && has_service)) {
                 let fragment = systemctl(true, &["show", "-p", "FragmentPath", "--value", name])?;
                 if Path::new(fragment.trim()) == dir.join(name) {

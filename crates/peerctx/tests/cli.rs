@@ -1269,6 +1269,11 @@ fn scheduler_uses_its_own_units_and_respects_external_timers() {
 echo "$*" >> "$HOME/calls"
 case "$*" in
   *list-unit-files*)
+    if [ "$1" = "--user" ] && [ -f "$HOME/bus-error" ]; then echo 'Failed to connect to bus' >&2; exit 1; fi
+    case "$*" in
+      *'*peerctx*.timer'*) if [ "$1" = "--user" ] && [ ! -f "$HOME/.config/systemd/user/peerctx-autosync.timer" ]; then exit 1; fi ;;
+      *) echo 'unrelated.timer enabled'; echo 'peerctx-unrelated.service enabled' ;;
+    esac
     if [ "$1" != "--user" ] && [ -f "$HOME/external" ]; then echo 'peerctx-sync.timer enabled'; fi
     if [ "$1" = "--user" ] && [ -f "$HOME/.config/systemd/user/peerctx-autosync.timer" ]; then echo 'peerctx-autosync.timer enabled'; fi ;;
   *FragmentPath*) echo "$HOME/.config/systemd/user/peerctx-autosync.timer" ;;
@@ -1284,7 +1289,17 @@ esac
         .unwrap();
     }
     box_.write("external", "");
-    assert!(stdout(&schedule(&box_, "status")).contains("system peerctx-sync.timer"));
+    let status = schedule(&box_, "status");
+    assert!(status.status.success());
+    let report = stdout(&status);
+    assert!(report.contains("system peerctx-sync.timer"));
+    assert!(report.contains("Managed user timer: absent"));
+    assert!(!report.contains("unrelated"));
+    box_.write("bus-error", "");
+    let failed = schedule(&box_, "status");
+    assert!(!failed.status.success());
+    assert!(String::from_utf8_lossy(&failed.stderr).contains("Failed to connect to bus"));
+    fs::remove_file(box_.home().join("bus-error")).unwrap();
     assert!(!schedule(&box_, "enable").status.success());
     assert!(schedule(&box_, "disable").status.success());
     assert!(!box_.read("calls").contains("--now"));
