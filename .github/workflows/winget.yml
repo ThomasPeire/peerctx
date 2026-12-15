@@ -84,6 +84,9 @@ jobs:
               throw 'The installed CLI did not create the machine entry'
             }
           }
+          if ([version]$expected -ge [version]'0.8.0') {
+            peerctx autosync status
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: winget-${{ env.RELEASE_TAG }}

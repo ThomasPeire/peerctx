@@ -7,7 +7,7 @@ On **machine-01**, commit and push the source rule with a recognizable commit me
 
 ## Set up the receiver
 
-These commands require a build with `peerctx autosync --help` (after v0.7.0). Run them as the account that uses the assistants.
+Automatic receiving is available in peerctx v0.8.0 and later. Run them as the account that uses the assistants.
 
 ```sh
 peerctx autosync status
