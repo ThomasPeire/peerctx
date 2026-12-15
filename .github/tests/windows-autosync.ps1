@@ -27,6 +27,15 @@ function Wait-ForStatus($pattern) {
     throw "Timed out waiting for '$pattern'. Task result: $($info.LastTaskResult). Status: $summary"
 }
 
+function Assert-TaskResult([int]$expected) {
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Get-ScheduledTask -TaskName $task).State -eq 'Running' -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 200
+    }
+    $actual = (Get-ScheduledTaskInfo -TaskName $task).LastTaskResult
+    if ($actual -ne $expected) { throw "Expected task result $expected, got $actual" }
+}
+
 Run cargo @('build', '--locked')
 New-Item -ItemType Directory -Force (Split-Path $package), (Split-Path $alias) | Out-Null
 Copy-Item target/debug/peerctx.exe $package
@@ -42,11 +51,41 @@ Run git @('clone', '--bare', $first, $remote)
 if ($LASTEXITCODE -ne 0) { throw 'Guided connection failed' }
 try {
     Run $alias @('autosync', 'enable')
+    # Recreate the action used by v0.9.0; enabling again must update this task in place.
+    $legacy = New-ScheduledTaskAction -Execute $alias -Argument 'autosync run'
+    Set-ScheduledTask -TaskName $task -Action $legacy | Out-Null
     Run $alias @('autosync', 'enable')
     $registration = Get-ScheduledTask -TaskName $task
-    if ($registration.Actions.Execute -ne $alias -or $registration.Actions.Arguments -ne 'autosync run') {
+    $launcher = Join-Path $env:LOCALAPPDATA 'peerctx\autosync-launch.js'
+    $expectedArgs = '//B //NoLogo //E:JScript "{0}" "{1}"' -f $launcher, $alias
+    if ($registration.Actions.Execute -ne (Join-Path ([Environment]::SystemDirectory) 'wscript.exe') -or $registration.Actions.Arguments -ne $expectedArgs) {
         throw "Unexpected action: $($registration.Actions | Out-String)"
     }
+    # Use a console probe with the registered launcher to check window visibility and exit codes.
+    $probeDir = New-Item -ItemType Directory -Path (Join-Path $root 'Probe with spaces')
+    $probe = Join-Path $probeDir.FullName 'console.exe'
+    $cs = Join-Path $probeDir.FullName 'probe.cs'
+    @'
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+class Probe {
+    [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    static int Main(string[] args) {
+        if (args.Length != 2 || args[0] != "autosync" || args[1] != "run") return 2;
+        for (int i = 0; i < 10; i++) {
+            if (IsWindowVisible(GetConsoleWindow())) return 3;
+            Thread.Sleep(20);
+        }
+        return 23;
+    }
+}
+'@ | Set-Content -LiteralPath $cs
+    Run (Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe') @('/nologo', '/target:exe', "/out:$probe", $cs)
+    $probeRun = Start-Process -FilePath $registration.Actions.Execute -ArgumentList $expectedArgs.Replace($alias, $probe) -Wait -PassThru
+    if ($probeRun.ExitCode -ne 23) { throw "Windowless launch probe returned $($probeRun.ExitCode)" }
+
     Run $alias @('autosync', 'status')
     Add-Content (Join-Path $first 'context/10-about-me.md') 'Check every Windows release.'
     Run git @('-C', $first, 'commit', '-am', 'Verify the Windows release')
@@ -57,6 +96,7 @@ try {
     if (-not (Select-String -Quiet -SimpleMatch 'Check every Windows release.' -Path (Join-Path $env:USERPROFILE '.codex\AGENTS.md'))) {
         throw 'Generated instructions are missing the published rule.'
     }
+    Assert-TaskResult 0
     Move-Item $remote ($remote + '.offline')
     Start-ScheduledTask -TaskName $task
     $failed = Wait-ForStatus 'Latest attempt: .*pull: git pull'
@@ -64,6 +104,7 @@ try {
         if (-not $failed.Contains($line)) { throw "Lost success: $line" }
     }
     if ($failed -notmatch 'Next: .*peerctx autosync run') { throw "Missing recovery: $failed" }
+    Assert-TaskResult 1
     Run $alias @('machine', 'report')
     $report = Get-Content -Raw (Join-Path $second 'machines/machine-02.sync.json') | ConvertFrom-Json
     if ($report.revision -notlike "$sha *") { throw 'Report lost the last successful revision' }
@@ -87,3 +128,4 @@ try {
     Run $alias @('autosync', 'disable')
 }
 if (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue) { throw 'Task was not removed' }
+if (Test-Path -LiteralPath $launcher) { throw 'Managed launcher was not removed' }

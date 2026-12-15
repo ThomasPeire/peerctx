@@ -27,7 +27,8 @@ fn scheduler(action: &str, exe: &Path) -> Result<String> {
                 include_str!("task.ps1"),
             ])
             .env("PEERCTX_TASK_OPERATION", action)
-            .env("PEERCTX_TASK_EXECUTABLE", exe),
+            .env("PEERCTX_TASK_EXECUTABLE", exe)
+            .env("PEERCTX_TASK_LAUNCHER", include_str!("windows-launch.js")),
     )
 }
 
