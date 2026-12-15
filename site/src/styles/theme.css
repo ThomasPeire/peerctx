@@ -514,7 +514,7 @@ mobile-starlight-toc nav {
 
 /* Share the same fluid content column across docs and the sidebar-free home page. */
 .main-frame {
-  --sl-content-width: 120rem;
+  --sl-content-width: 72rem;
 }
 
 /* Home page: the hero replaces the page title. */
