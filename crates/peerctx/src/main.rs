@@ -22,6 +22,7 @@ mod new;
 mod progress;
 mod prompt;
 mod receive;
+mod registration;
 mod report;
 mod rule;
 mod scope_command;

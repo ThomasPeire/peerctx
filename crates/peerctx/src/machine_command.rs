@@ -21,7 +21,12 @@ pub enum MachineCommand {
 impl MachineCommand {
     pub fn run(self, paths: &Paths) -> Result<()> {
         match self {
-            Self::Add(add) => add.run(),
+            Self::Add(add) => {
+                let name = add.name.clone();
+                add.run()?;
+                println!("Created machines/{name}.toml. Commit and push this file to share it.");
+                Ok(())
+            }
             Self::List => machine_overview::list(paths),
             Self::Report => machine_overview::report(paths),
         }
@@ -69,7 +74,6 @@ impl AddMachine {
         file.write_all(settings(&engagements, &agents)?.as_bytes())?;
         file.persist_noclobber(&path)
             .with_context(|| format!("cannot create {}", path.display()))?;
-        println!("Created machines/{name}.toml. Commit and push this file to share it.");
         Ok(())
     }
 }

@@ -1470,6 +1470,80 @@ fn connect_clones_registers_and_applies_around_an_existing_instruction() {
 }
 
 #[test]
+fn connect_publishes_only_the_registration_and_reviews_earlier_commits() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.home().join("content");
+    let remote = sandbox.home().join("upstream.git");
+    git(sandbox.home(), &["init", "--bare", "upstream.git"]);
+    git(&repo, &["init"]);
+    git(&repo, &["config", "user.name", "Test"]);
+    git(&repo, &["config", "user.email", "test@example.com"]);
+    git(&repo, &["add", "."]);
+    git(&repo, &["commit", "-m", "Shared context"]);
+    git(
+        &repo,
+        &["remote", "add", "origin", remote.to_str().unwrap()],
+    );
+    git(&repo, &["push", "-u", "origin", "HEAD"]);
+    sandbox.write("content/unrelated.md", "local draft");
+    git(&repo, &["add", "unrelated.md"]);
+
+    let result = sandbox.connect(
+        &["--machine", "laptop"],
+        "no\nmissing\n\"content\"\nclient\ncodex\n\nno\n",
+    );
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(stdout(&result).contains("Cannot open directory"));
+    assert_eq!(
+        git(&remote, &["diff", "--name-only", "HEAD^", "HEAD"]).trim(),
+        "machines/laptop.toml"
+    );
+    assert_eq!(
+        git(&repo, &["diff", "--cached", "--name-only"]).trim(),
+        "unrelated.md"
+    );
+    let published = git(&remote, &["rev-parse", "HEAD"]);
+
+    git(&repo, &["commit", "-m", "Unpublished draft"]);
+    let held = sandbox.connect(
+        &["--content", "content", "--machine", "other"],
+        "client\ncodex\npublish\nno\nno\n",
+    );
+    assert!(
+        held.status.success(),
+        "{}",
+        String::from_utf8_lossy(&held.stderr)
+    );
+    assert!(stdout(&held).contains("Unpublished draft"));
+    assert_eq!(git(&remote, &["rev-parse", "HEAD"]), published);
+    assert_eq!(
+        git(&repo, &["log", "-1", "--format=%s"]).trim(),
+        "Register other"
+    );
+
+    // A changed remote rejects the push while preserving the local entry and commit.
+    git(&remote, &["update-ref", "refs/heads/main", "HEAD^"]);
+    let failed = sandbox.connect(
+        &["--content", "content", "--machine", "third"],
+        "client\ncodex\npublish\nyes\n",
+    );
+    assert!(!failed.status.success());
+    assert!(String::from_utf8_lossy(&failed.stderr).contains("is local"));
+    assert_eq!(
+        git(&repo, &["log", "-1", "--format=%s"]).trim(),
+        "Register third"
+    );
+    assert_ne!(
+        git(&remote, &["rev-parse", "HEAD"]),
+        git(&repo, &["rev-parse", "HEAD"])
+    );
+}
+
+#[test]
 fn connect_can_decline_registering_or_syncing_and_refuses_an_accidental_relink() {
     let sandbox = Sandbox::new();
     let new = ["--content", "content", "--machine", "laptop"];

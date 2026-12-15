@@ -1,4 +1,4 @@
-//! Guided setup on a receiving computer. Registration stays in the local checkout.
+//! Guided setup on a receiving computer. Preview, register and optionally publish a machine.
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -9,7 +9,7 @@ use crate::agent::Agent;
 use crate::config::{Config, Paths};
 use crate::content::Content;
 use crate::history::{self, History};
-use crate::machine_command::{AddMachine, validate_name};
+use crate::machine_command::{AddMachine, settings, validate_name};
 use crate::prompt::{confirm, prompt};
 use crate::{machine, report, sync};
 
@@ -140,15 +140,24 @@ fn checkout(
     } else {
         remote
     };
-    let path = match path {
-        Some(path) => path,
-        None if remote.is_some() => PathBuf::from(prompt("Clone destination folder", None)?),
-        None if let Some(config) = linked => config.content.clone(),
-        None => PathBuf::from(prompt("Path to existing checkout", Some("."))?),
-    };
-    let path = match path.strip_prefix("~") {
+    let expand = |path: PathBuf| match path.strip_prefix("~") {
         Ok(rest) => paths.home.join(rest),
         Err(_) => path,
+    };
+    let path = match path {
+        Some(path) => expand(path),
+        None if remote.is_some() => expand(prompt_path("Clone destination folder", None)?),
+        None if let Some(config) = linked => config.content.clone(),
+        None => loop {
+            let path = expand(prompt_path("Path to existing checkout", Some("."))?);
+            if path.is_dir() {
+                break path;
+            }
+            println!(
+                "Cannot open directory {}. Check the path and try again.",
+                path.display()
+            );
+        },
     };
     if let Some(remote) = remote {
         ensure!(
@@ -169,6 +178,15 @@ fn checkout(
     }
     path.canonicalize()
         .with_context(|| format!("cannot open checkout {}", path.display()))
+}
+
+fn prompt_path(label: &str, default: Option<&str>) -> Result<PathBuf> {
+    let input = prompt(label, default)?;
+    let path = ['"', '\'']
+        .into_iter()
+        .find_map(|quote| input.strip_prefix(quote)?.strip_suffix(quote))
+        .unwrap_or(&input);
+    Ok(PathBuf::from(path))
 }
 
 fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bool> {
@@ -201,16 +219,38 @@ fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bo
     .iter()
     .map(|s| Agent::from_str(s, false).map_err(anyhow::Error::msg))
     .collect::<Result<Vec<_>>>()?;
-    println!(
-        "Create machines/{}.toml with engagements {} and agents {}.",
-        config.machine,
-        names(&engagements),
-        names(&agents)
-    );
-    if !confirm("Save this machine entry in the local checkout?")? {
-        println!("Stopped before registration.");
-        return Ok(false);
+    let file = format!("machines/{}.toml", config.machine);
+    println!("Create {file}:\n{}", settings(&engagements, &agents)?);
+    let destination = crate::registration::upstream(&config.content);
+    if let Some(dest) = &destination {
+        println!("Publish to {} on {}.", dest.branch, dest.remote);
     }
+    let can_commit = crate::git::is_checkout(&config.content);
+    let choice = loop {
+        let options = if destination.is_some() {
+            "publish, commit, save or cancel"
+        } else if can_commit {
+            "commit, save or cancel"
+        } else {
+            "save or cancel"
+        };
+        let default = if destination.is_some() {
+            "publish"
+        } else {
+            "save"
+        };
+        let choice = prompt(&format!("Registration ({options})"), Some(default))?;
+        match choice.to_ascii_lowercase().as_str() {
+            "publish" if destination.is_some() => break "publish",
+            "commit" if can_commit => break "commit",
+            "save" | "y" | "yes" => break "save",
+            "cancel" | "n" | "no" => {
+                println!("Stopped before registration.");
+                return Ok(false);
+            }
+            _ => println!("Choose {options}."),
+        }
+    };
     AddMachine {
         name: config.machine.clone(),
         content: config.content.clone(),
@@ -218,6 +258,16 @@ fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bo
         agents,
     }
     .run()?;
+    if choice == "save" {
+        println!("Saved {file} locally.");
+    } else {
+        crate::registration::commit(
+            &config.content,
+            &config.machine,
+            &file,
+            destination.as_ref().filter(|_| choice == "publish"),
+        )?;
+    }
     Ok(true)
 }
 
