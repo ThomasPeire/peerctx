@@ -52,3 +52,12 @@ jobs:
       - run: gh release upload "$GITHUB_REF_NAME" "$FILE" "$FILE.sha256" --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
+
+  winget:
+    needs: build
+    if: github.repository == 'ThomasPeire/peerctx' && !contains(github.ref_name, '-') && !contains(github.ref_name, '+')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/winget.yml
+    with:
+      tag: ${{ github.ref_name }}

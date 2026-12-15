@@ -57,7 +57,11 @@ $env:Path += ";$bin"
 peerctx --version
 ```
 
-If you use WinGet, check `winget show --id ThomasPeire.peerctx --exact --source winget`. Once it lists the package, you can install it with `winget install --id ThomasPeire.peerctx --exact --source winget`.
+Track the first WinGet release in the [catalog submission](https://github.com/microsoft/winget-pkgs/pull/506867). Once `winget show --id ThomasPeire.peerctx --exact --source winget` lists the package, install it with the following command. For later versions, see [Update peerctx](/peerctx/guides/update/#installed-with-winget).
+
+```powershell
+winget install --id ThomasPeire.peerctx --exact --source winget
+```
 
 ## Build from source
 

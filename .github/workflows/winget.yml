@@ -1,0 +1,82 @@
+name: WinGet
+
+on:
+  pull_request:
+    paths:
+      - packaging/winget/**
+      - .github/workflows/winget.yml
+      - .github/workflows/release.yml
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag to package
+        type: string
+        required: true
+      catalog:
+        description: Test installation from the public WinGet catalog
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Select the latest stable release for PR tests
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = gh release view --repo ThomasPeire/peerctx --json tagName --jq .tagName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+      - name: Generate manifests from the public release
+        run: python packaging/winget/prepare.py $env:RELEASE_TAG manifests
+      - name: Set up WinGet
+        shell: powershell
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $bundle = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
+          gh release download --repo microsoft/winget-cli --pattern $bundle --pattern DesktopAppInstaller_Dependencies.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive DesktopAppInstaller_Dependencies.zip -DestinationPath dependencies
+          $dependencies = (Get-ChildItem dependencies/x64 -File).FullName
+          Add-AppxPackage -Path $bundle -DependencyPath $dependencies
+          (Get-AppxPackage Microsoft.DesktopAppInstaller).InstallLocation | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Validate and install
+        env:
+          TEST_CATALOG: ${{ inputs.catalog }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $expected = $env:RELEASE_TAG.Substring(1)
+          winget validate --manifest manifests
+          if ($env:TEST_CATALOG -eq 'true') {
+            winget install --id ThomasPeire.peerctx --exact --source winget --version $expected --scope user --accept-source-agreements --accept-package-agreements --disable-interactivity
+          } else {
+            winget settings --enable LocalManifestFiles
+            winget install --manifest manifests --scope user --accept-source-agreements --accept-package-agreements --disable-interactivity
+          }
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+          $version = peerctx --version
+          Write-Host $version
+          if ($version -ne "peerctx $expected") {
+            throw "Unexpected installed version: $version"
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: winget-${{ env.RELEASE_TAG }}
+          path: manifests/*.yaml
+          if-no-files-found: error
