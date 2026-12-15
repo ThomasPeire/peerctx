@@ -13,6 +13,7 @@ mod git;
 mod interview;
 mod layers;
 mod machine;
+mod machine_command;
 mod new;
 mod progress;
 mod report;
@@ -55,6 +56,9 @@ enum Command {
         #[arg(long)]
         machine: Option<String>,
     },
+    /// Manage machine entries in a content repo.
+    #[command(subcommand)]
+    Machine(machine_command::MachineCommand),
     /// Link this machine to a content repo.
     Init {
         /// Local checkout of the content repo.
@@ -125,6 +129,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
     let paths = Paths::from_env()?;
     match cli.command {
         Command::New { dir, machine } => new::run(&dir, machine).map(|()| ExitCode::SUCCESS),
+        Command::Machine(command) => command.run().map(|()| ExitCode::SUCCESS),
         Command::Init {
             content,
             machine,

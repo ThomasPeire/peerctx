@@ -58,7 +58,16 @@ grep -F 'list the tests you ran' ~/.claude/CLAUDE.md
 
 ## Connect a new laptop or VM
 
-In the shared repo, add `machines/vm.toml` with that machine’s agents and engagements, then commit and push it. On the new machine, install peerctx and clone the same private repo. Run these commands inside the clone.
+On your existing computer, open the content repo and register the new VM.
+
+```sh
+peerctx machine add vm --engagement self --agent codex
+git add -- machines/vm.toml
+git commit -m "Register my VM" -- machines/vm.toml
+git push
+```
+
+Install peerctx on the VM, clone the same private repo and run these commands inside the clone. For v0.6.0, use the [machine file example](/peerctx/getting-started/#add-another-computer) in place of `machine add`.
 
 ```sh
 peerctx init --content . --machine vm
@@ -66,7 +75,7 @@ peerctx sync
 peerctx doctor
 ```
 
-You link the machine once. Later updates use pull and sync as above. Your saved preferences are already in the repo, so you can continue the interview where you left off. [Machine file example](/peerctx/getting-started/#add-another-computer).
+You link the machine once. Later updates use pull and sync as above. Your saved preferences are already in the repo, so you can continue the interview where you left off.
 
 ## Keep a rule in one project
 

@@ -64,7 +64,18 @@ Next: [Concepts](/peerctx/concepts/), or the [interview](/peerctx/interview/) in
 
 Use the same private content repo on both computers. For example, to give Codex on your own virtual machine the preferences you saved on your laptop:
 
-1. On the laptop, add `machines/vm.toml` to your content repo with the settings below. Commit and push it along with the instructions you want to share.
+1. In the content repo on your laptop, register the VM and share its settings.
+
+   ```sh
+   peerctx machine add vm --engagement self --agent codex
+   git add -- machines/vm.toml
+   git commit -m "Register my VM" -- machines/vm.toml
+   git push
+   ```
+
+   The command creates `machines/vm.toml`. Your laptop keeps its own settings. The `self` engagement is for your personal machine. For a work VM, choose its work engagement instead.
+
+   If your installed version lacks `machine add` (including v0.6.0), create `machines/vm.toml` with these two lines, then use the same Git commands above.
 
    ```toml
    engagements = ["self"]
