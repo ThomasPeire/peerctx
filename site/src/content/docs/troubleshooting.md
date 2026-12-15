@@ -9,7 +9,7 @@ Open a new terminal on the affected computer and run `peerctx --version`. On mac
 
 ## Machine add is an unknown command
 
-Release v0.6.0 registers machines through a TOML file. Use the [released setup for machine-02](/peerctx/guides/connect/#on-machine-01-register-machine-02). Check `peerctx --version` before using examples marked for a newer build.
+Run `peerctx --version`. The command is available from v0.7.0. [Update the CLI](/peerctx/guides/update/) or use the [machine file example for v0.6.0](/peerctx/guides/connect/#on-machine-01-register-machine-02).
 
 ## Sync reports a conflict
 

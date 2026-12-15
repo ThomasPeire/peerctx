@@ -7,22 +7,22 @@ description: Register machine-02 on your first computer, link its clone and veri
 
 ## On machine-01, register machine-02
 
-In your private content repo on **machine-01**, create `machines/machine-02.toml`. This is the setup for release **v0.6.0**.
+In your private content repo on **machine-01**, register the assistants you want to use on **machine-02**. With peerctx v0.7.0 or later, repeat `--agent` for each one.
+
+```sh
+peerctx machine add machine-02 --engagement self --agent claude --agent codex
+```
+
+This creates `machines/machine-02.toml`. For just Codex, use only `--agent codex`. To include Antigravity, add `--agent antigravity`. Use the existing work engagement instead of `self` on a work computer.
+
+<details>
+<summary>Using v0.6.0? Create the same entry by hand.</summary>
+
+Create `machines/machine-02.toml` with these contents:
 
 ```toml
 engagements = ["self"]
 agents = ["claude", "codex"]
-```
-
-List the assistants you want on **machine-02**. Use `["codex"]` for just Codex, or include `"antigravity"` for Antigravity. Use the existing work engagement instead of `self` on a work computer.
-
-<details>
-<summary>Building from main? Create the same entry with a command.</summary>
-
-If `peerctx machine add --help` is available, this command creates the file above. Repeat `--agent` for each assistant.
-
-```sh
-peerctx machine add machine-02 --engagement self --agent claude --agent codex
 ```
 
 </details>
