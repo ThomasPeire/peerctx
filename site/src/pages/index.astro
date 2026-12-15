@@ -1,6 +1,5 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { Code } from '@astrojs/starlight/components';
 import { getEntry } from 'astro:content';
 import { svgIcon } from '../visuals/icons';
 import { withBase } from '../components/repo';
@@ -12,7 +11,7 @@ const pages: [string, string, string][] = [
   ['interview', 'user', 'machine'],
   ['code-style', 'gear', 'stack'],
   ['scopes', 'route', 'repo'],
-  ['guides/consultant', 'book', 'engagement'],
+  ['troubleshooting', 'book', 'engagement'],
   ['reference/commands', 'file', 'source'],
   ['comparison', 'flow', 'team'],
 ];
@@ -24,12 +23,6 @@ const read = await Promise.all(
   }),
 );
 
-const setup = `# Create a folder for your preferences.
-peerctx new my-context --machine machine-01
-# Tell this computer which folder to use.
-peerctx init --content my-context --machine machine-01
-# Give your assistants the instructions and interview tools.
-peerctx sync`;
 ---
 
 <StarlightPage frontmatter={{ title: 'Shared instructions for AI assistants across computers', description: 'Keep one set of instructions for Claude Code, Codex and Antigravity. Update a rule once and sync it to your laptop, desktop or virtual machine.', tableOfContents: false, template: 'splash' }}>
@@ -53,7 +46,7 @@ peerctx sync`;
     <section class="pc-section" aria-labelledby="features-title">
       <h2 id="features-title" class="pc-section-title">What you can do with peerctx</h2>
       <ul>
-        <li><a href={withBase('/getting-started/#add-another-computer')}>Share your preferences</a> across computers and between Claude Code, Codex and Antigravity.</li>
+        <li><a href={withBase('/guides/share-a-rule/')}>Share your preferences</a> across computers and between Claude Code, Codex and Antigravity.</li>
         <li><a href={withBase('/concepts/#sensitivity-and-engagements')}>Choose where rules apply.</a> Give each project its own instructions and keep personal details out of work chats.</li>
         <li><a href={withBase('/interview/')}>Build your profile through an interview.</a> Answer a few questions at a time and pick up where you left off.</li>
         <li><a href={withBase('/code-style/#the-style-interview')}>Set your coding style.</a> Choose the C# examples you prefer to generate your .NET style settings.</li>
@@ -63,19 +56,12 @@ peerctx sync`;
     </section>
 
     <section id="quickstart" class="pc-section pc-quickstart" aria-labelledby="quickstart-title">
-      <h2 id="quickstart-title" class="pc-section-title">Try it with your assistant</h2>
-      <ol>
-        <li>
-          <a href={withBase('/getting-started/#install')}>Install peerctx</a> where you use Claude Code, Codex or Antigravity. Run the setup commands below.
-          <details>
-            <summary>Show the commands for machine-01</summary>
-            <Code code={setup} lang="sh" />
-          </details>
-        </li>
-        <li>Open your assistant and say <strong>“Start the peerctx interview.”</strong> Tell it how you like to work.</li>
-        <li>Ask it to write up your preferences. Review them, then run <code>peerctx sync</code>. Your next chat starts with those instructions.</li>
-      </ol>
-      <p class="pc-section-text">Adding a second laptop, desktop or VM? <a href={withBase('/getting-started/#add-another-computer')}>Connect machine-02 and choose its assistants.</a></p>
+      <h2 id="quickstart-title" class="pc-section-title">Where are you starting?</h2>
+      <ul>
+        <li><a href={withBase('/getting-started/#install')}>I'm starting from scratch.</a> Set up machine-01 and check the first rule your assistant receives.</li>
+        <li><a href={withBase('/getting-started/#i-already-have-instructions')}>I already have assistant instructions.</a> Bring your existing rules into peerctx.</li>
+        <li><a href={withBase('/guides/connect/')}>I already have a peerctx repo.</a> Connect machine-02 and choose its assistants.</li>
+      </ul>
     </section>
 
     <section class="pc-section">

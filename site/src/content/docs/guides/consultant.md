@@ -33,7 +33,7 @@ agents = ["claude", "codex"]
 repo_roots = ["~/repos"]
 ```
 
-The global file follows the strictest engagement on the machine. On `acme-laptop` that is `professional`, so files marked `private` stay out. On `home` the strictest is also `professional`, because the client engagements are there too: your private context only reaches machines with `self` alone.
+The global file follows the strictest engagement on the machine. On `acme-laptop` that is `professional`, so files marked `private` stay out of the generated instructions. On `home` the strictest is also `professional`, because the client engagements are there too: private context is omitted from the generated instructions there too. The full source remains in the Git clone. [Work laptop setup](/peerctx/guides/work-laptop/).
 
 If you want your private context at home and still work for clients there, keep client work in a separate machine entry, such as a container or a second user account with its own `peerctx init`.
 

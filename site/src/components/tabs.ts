@@ -16,7 +16,7 @@ const firstHref = (e: Entry): string | undefined => {
 };
 
 // Tab icons by group label; names come from src/visuals/icons.ts.
-const ICON: Record<string, string> = { Learn: 'layers', Guides: 'route', Reference: 'book' };
+const ICON: Record<string, string> = { 'Start here': 'play', 'Everyday tasks': 'route', 'How it works': 'layers', 'Help & reference': 'book' };
 
 export function tabs(sidebar: Entry[]) {
   return sidebar
