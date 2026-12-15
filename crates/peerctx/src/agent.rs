@@ -7,7 +7,18 @@ use serde::Deserialize;
 /// A coding agent peerctx writes context for, with the user-level locations
 /// that agent reads. Paths follow each vendor's documentation; `peerctx
 /// doctor` reports when an agent is missing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Deserialize,
+    serde::Serialize,
+    clap::ValueEnum,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Agent {
     Claude,
