@@ -23,6 +23,8 @@ The first command inspects the scheduler. The second tests one complete receive 
 | Windows, including WinGet | Task Scheduler, under the current account while signed in. It uses the WinGet executable alias when that alias points to this installation. |
 | macOS | The current user's crontab, while the computer is awake. |
 
+In v0.9.0, the Windows task starts the console CLI directly, which can briefly show a window. With a build that includes the windowless launcher (after v0.9.0), run `peerctx autosync enable` once to update an existing managed task. The task runs while you are signed in, and `peerctx autosync status` shows its last exit code.
+
 If another tool manages receiving, keep that job and have its owner change the scheduled command to `peerctx autosync run`. On Linux, peerctx checks system and user timer names containing `peerctx`, including `peerctx-sync.timer`. It also checks the user crontab. On macOS it checks the user crontab and loaded launchd labels. On Windows it checks visible task names and actions. Check custom wrapper jobs with your administrator if their names and commands do not mention peerctx.
 
 ## Check what reached this machine
