@@ -37,7 +37,7 @@ Files
 ```
 
 - **One source.** Context lives in one repo of your own, in plain Markdown, under version control. The files the agents read are generated and never edited by hand.
-- **Layers.** Global context, notes per machine, and (planned) rules per engagement, stack and project. The narrowest layer wins.
+- **Layers.** Global context, machine notes, engagement rules, stack principles and project scopes. The narrowest layer wins.
 - **Sensitivity.** Each context file is `public`, `professional` or `private`. Each engagement (yourself, your own company, each client) says how much it may see. A laptop used for a client never gets your private context.
 - **Safe by default.** peerctx tracks the hash of every file it writes. It never overwrites a file it did not write, or one you edited by hand. That is a conflict until you pass `--force`.
 - **Agent-neutral.** Claude Code, Codex and Antigravity today. An agent is a set of file paths, so adding one is cheap.
@@ -147,10 +147,15 @@ Agents learn while they work, and peerctx brings that back. The global file ends
 | Command | What it does |
 | --- | --- |
 | `peerctx new <dir> [--machine <name>]` | Create a content repo to start from |
+| `peerctx connect` | On main after v0.8.0. Choose a checkout and preview the first sync on another machine |
+| `peerctx autosync enable/status/disable` | Set up and inspect automatic receiving on this device (v0.8.0+) |
+| `peerctx autosync run` | Receive a fast-forward update and apply it once |
+| `peerctx rule add "<rule>"` | On main after v0.8.0. Preview and save a global, machine or project rule |
+| `peerctx machine list` / `machine report` | On main after v0.8.0. Inspect the machine inventory or export this machine's last successful full apply |
 | `peerctx init --content <dir> --machine <name>` | Link this machine to a content repo |
 | `peerctx sync [--dry-run] [--force]` | Write instructions and skills for every agent on this machine, and the context of every scope |
 | `peerctx sync --here` | Only the repo or folder of the current directory, for a Git hook |
-| `peerctx status` | Show the active layers, what is included or left out, the scopes, and the state of each file |
+| `peerctx status` | Last successful pull and full apply, latest failure and recovery, local Git changes, active layers and generated files |
 | `peerctx where` | Show which layers apply in the current directory and where they come from |
 | `peerctx stack list\|choices\|choose\|build\|copy` | Record code style choices per stack and generate `.editorconfig` |
 | `peerctx scope new\|list\|export` | Create a scope for a folder or repo, list scopes, or propose a team `AGENTS.md` |

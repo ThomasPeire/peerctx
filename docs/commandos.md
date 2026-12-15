@@ -1,18 +1,24 @@
 ---
 title: Commando's
 description: De commando's van de peerctx-CLI.
-lastUpdated: 2026-12-14
+lastUpdated: 2026-12-15
 ---
 
 | Commando | Doet |
 | --- | --- |
 | `peerctx new <map> [--machine <naam>]` | Zet een content-repo klaar: `peerctx.toml`, opdracht `self`, deze machine (standaard de hostnaam) met de agents op het `PATH`, twee startbestanden in `context/`, een README en `git init`. Weigert een map die al een content-repo is of niet leeg is |
+| `peerctx connect` | [Guided setup](../site/src/content/docs/guides/connect.md#guided-setup-on-machine-02) (main, na v0.8.0) |
+| `peerctx machine add <naam> --engagement … --agent …` | Registreert een toestel in de content-repo |
+| `peerctx machine list` / `peerctx machine report` | Overzicht van agents, opdrachten en laatst bevestigde toepassing per toestel. Met `report` bewaar je de lokale bevestiging om te delen (main, na v0.8.0) |
+| `peerctx rule add "<regel>" [--target global\|machine\|project]` | Toont het doelbestand en de toe te voegen regels vóór het opslaan (main, na v0.8.0) |
+| `peerctx autosync enable/status/disable` | Stelt automatisch ontvangen in, toont de taak of verwijdert de beheerde taak (v0.8.0+) |
+| `peerctx autosync run` | Doet een fast-forward pull en past de regels toe |
 | `peerctx init --content <map> --machine <naam>` | Koppelt deze machine aan een content-repo. Schrijft `~/.config/peerctx/config.toml`. `--force` vervangt een bestaande |
 | `peerctx sync` | Schrijft de instructies en skills voor elke agent van de machine, en de context van elke scope (zie [Scopes](scopes.md)). Een conflict wordt overgeslagen en geeft exitcode 1 |
 | `peerctx sync --here` | Enkel de repo of gemapte map van de huidige map. Laat de rest ongemoeid; bedoeld voor een git-hook |
 | `peerctx sync --dry-run` | Toont wat zou veranderen, zonder te schrijven |
 | `peerctx sync --force` | Overschrijft ook conflicten |
-| `peerctx status` | Toont machine, opdrachten, niveau, welke contextbestanden mee- of niet meegaan, de lengte, de scopes op de machine en de stand van elk bestand |
+| `peerctx status` | Toont de laatst geslaagde pull en volledige toepassing met tijd en revisie, eventuele fout en herstelactie, lokale Git-wijzigingen, actieve lagen en de stand van elk gegenereerd bestand |
 | `peerctx scope new <naam> --folder <pad> \| --repo [--engagement …] [--parent …]` | Maakt een scope aan in de content-repo. Zie [Scopes](scopes.md) |
 | `peerctx scope list` | Elke scope en waar hij op deze machine geldt |
 | `peerctx scope export <scope>` | Voorstel voor een gecommitte `AGENTS.md` van een repo |

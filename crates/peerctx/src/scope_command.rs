@@ -50,7 +50,10 @@ pub fn run(paths: &Paths, command: ScopeCommand) -> Result<()> {
         } => {
             let scope = match folder {
                 Some(folder) => new_folder(&content, &config, paths, &folder, engagement)?,
-                None => new_repo(&content, &config, paths, engagement, parent)?,
+                None => NewScope {
+                    toml: repo_definition(&content, &config, paths, engagement, parent)?,
+                    folder: None,
+                },
             };
             create(&content, &config, &name, scope)
         }
@@ -89,13 +92,13 @@ fn new_folder(
     })
 }
 
-fn new_repo(
+pub fn repo_definition(
     content: &Content,
     config: &Config,
     paths: &Paths,
     engagement: Option<String>,
     parent: Option<String>,
-) -> Result<NewScope> {
+) -> Result<String> {
     let dir = std::env::current_dir()?;
     let repo = Repo::containing(&dir)?.context("the current directory is not in a git repo")?;
     let remote = repo
@@ -111,16 +114,16 @@ fn new_repo(
     // An explicit engagement wins over the folder the repo lies in.
     let parent = parent.or_else(|| scopes.folder_of(&repo.root).map(str::to_string));
     let owner = match (parent, engagement) {
-        (Some(parent), None) => format!("parent = \"{parent}\""),
+        (Some(parent), None) => format!("parent = {}", toml_edit::value(parent)),
         (_, engagement) => format!(
-            "engagement = \"{}\"",
-            engagement_of(content, config, engagement)?
+            "engagement = {}",
+            toml_edit::value(engagement_of(content, config, engagement)?)
         ),
     };
-    Ok(NewScope {
-        toml: format!("kind = \"repo\"\n{owner}\nremotes = [\"{pattern}\"]\n"),
-        folder: None,
-    })
+    Ok(format!(
+        "kind = \"repo\"\n{owner}\nremotes = [{}]\n",
+        toml_edit::value(pattern)
+    ))
 }
 
 /// Writes the scope, then loads the content repo to check it; undoes the
@@ -200,7 +203,7 @@ fn remote_pattern(remote: &str) -> String {
     format!("*{}", &remote[start..])
 }
 
-fn valid_name(name: &str) -> bool {
+pub fn valid_name(name: &str) -> bool {
     !name.is_empty()
         && !name.starts_with('-')
         && name

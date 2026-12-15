@@ -17,10 +17,13 @@ mod interview;
 mod layers;
 mod machine;
 mod machine_command;
+mod machine_overview;
 mod new;
 mod progress;
+mod prompt;
 mod receive;
 mod report;
+mod rule;
 mod scope_command;
 mod scopes;
 mod sensitivity;
@@ -60,6 +63,9 @@ enum Command {
         #[arg(long)]
         machine: Option<String>,
     },
+    /// Edit rules in the linked content checkout.
+    #[command(subcommand)]
+    Rule(rule::RuleCommand),
     /// Manage machine entries in a content repo.
     #[command(subcommand)]
     Machine(machine_command::MachineCommand),
@@ -139,7 +145,8 @@ fn run(cli: Cli) -> Result<ExitCode> {
     match cli.command {
         Command::New { dir, machine } => new::run(&dir, machine).map(|()| ExitCode::SUCCESS),
         Command::Connect(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
-        Command::Machine(command) => command.run().map(|()| ExitCode::SUCCESS),
+        Command::Rule(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
+        Command::Machine(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Init {
             content,
             machine,

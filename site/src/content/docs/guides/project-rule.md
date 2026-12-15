@@ -3,6 +3,20 @@ title: Keep a rule in one project
 description: Record a project convention and make it available in matching checkouts.
 ---
 
+## Add a rule from the terminal
+
+On builds after v0.8.0, open the project checkout and run:
+
+```sh
+peerctx rule add "Run checkout tests before changing payments." --target project
+```
+
+The command matches the project's Git remote to a repo scope. For a new scope, review the proposed remote pattern and engagement alongside the rule. Confirm the additions to save them in the content checkout, then run `peerctx sync --here` in the project. Commit and push the source files when you want to share them.
+
+Omit `--target` to choose interactively. A machine rule goes into the linked machine's notes. For a global rule, select `public`, `professional` or `private` to control which machines receive it. Run a full `peerctx sync` to apply a machine or global rule.
+
+## Use the scope skill
+
 In the project checkout, use `where` to see which rules already apply. For a repo called shop with a Git remote, create a scope if it has none.
 
 ```sh

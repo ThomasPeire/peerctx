@@ -64,6 +64,16 @@ try {
         if (-not $failed.Contains($line)) { throw "Lost success: $line" }
     }
     if ($failed -notmatch 'Next: .*peerctx autosync run') { throw "Missing recovery: $failed" }
+    Run $alias @('machine', 'report')
+    $report = Get-Content -Raw (Join-Path $second 'machines/machine-02.sync.json') | ConvertFrom-Json
+    if ($report.revision -notlike "$sha *") { throw 'Report lost the last successful revision' }
+    Run $alias @('machine', 'list')
+    'yes' | & $alias rule add 'Use the laptop test suite.' --target machine
+    if ($LASTEXITCODE -ne 0) { throw 'Adding a machine rule failed' }
+    Run $alias @('sync')
+    if (-not (Select-String -Quiet -SimpleMatch 'Use the laptop test suite.' -Path (Join-Path $env:USERPROFILE '.codex\AGENTS.md'))) {
+        throw 'Machine rule was not applied'
+    }
 } finally {
     Run $alias @('autosync', 'disable')
 }

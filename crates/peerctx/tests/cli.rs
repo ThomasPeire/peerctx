@@ -1382,11 +1382,16 @@ fn legacy_ownership_without_history_remains_usable() {
 
 impl Sandbox {
     fn connect(&self, args: &[&str], answers: &str) -> Output {
+        let mut command = vec!["connect"];
+        command.extend_from_slice(args);
+        self.interactive(self.home(), &command, answers)
+    }
+
+    fn interactive(&self, dir: &Path, args: &[&str], answers: &str) -> Output {
         use std::{io::Write, process::Stdio};
         let mut child = Command::new(env!("CARGO_BIN_EXE_peerctx"))
-            .arg("connect")
             .args(args)
-            .current_dir(self.home())
+            .current_dir(dir)
             .env("HOME", self.home())
             .env("XDG_CONFIG_HOME", self.home().join(".config"))
             .env("XDG_STATE_HOME", self.home().join(".local/state"))
@@ -1471,4 +1476,180 @@ fn connect_can_decline_registering_or_syncing_and_refuses_an_accidental_relink()
     assert!(!relink.status.success());
     assert!(String::from_utf8_lossy(&relink.stderr).contains("already linked"));
     assert!(!sandbox.home().join("content/machines/laptop.toml").exists());
+}
+
+#[test]
+fn rule_add_previews_an_edit_and_applies_to_the_selected_layer() {
+    let sandbox = with_scopes();
+    let orders = repo(
+        &sandbox,
+        "work/shop/orders",
+        "git@example.com:me/shop-orders.git",
+    );
+    let other = repo(&sandbox, "work/shop/web", "git@example.com:me/shop-web.git");
+    let dir = "content/scopes/orders/context.md";
+    sandbox.write(dir, "# Existing\r\n\r\nKeep this.");
+    let args = ["rule", "add", "Verify order totals."];
+    let declined = sandbox.interactive(&orders, &args, "project\nno\n");
+    assert!(declined.status.success());
+    assert!(
+        stdout(&declined).contains("scopes/orders/context.md")
+            && stdout(&declined).contains("+- Verify order totals.")
+    );
+    assert_eq!(sandbox.read(dir), "# Existing\r\n\r\nKeep this.");
+    assert!(
+        sandbox
+            .interactive(&orders, &args, "project\nyes\n")
+            .status
+            .success()
+    );
+    assert_eq!(
+        sandbox.read(dir),
+        "# Existing\r\n\r\nKeep this.\r\n- Verify order totals.\r\n"
+    );
+    assert!(
+        sandbox
+            .interactive(&orders, &args, "project\n")
+            .status
+            .success()
+    );
+    assert!(sandbox.run(&["sync"]).status.success());
+    assert!(
+        fs::read_to_string(orders.join("AGENTS.override.md"))
+            .unwrap()
+            .contains("Verify order totals.")
+    );
+    assert!(
+        !fs::read_to_string(other.join("AGENTS.override.md"))
+            .unwrap()
+            .contains("Verify order totals.")
+    );
+    assert!(
+        !sandbox
+            .read(".codex/AGENTS.md")
+            .contains("Verify order totals.")
+    );
+}
+
+#[test]
+fn global_rules_follow_disclosure_and_machine_rules_stay_local() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    let command = |rule: &str, choice: &str| {
+        sandbox.interactive(sandbox.home(), &["rule", "add", rule], choice)
+    };
+    assert!(
+        command("Private convention.", "global\nprivate\nyes\n")
+            .status
+            .success()
+    );
+    assert!(
+        command("Box convention.", "machine\nyes\n")
+            .status
+            .success()
+    );
+    assert!(sandbox.run(&["sync"]).status.success());
+    let global = sandbox.read(".claude/CLAUDE.md");
+    assert!(global.contains("Private convention.") && global.contains("Box convention."));
+    assert!(
+        sandbox
+            .run(&[
+                "init",
+                "--content",
+                "content",
+                "--machine",
+                "work",
+                "--force"
+            ])
+            .status
+            .success()
+    );
+    assert!(sandbox.run(&["sync"]).status.success());
+    let global = sandbox.read(".claude/CLAUDE.md");
+    assert!(!global.contains("Private convention.") && !global.contains("Box convention."));
+}
+
+#[test]
+fn machine_overview_uses_confirmed_reports_even_when_the_sender_is_offline() {
+    let sender = Sandbox::new();
+    let receiver = Sandbox::new();
+    sender.init("box");
+    let source = sender.home().join("content");
+    git(&source, &["init"]);
+    git(&source, &["add", "."]);
+    git(&source, &["commit", "-m", "Shared baseline"]);
+    let sha = git(&source, &["rev-parse", "HEAD"]);
+    let show = |s: &Sandbox| stdout(&s.run(&["machine", "list"]));
+    assert!(show(&sender).contains("unknown"));
+    assert!(!sender.run(&["machine", "report"]).status.success());
+    assert!(sender.run(&["sync"]).status.success());
+    let local = show(&sender);
+    let box_row = local.lines().find(|line| line.starts_with("box ")).unwrap();
+    assert!(
+        box_row.contains("claude, codex")
+            && box_row.contains("self")
+            && box_row.contains("local")
+            && box_row.contains(sha.trim())
+    );
+    assert!(sender.run(&["machine", "report"]).status.success());
+    let saved = sender.read("content/machines/box.sync.json");
+    let json: serde_json::Value = serde_json::from_str(&saved).unwrap();
+    assert!(!saved.contains(sender.home().to_str().unwrap()));
+    sender.write(".codex/AGENTS.md", "hand edit");
+    assert!(!sender.run(&["sync"]).status.success());
+    assert!(sender.run(&["machine", "report"]).status.success());
+    assert_eq!(saved, sender.read("content/machines/box.sync.json"));
+    assert_eq!(git(&source, &["rev-parse", "HEAD"]), sha);
+    git(&source, &["add", "machines/box.sync.json"]);
+    git(&source, &["commit", "-m", "Share box report"]);
+    git(
+        receiver.home(),
+        &["clone", source.to_str().unwrap(), "received"],
+    );
+    assert!(
+        receiver
+            .run(&["init", "--machine", "work", "--content", "received"])
+            .status
+            .success()
+    );
+    drop(sender);
+    let overview = show(&receiver);
+    let remote = overview
+        .lines()
+        .find(|line| line.starts_with("box "))
+        .unwrap();
+    assert!(
+        remote.contains("report")
+            && remote.contains(json["at"].as_str().unwrap())
+            && remote.contains(sha.trim())
+    );
+    assert!(
+        overview
+            .lines()
+            .any(|line| line.starts_with("work ") && line.contains("unknown"))
+    );
+}
+
+#[test]
+fn first_project_rule_creates_the_reviewed_scope_together_with_its_context() {
+    let box_ = Sandbox::new();
+    box_.init("work");
+    let project = repo(&box_, "work/payments", "git@example.com:acme/payments.git");
+    let args = ["rule", "add", "Verify totals.", "--target", "project"];
+    let result = box_.interactive(&project, &args, "\nclient\nno\n");
+    assert!(result.status.success());
+    assert!(stdout(&result).contains("scopes/payments/scope.toml"));
+    assert!(!box_.home().join("content/scopes/payments").exists());
+    let result = box_.interactive(&project, &args, "payments\nclient\nyes\n");
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(box_.run_in(&project, &["sync", "--here"]).status.success());
+    assert!(
+        fs::read_to_string(project.join(".claude/rules/peerctx.md"))
+            .unwrap()
+            .contains("Verify totals.")
+    );
 }

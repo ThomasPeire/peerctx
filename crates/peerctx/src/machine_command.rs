@@ -3,30 +3,47 @@
 use std::{fs, io::Write, path::PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use clap::Subcommand;
+use clap::{Args, Subcommand};
 use serde::Serialize;
 
-use crate::{agent::Agent, content::Content};
+use crate::{agent::Agent, config::Paths, content::Content, machine_overview};
 
 #[derive(Subcommand)]
 pub enum MachineCommand {
     /// Add a machine entry. Run inside the content repo or pass --content.
-    Add {
-        name: String,
-        #[arg(long, default_value = ".")]
-        content: PathBuf,
-        /// Engagement that may use this machine. Repeat for more than one.
-        #[arg(long = "engagement", required = true)]
-        engagements: Vec<String>,
-        /// Agent to configure on the target machine. Repeat for more than one.
-        #[arg(long = "agent", value_enum, required = true)]
-        agents: Vec<Agent>,
-    },
+    Add(AddMachine),
+    /// Show registered machines and their last confirmed full apply.
+    List,
+    /// Save this computer's last successful full apply in the content checkout for sharing.
+    Report,
 }
 
 impl MachineCommand {
+    pub fn run(self, paths: &Paths) -> Result<()> {
+        match self {
+            Self::Add(add) => add.run(),
+            Self::List => machine_overview::list(paths),
+            Self::Report => machine_overview::report(paths),
+        }
+    }
+}
+
+#[derive(Args)]
+pub struct AddMachine {
+    pub name: String,
+    #[arg(long, default_value = ".")]
+    pub content: PathBuf,
+    /// Engagement that may use this machine. Repeat for more than one.
+    #[arg(long = "engagement", required = true)]
+    pub engagements: Vec<String>,
+    /// Agent to configure on the target machine. Repeat for more than one.
+    #[arg(long = "agent", value_enum, required = true)]
+    pub agents: Vec<Agent>,
+}
+
+impl AddMachine {
     pub fn run(self) -> Result<()> {
-        let Self::Add {
+        let Self {
             name,
             content,
             engagements,
