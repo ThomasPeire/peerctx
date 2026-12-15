@@ -76,9 +76,9 @@ export class PcStack extends Visual {
   };
 
   render() {
-    const W = 300, H = 150, T = 16, GAP = 56, CX = 190;
-    const top0 = 470; // centre of the bottom slab's top face
-    const svg = s('svg', { viewBox: '0 0 640 560', class: 'pc-stack-svg', role: 'group', 'aria-label': 'The layers of context, from global to team' }) as SVGSVGElement;
+    const W = 240, H = 120, T = 12, GAP = 42, CX = 140;
+    const top0 = 340; // centre of the bottom slab's top face
+    const svg = s('svg', { viewBox: '0 0 640 424', class: 'pc-stack-svg', role: 'group', 'aria-label': 'The layers of context, from global to team' }) as SVGSVGElement;
     this.svgEl = svg;
 
     svg.append(
