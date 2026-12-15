@@ -43,7 +43,7 @@ At the end of a session the agent shows what changed and, only after you agree, 
 
 ## Distilling
 
-Ask "distill my peerctx profile" (`/peerctx-distill`). The skill turns answers into context and profile files, each citing its sources, and peerctx checks that no file is less sensitive than its sources. See [Concepts](/peerctx/concepts/#from-answers-to-context).
+Ask "distill my peerctx profile" (`/peerctx-distill`). The skill turns answers into context and profile files, each citing its sources, and peerctx checks that no file is less sensitive than its sources. See [Concepts](/concepts/#from-answers-to-context).
 
 ## Learning from use
 

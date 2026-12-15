@@ -23,11 +23,11 @@ The profile goes to `~/.peerctx/profile/`, shared by all agents.
 | Codex | `AGENTS.md` | `AGENTS.override.md` |
 | Antigravity | `AGENTS.md` | `.agents/rules/peerctx.md` |
 
-Side doors are listed in `.git/info/exclude`. See [Scopes](/peerctx/scopes/).
+Side doors are listed in `.git/info/exclude`. See [Scopes](/scopes/).
 
 ## Adding an agent
 
-To enable Claude Code, Codex or Antigravity on one of your computers, [change its machine entry and sync](/peerctx/guides/connect/#add-an-agent-later).
+To enable Claude Code, Codex or Antigravity on one of your computers, [change its machine entry and sync](/guides/connect/#add-an-agent-later).
 
 ## Contributing support for a new provider
 

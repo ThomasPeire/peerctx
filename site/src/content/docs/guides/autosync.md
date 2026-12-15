@@ -59,4 +59,4 @@ exit $LASTEXITCODE
 
 ## Verify a scheduled change
 
-On **machine-01**, publish one recognizable rule. After the next scheduled run on **machine-02**, open the generated instructions for the chosen agent and find that rule. Open a new chat. If it is missing, follow [A rule is missing on the other computer](/peerctx/troubleshooting/#a-rule-is-missing-on-the-other-computer).
+On **machine-01**, publish one recognizable rule. After the next scheduled run on **machine-02**, open the generated instructions for the chosen agent and find that rule. Open a new chat. If it is missing, follow [A rule is missing on the other computer](/troubleshooting/#a-rule-is-missing-on-the-other-computer).

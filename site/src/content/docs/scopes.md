@@ -23,7 +23,7 @@ scopes/
 | `engagement` | Required for a folder. A repo names one or inherits it from its `parent` |
 | `parent` | The folder scope a repo belongs to |
 | `remotes` | For a repo: glob patterns on the Git remote URL. `*` matches anything, `/` included |
-| `stacks` | Stacks used here; see [Code style](/peerctx/code-style/) |
+| `stacks` | Stacks used here; see [Code style](/code-style/) |
 
 `context.md` is plain Markdown. A scope without one still matches but writes no context.
 

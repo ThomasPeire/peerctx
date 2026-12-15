@@ -57,7 +57,7 @@ $env:Path += ";$bin"
 peerctx --version
 ```
 
-Track the first WinGet release in the [catalog submission](https://github.com/microsoft/winget-pkgs/pull/506867). Once `winget show --id ThomasPeire.peerctx --exact --source winget` lists the package, install it with the following command. For later versions, see [Update peerctx](/peerctx/guides/update/#installed-with-winget).
+Track the first WinGet release in the [catalog submission](https://github.com/microsoft/winget-pkgs/pull/506867). Once `winget show --id ThomasPeire.peerctx --exact --source winget` lists the package, install it with the following command. For later versions, see [Update peerctx](/guides/update/#installed-with-winget).
 
 ```powershell
 winget install --id ThomasPeire.peerctx --exact --source winget
@@ -75,4 +75,4 @@ cargo install --locked --path crates/peerctx
 peerctx --version
 ```
 
-Continue with [your first content repo](/peerctx/getting-started/#create-a-content-repo) or [connect an existing repo](/peerctx/guides/connect/). For a later release, see [Update peerctx](/peerctx/guides/update/).
+Continue with [your first content repo](/getting-started/#create-a-content-repo) or [connect an existing repo](/guides/connect/). For a later release, see [Update peerctx](/guides/update/).

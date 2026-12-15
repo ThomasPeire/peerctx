@@ -7,11 +7,11 @@ description: Set up your first computer, keep the instructions you already use, 
 | --- | --- |
 | First time using peerctx | [Set up machine-01](#install) |
 | My assistant already has an instructions file | [Keep my existing instructions](#i-already-have-instructions) |
-| I already have a private peerctx repo | [Connect machine-02](/peerctx/guides/connect/) |
+| I already have a private peerctx repo | [Connect machine-02](/guides/connect/) |
 
 ## Install
 
-On **machine-01**, your first computer, [install the CLI for your operating system](/peerctx/install/). Have Git and at least one supported assistant installed. Run `peerctx --version` in a new terminal before continuing.
+On **machine-01**, your first computer, [install the CLI for your operating system](/install/). Have Git and at least one supported assistant installed. Run `peerctx --version` in a new terminal before continuing.
 
 ## Create a content repo
 
@@ -46,14 +46,14 @@ peerctx sync
 peerctx doctor
 ```
 
-Open the instructions file for an agent you selected and search for `list the tests you ran`. For Claude Code, open `~/.claude/CLAUDE.md`; for Codex, open `~/.codex/AGENTS.md`. On Windows, `~` means your user folder. Open a new assistant chat to use the rule. [Paths for all agents](/peerctx/reference/agents/).
+Open the instructions file for an agent you selected and search for `list the tests you ran`. For Claude Code, open `~/.claude/CLAUDE.md`; for Codex, open `~/.codex/AGENTS.md`. On Windows, `~` means your user folder. Open a new assistant chat to use the rule. [Paths for all agents](/reference/agents/).
 
 ### I already have instructions
 
-On **machine-01**, [install peerctx](/peerctx/install/) and complete the [create and link steps](#create-a-content-repo) if needed. If you already linked this machine, run `peerctx status` to find the content repo. Run `peerctx sync --dry-run` to identify the exact files marked `conflict`.
+On **machine-01**, [install peerctx](/install/) and complete the [create and link steps](#create-a-content-repo) if needed. If you already linked this machine, run `peerctx status` to find the content repo. Run `peerctx sync --dry-run` to identify the exact files marked `conflict`.
 
 1. Make a backup of each conflicting file outside both the content repo and your agent's instructions folders. Open the backup and check it contains your original instructions.
-2. Copy the rules you want to share into `context/20-working-with-me.md`. Keep its frontmatter. Put private rules in a separate file marked `sensitivity: private`. Keep team and project rules [with their project](/peerctx/scopes/).
+2. Copy the rules you want to share into `context/20-working-with-me.md`. Keep its frontmatter. Put private rules in a separate file marked `sensitivity: private`. Keep team and project rules [with their project](/scopes/).
 3. After checking the backups, move the conflicting originals out of the generated paths. Run `peerctx sync --dry-run` again. Once the planned changes look right, run `peerctx sync` and inspect the generated files for your rules.
 
 ## Share the repo
@@ -76,12 +76,12 @@ Open your private repo on GitHub and check that `context/20-working-with-me.md` 
 <span id="on-machine-01-register-machine-02"></span>
 <span id="on-machine-02-link-the-clone"></span>
 
-Follow [Connect machine-02](/peerctx/guides/connect/) to register the second computer on **machine-01**, clone the private repo on **machine-02** and verify the same rule there.
+Follow [Connect machine-02](/guides/connect/) to register the second computer on **machine-01**, clone the private repo on **machine-02** and verify the same rule there.
 
 ### Add an agent to a machine you already registered
 
-[Enable another assistant on an existing machine](/peerctx/guides/connect/#add-an-agent-later).
+[Enable another assistant on an existing machine](/guides/connect/#add-an-agent-later).
 
 ## Fill it
 
-In an assistant chat, say **“Start the peerctx interview.”** Stop whenever you like. Run `peerctx coverage` to see what has been recorded. Ask **“Distill my peerctx profile”** when you want the approved answers turned into instructions, then run `peerctx sync`. [The interview](/peerctx/interview/).
+In an assistant chat, say **“Start the peerctx interview.”** Stop whenever you like. Run `peerctx coverage` to see what has been recorded. Ask **“Distill my peerctx profile”** when you want the approved answers turned into instructions, then run `peerctx sync`. [The interview](/interview/).

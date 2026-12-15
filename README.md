@@ -1,6 +1,6 @@
 # peerctx
 
-**One source of context for your coding agents.** Documentation: [thomaspeire.github.io/peerctx](https://thomaspeire.github.io/peerctx/)
+**One source of context for your coding agents.** Documentation: [peerctx.thomaspeire.be](https://peerctx.thomaspeire.be/)
 
 Every coding agent starts a session knowing nothing about you. Each one reads a different file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), on every machine, in every repo. Without a central source you copy rules around until they drift apart, or you put your personal notes on the work laptop.
 
@@ -44,7 +44,7 @@ Files
 
 ## Quick start
 
-Download the binary for your platform from the [latest release](https://github.com/ThomasPeire/peerctx/releases/latest). For Windows x64, see the [installation and WinGet upgrade instructions](https://thomaspeire.github.io/peerctx/install/#windows-x64).
+Download the binary for your platform from the [latest release](https://github.com/ThomasPeire/peerctx/releases/latest). For Windows x64, see the [installation and WinGet upgrade instructions](https://peerctx.thomaspeire.be/install/#windows-x64).
 
 To build from source with stable Rust:
 

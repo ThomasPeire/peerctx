@@ -5,28 +5,28 @@ description: Find the first step that failed when an installation, sync or agent
 
 ## My terminal cannot find peerctx
 
-Open a new terminal on the affected computer and run `peerctx --version`. On macOS or Linux, `command -v peerctx` shows the executable selected by your shell. In PowerShell, use `(Get-Command peerctx.exe).Source`. If the path is missing or points to an old copy, follow the [installation steps for your OS](/peerctx/install/).
+Open a new terminal on the affected computer and run `peerctx --version`. On macOS or Linux, `command -v peerctx` shows the executable selected by your shell. In PowerShell, use `(Get-Command peerctx.exe).Source`. If the path is missing or points to an old copy, follow the [installation steps for your OS](/install/).
 
 ## Machine add is an unknown command
 
-Run `peerctx --version`. The command is available from v0.7.0. [Update the CLI](/peerctx/guides/update/) or use the [machine file example for v0.6.0](/peerctx/guides/connect/#on-machine-01-register-machine-02).
+Run `peerctx --version`. The command is available from v0.7.0. [Update the CLI](/guides/update/) or use the [machine file example for v0.6.0](/guides/connect/#on-machine-01-register-machine-02).
 
 ## Sync reports a conflict
 
-An existing instructions file or local edit can make `peerctx sync` skip that file and exit with an error. Other files may already have been written. On the affected computer, run `peerctx sync --dry-run` and look for the path marked `conflict`. [Back up and import the instructions you want to keep](/peerctx/getting-started/#i-already-have-instructions), then run the preview and sync again. The `--force` option authorizes overwriting conflicting files across that sync.
+An existing instructions file or local edit can make `peerctx sync` skip that file and exit with an error. Other files may already have been written. On the affected computer, run `peerctx sync --dry-run` and look for the path marked `conflict`. [Back up and import the instructions you want to keep](/getting-started/#i-already-have-instructions), then run the preview and sync again. The `--force` option authorizes overwriting conflicting files across that sync.
 
 ## A rule is missing on the other computer
 
 | Where | Check | What to do |
 | --- | --- | --- |
 | machine-01, content repo | `git status --short --branch` | Confirm the intended source file was committed and pushed. Check that the remote repo shows your change. |
-| machine-02, content repo | `git pull --no-rebase --ff-only --no-autostash` | If the pull stops, read the Git error and reconcile the local work before syncing. For scheduled pulls, check the [last run](/peerctx/guides/autosync/). |
+| machine-02, content repo | `git pull --no-rebase --ff-only --no-autostash` | If the pull stops, read the Git error and reconcile the local work before syncing. For scheduled pulls, check the [last run](/guides/autosync/). |
 | machine-02 | `peerctx status` | Check the **Content** path, machine, agents and disclosure level. A file marked `-` is excluded. |
-| machine-02 | `peerctx sync --dry-run`, then `peerctx sync` | Inspect planned writes or conflicts. Check the [file for your agent](/peerctx/reference/agents/) and start a fresh chat. |
+| machine-02 | `peerctx sync --dry-run`, then `peerctx sync` | Inspect planned writes or conflicts. Check the [file for your agent](/reference/agents/) and start a fresh chat. |
 | Inside a project repo on machine-02 | `peerctx where` | Check which project scope matches. Use `peerctx sync --here` to apply that scope in this checkout. |
 
-If the rule was saved as an interview answer, ask your assistant to [distill it into instructions](/peerctx/interview/#distilling) first.
+If the rule was saved as an interview answer, ask your assistant to [distill it into instructions](/interview/#distilling) first.
 
 ## Doctor reports a missing agent
 
-On the computer that produced the warning, check the agent is installed and its CLI is on your terminal's PATH. Compare it with the `agents` list in the machine file. If you intended to use another assistant, [update that entry](/peerctx/guides/connect/#add-an-agent-later), then run `peerctx sync` and `peerctx doctor` again.
+On the computer that produced the warning, check the agent is installed and its CLI is on your terminal's PATH. Compare it with the `agents` list in the machine file. If you intended to use another assistant, [update that entry](/guides/connect/#add-an-agent-later), then run `peerctx sync` and `peerctx doctor` again.
