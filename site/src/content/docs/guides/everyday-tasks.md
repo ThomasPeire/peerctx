@@ -11,7 +11,7 @@ These examples use a terminal on Linux or macOS. Run `peerctx status` to find yo
 
 Suppose you want Claude to list the tests it ran in every summary. Edit a source file in your content repo. `~/.claude/CLAUDE.md` is the output peerctx generates. The same source rule reaches the other assistants configured on that machine.
 
-**On the computer where you decide on the rule**, open a file for your handwritten preferences.
+**On machine-01**, the computer where you decide on the rule, open a file for your handwritten preferences.
 
 ```sh
 cd ~/repos/my-context
@@ -40,7 +40,7 @@ git commit --only -m "Record my preference for test summaries" -- context/25-my-
 git push
 ```
 
-**On a second computer** already linked to the same repo, fetch and apply the change.
+**On machine-02**, the second computer already linked to the same repo, fetch and apply the change.
 
 ```sh
 cd ~/repos/my-context
@@ -58,24 +58,24 @@ grep -F 'list the tests you ran' ~/.claude/CLAUDE.md
 
 ## Connect a new laptop or VM
 
-On your existing computer, open the content repo and register the new VM.
+**On machine-01** (your existing computer), open the content repo. Register **machine-02** (your new computer) with the agents it will use. Repeat `--agent` to choose more than one. For v0.6.0, use the [machine file example](/peerctx/getting-started/#add-another-computer) for the first command.
 
 ```sh
-peerctx machine add vm --engagement self --agent codex
-git add -- machines/vm.toml
-git commit -m "Register my VM" -- machines/vm.toml
+peerctx machine add machine-02 --engagement self --agent claude --agent codex
+git add -- machines/machine-02.toml
+git commit -m "Register machine-02" -- machines/machine-02.toml
 git push
 ```
 
-Install peerctx on the VM, clone the same private repo and run these commands inside the clone. For v0.6.0, use the [machine file example](/peerctx/getting-started/#add-another-computer) in place of `machine add`.
+**On machine-02**, install peerctx and your selected assistants. Clone the same private repo and run these commands inside the clone.
 
 ```sh
-peerctx init --content . --machine vm
+peerctx init --content . --machine machine-02
 peerctx sync
 peerctx doctor
 ```
 
-You link the machine once. Later updates use pull and sync as above. Your saved preferences are already in the repo, so you can continue the interview where you left off.
+Your interview answers are already in the repo. Later, you can [add another assistant to machine-02](/peerctx/getting-started/#add-an-agent-to-a-machine-you-already-registered) or [update the CLI on either computer](/peerctx/guides/update/).
 
 ## Keep a rule in one project
 

@@ -18,22 +18,26 @@ cargo install --path peerctx/crates/peerctx
 
 `cargo install --git` does not work: the repository uses SHA-256 object IDs, which the Git library in Cargo cannot read yet.
 
+Already installed? See [Update peerctx](/peerctx/guides/update/) to upgrade each computer.
+
 ## Create a content repo
 
-The content repo holds what your agents should know about you. Keep it private.
+Start on **machine-01**, your existing computer. The content repo holds what your agents should know about you. Keep it private.
 
 ```sh
-peerctx new my-context --machine laptop
+peerctx new my-context --machine machine-01
 ```
 
-This creates `peerctx.toml`, one engagement (`self`, which may see everything), a machine file for this computer with the agents it finds, two starter files in `context/` and a Git repo. The example names this machine `laptop`. Use the same name in the next step.
+This creates `peerctx.toml`, one engagement (`self`, which may see everything), a machine file for this computer with the agents it finds, two starter files in `context/` and a Git repo. Use the same machine name in the next step.
 
 Push it to a private remote to use it on other machines.
 
 ## Link this machine
 
+On **machine-01**, link this checkout and apply its instructions.
+
 ```sh
-peerctx init --content my-context --machine laptop
+peerctx init --content my-context --machine machine-01
 peerctx sync
 ```
 
@@ -53,31 +57,59 @@ Next: [Concepts](/peerctx/concepts/), or the [interview](/peerctx/interview/) in
 
 ## Add another computer
 
-Use the same private content repo on both computers. For example, to give Codex on your own virtual machine the preferences you saved on your laptop:
+**machine-01** is the computer already using peerctx. **machine-02** is the computer you want to add. Both can be laptops, desktops or VMs. These are example names you choose in peerctx. If your first computer already has a name, keep using it.
 
-1. In the content repo on your laptop, register the VM and share its settings.
+### On machine-01, register machine-02
 
-   ```sh
-   peerctx machine add vm --engagement self --agent codex
-   git add -- machines/vm.toml
-   git commit -m "Register my VM" -- machines/vm.toml
-   git push
-   ```
+Open your private content repo on **machine-01**. Choose the assistants you use on **machine-02**. For Claude Code and Codex together, repeat `--agent` in the same command.
 
-   The command creates `machines/vm.toml`. Your laptop keeps its own settings. The `self` engagement is for your personal machine. For a work VM, choose its work engagement instead.
+```sh
+peerctx machine add machine-02 --engagement self --agent claude --agent codex
+```
 
-   If your installed version lacks `machine add` (including v0.6.0), create `machines/vm.toml` with these two lines, then use the same Git commands above.
+For just Codex, use only `--agent codex`. To include Antigravity too, add `--agent antigravity`. The `self` engagement is for a personal computer. For a work computer, use its work engagement.
 
-   ```toml
-   engagements = ["self"]
-   agents = ["codex"]
-   ```
+If your version lacks `machine add` (including v0.6.0), create `machines/machine-02.toml` on **machine-01** with the following contents instead.
 
-2. On the VM, install peerctx and clone that private repo. From inside the clone, run:
+```toml
+engagements = ["self"]
+agents = ["claude", "codex"]
+```
 
-   ```sh
-   peerctx init --content . --machine vm
-   peerctx sync
-   ```
+Still on **machine-01**, publish the new machine entry.
 
-3. When you change a preference on the laptop, commit and push the update. In the VM’s clone, run `git pull --ff-only` and then `peerctx sync`. Open a new Codex chat to use the updated instructions.
+```sh
+git add -- machines/machine-02.toml
+git commit -m "Register machine-02" -- machines/machine-02.toml
+git push
+```
+
+### On machine-02, link the shared repo
+
+[Install peerctx](#install) and the assistants you selected on **machine-02**. Clone the same private content repo. Run these commands inside that clone.
+
+```sh
+peerctx init --content . --machine machine-02
+peerctx sync
+peerctx doctor
+```
+
+Open a new chat in Claude Code or Codex on **machine-02** to use the shared preferences. You only need to link this computer once.
+
+### Add an agent to a machine you already registered
+
+For example, to add Antigravity on **machine-02**, open `machines/machine-02.toml` in the content repo on **machine-01**. Extend the existing `agents` line and keep the other settings in the file.
+
+```toml
+agents = ["claude", "codex", "antigravity"]
+```
+
+On **machine-01**, commit that file and push it. On **machine-02**, install Antigravity, then run these commands inside the content repo.
+
+```sh
+git pull --ff-only
+peerctx sync
+peerctx doctor
+```
+
+The same pull and sync also pick up later changes to your preferences. If you have configured a timer on **machine-02** to run both commands, it picks them up automatically.
