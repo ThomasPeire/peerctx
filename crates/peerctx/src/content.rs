@@ -215,7 +215,7 @@ impl Content {
 
     pub fn machine(&self, name: &str) -> Result<&Machine> {
         self.machines.get(name).with_context(|| {
-            format!("no machine `{name}`: add machines/{name}.toml to the content repo")
+            format!("no machine `{name}`: run `peerctx machine add --help` to create its entry in the content repo")
         })
     }
 

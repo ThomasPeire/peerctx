@@ -1018,3 +1018,81 @@ fn new_detects_antigravity_by_its_cli_or_editor_command() {
         );
     }
 }
+
+#[test]
+fn register_another_machine_without_relinking_the_current_one() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    let config = sandbox.read(".config/peerctx/config.toml");
+    let dir = sandbox.home().join("content");
+    let args = [
+        "machine",
+        "add",
+        "vm",
+        "--engagement",
+        "self",
+        "--engagement",
+        "client",
+        "--agent",
+        "codex",
+        "--agent",
+        "antigravity",
+    ];
+    let result = sandbox.run_in(&dir, &args);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(sandbox.read(".config/peerctx/config.toml"), config);
+    let path = "content/machines/vm.toml";
+    let saved = sandbox.read(path);
+    let settings: toml::Value = toml::from_str(&saved).unwrap();
+    assert_eq!(settings["agents"][0].as_str(), Some("codex"));
+    assert_eq!(settings["agents"][1].as_str(), Some("antigravity"));
+    assert_eq!(settings["engagements"][1].as_str(), Some("client"));
+    assert!(!sandbox.run_in(&dir, &args).status.success());
+    assert_eq!(saved, sandbox.read(path));
+
+    assert!(
+        sandbox
+            .run(&["init", "--content", "content", "--machine", "vm", "--force"])
+            .status
+            .success()
+    );
+    assert!(sandbox.run(&["sync"]).status.success());
+    assert!(
+        sandbox
+            .read(".codex/AGENTS.md")
+            .contains("Write tests first.")
+    );
+}
+
+#[test]
+fn invalid_machine_arguments_do_not_create_files() {
+    let sandbox = Sandbox::new();
+    for (name, engagement, agent) in [
+        ("vm", "unknown", "codex"),
+        ("../outside", "self", "codex"),
+        ("vm", "self", "unknown"),
+    ] {
+        assert!(
+            !sandbox
+                .run(&[
+                    "machine",
+                    "add",
+                    name,
+                    "--agent",
+                    agent,
+                    "--engagement",
+                    engagement,
+                    "--content",
+                    "content"
+                ])
+                .status
+                .success()
+        );
+    }
+    assert!(!sandbox.home().join("content/machines/vm.toml").exists());
+    assert!(!sandbox.home().join("content/outside.toml").exists());
+}

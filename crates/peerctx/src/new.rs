@@ -65,10 +65,7 @@ pub fn run(dir: &Path, machine: Option<String>) -> Result<()> {
         Some(machine) => machine,
         None => hostname().context("cannot find this machine's name; pass --machine")?,
     };
-    ensure!(
-        valid_name(&machine),
-        "`{machine}` is not a valid machine name: use letters, digits, `-` and `_`"
-    );
+    crate::machine_command::validate_name(&machine)?;
 
     let mut agents: Vec<Agent> = Agent::ALL
         .into_iter()
@@ -77,8 +74,6 @@ pub fn run(dir: &Path, machine: Option<String>) -> Result<()> {
     if agents.is_empty() {
         agents.push(Agent::Claude);
     }
-    let agents: Vec<String> = agents.iter().map(|a| format!("\"{a}\"")).collect();
-
     let files = [
         ("README.md", README.to_string()),
         ("peerctx.toml", format!("schema = {SCHEMA}\n")),
@@ -88,10 +83,7 @@ pub fn run(dir: &Path, machine: Option<String>) -> Result<()> {
         ),
         (
             &format!("machines/{machine}.toml"),
-            format!(
-                "engagements = [\"self\"]\nagents = [{}]\n",
-                agents.join(", ")
-            ),
+            crate::machine_command::settings(&["self".to_string()], &agents)?,
         ),
         ("context/10-about-me.md", ABOUT_ME.to_string()),
         ("context/20-working-with-me.md", WORKING_WITH_ME.to_string()),
@@ -128,11 +120,4 @@ fn hostname() -> Option<String> {
     let name = String::from_utf8(output.stdout).ok()?;
     let name = name.trim().split('.').next()?.to_lowercase();
     (!name.is_empty()).then_some(name)
-}
-
-fn valid_name(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
