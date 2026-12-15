@@ -52,4 +52,4 @@ grep -F 'list the tests you ran' ~/.claude/CLAUDE.md
 
 **What happens automatically?** Each `peerctx sync` writes the eligible files for all configured assistants on that computer. Git transfers the change when you push and pull. A scheduled pull and sync on the receiving computer can do those last two commands for you. Installing peerctx alone does not schedule them or publish local edits.
 
-[Schedule the receiving computer](/peerctx/guides/autosync/) if you want it to apply future pushes automatically.
+[Schedule the receiving computer](/guides/autosync/) if you want it to apply future pushes automatically.

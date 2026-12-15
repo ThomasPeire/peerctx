@@ -3,7 +3,7 @@ title: Connect a computer or an agent
 description: Register machine-02 on your first computer, link its clone and verify your shared preferences.
 ---
 
-**machine-01** already uses your private content repo. **machine-02** is the computer you want to add. Either can be a laptop, desktop or VM. Keep your existing machine names if you already chose them. For an employer's computer, [choose what may reach the device](/peerctx/guides/work-laptop/) before cloning anything.
+**machine-01** already uses your private content repo. **machine-02** is the computer you want to add. Either can be a laptop, desktop or VM. Keep your existing machine names if you already chose them. For an employer's computer, [choose what may reach the device](/guides/work-laptop/) before cloning anything.
 
 ## On machine-01, register machine-02
 
@@ -37,7 +37,7 @@ git push
 
 ## On machine-02, link the clone
 
-[Install peerctx](/peerctx/install/), Git and the selected assistants. From a terminal on **machine-02**, clone your private repo. Replace the URL with the one from your repo's **Code** menu. If you already cloned it, open that folder and run `git pull --ff-only` instead of cloning again.
+[Install peerctx](/install/), Git and the selected assistants. From a terminal on **machine-02**, clone your private repo. Replace the URL with the one from your repo's **Code** menu. If you already cloned it, open that folder and run `git pull --ff-only` instead of cloning again.
 
 ```sh
 git clone https://github.com/YOUR-ACCOUNT/my-context.git
@@ -46,14 +46,14 @@ peerctx init --content . --machine machine-02
 peerctx sync --dry-run
 ```
 
-If the preview shows a conflict, [keep your existing instructions](/peerctx/troubleshooting/#sync-reports-a-conflict) first. Then apply and check.
+If the preview shows a conflict, [keep your existing instructions](/troubleshooting/#sync-reports-a-conflict) first. Then apply and check.
 
 ```sh
 peerctx sync
 peerctx doctor
 ```
 
-Open the generated instructions for Claude (`~/.claude/CLAUDE.md`) or Codex (`~/.codex/AGENTS.md`) on **machine-02**. Look for the same rule you verified on **machine-01**, such as `list the tests you ran`. Start a new chat. [All agent paths](/peerctx/reference/agents/).
+Open the generated instructions for Claude (`~/.claude/CLAUDE.md`) or Codex (`~/.codex/AGENTS.md`) on **machine-02**. Look for the same rule you verified on **machine-01**, such as `list the tests you ran`. Start a new chat. [All agent paths](/reference/agents/).
 
 ## Add an agent later
 
@@ -63,7 +63,7 @@ On **machine-01**, edit the existing `agents` line in `machines/machine-02.toml`
 agents = ["claude", "codex", "antigravity"]
 ```
 
-Commit and push that file from **machine-01** as above. On **machine-02**, install the new agent. If it already has an instructions file, [import your rules first](/peerctx/getting-started/#i-already-have-instructions) when the sync preview reports a conflict. Run these commands inside the private repo.
+Commit and push that file from **machine-01** as above. On **machine-02**, install the new agent. If it already has an instructions file, [import your rules first](/getting-started/#i-already-have-instructions) when the sync preview reports a conflict. Run these commands inside the private repo.
 
 ```sh
 git pull --ff-only
@@ -72,4 +72,4 @@ peerctx sync
 peerctx doctor
 ```
 
-For subsequent changes, you can [schedule the pull and sync](/peerctx/guides/autosync/) on **machine-02**.
+For subsequent changes, you can [schedule the pull and sync](/guides/autosync/) on **machine-02**.

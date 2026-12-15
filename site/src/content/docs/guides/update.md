@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Update peerctx on **machine-01**, then repeat on **machine-02**. Each computer has its own copy of the CLI. If you [scheduled autosync](/peerctx/guides/autosync/), that job pulls your private content repo and applies its instructions. The CLI itself is updated through the method you used to install it.
+Update peerctx on **machine-01**, then repeat on **machine-02**. Each computer has its own copy of the CLI. If you [scheduled autosync](/guides/autosync/), that job pulls your private content repo and applies its instructions. The CLI itself is updated through the method you used to install it.
 
 Run `peerctx --version` on the computer you are updating. Compare it with the [latest release](https://github.com/ThomasPeire/peerctx/releases/latest).
 

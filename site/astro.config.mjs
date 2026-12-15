@@ -4,8 +4,7 @@ import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
 
 export default defineConfig({
-  site: 'https://thomaspeire.github.io',
-  base: '/peerctx',
+  site: 'https://peerctx.thomaspeire.be',
   integrations: [
     starlight({
       title: 'peerctx',

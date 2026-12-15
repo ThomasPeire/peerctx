@@ -18,4 +18,4 @@ peerctx sync --here
 peerctx where
 ```
 
-When you approve publishing, the assistant can commit and push the scope through your content repo. On the other machine, pull that repo first. In another clone with a matching remote and engagement, `peerctx sync --here` applies the same instructions. A scheduled full sync also discovers new clones under configured search folders. [Repo discovery](/peerctx/scopes/#matching-on-every-machine).
+When you approve publishing, the assistant can commit and push the scope through your content repo. On the other machine, pull that repo first. In another clone with a matching remote and engagement, `peerctx sync --here` applies the same instructions. A scheduled full sync also discovers new clones under configured search folders. [Repo discovery](/scopes/#matching-on-every-machine).

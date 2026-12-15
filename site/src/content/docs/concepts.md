@@ -17,7 +17,7 @@ peerctx builds the context an agent sees from layers, from general to specific.
 | 6 | Repo scope | `scopes/<name>/context.md` | One repo, matched on its Git remote |
 | 7 | Team | The repo's committed `AGENTS.md` or `CLAUDE.md` | Everyone who works on the repo |
 
-When layers disagree, the more specific one wins, and the team's committed file wins over all of them: in a shared repo, the team decides. Layers 1 and 2 go into each agent's global instructions file; layers 3 to 6 go into the folder and the repo. See [Scopes](/peerctx/scopes/).
+When layers disagree, the more specific one wins, and the team's committed file wins over all of them: in a shared repo, the team decides. Layers 1 and 2 go into each agent's global instructions file; layers 3 to 6 go into the folder and the repo. See [Scopes](/scopes/).
 
 <pc-stack></pc-stack>
 
@@ -33,7 +33,7 @@ Every file in `context/` and `profile/` has a sensitivity:
 
 An engagement is someone you work for: yourself, an employer, a client. Each one has a `disclosure`, the most sensitive level it may see. A machine lists its engagements.
 
-The global file applies in every folder on a machine, so it follows the strictest engagement there. With a client at `professional`, peerctx leaves private context and profile files out of the generated instructions. The Git clone still contains the original files. [Choose what reaches a work laptop](/peerctx/guides/work-laptop/).
+The global file applies in every folder on a machine, so it follows the strictest engagement there. With a client at `professional`, peerctx leaves private context and profile files out of the generated instructions. The Git clone still contains the original files. [Choose what reaches a work laptop](/guides/work-laptop/).
 
 <pc-disclosure></pc-disclosure>
 
@@ -46,7 +46,7 @@ engagements = ["acme"]
 agents = ["claude", "codex"]
 ```
 
-A consultant with several clients gives each its own engagement. Scopes belong to one engagement, and only reach machines that have it. See the [consultant guide](/peerctx/guides/consultant/).
+A consultant with several clients gives each its own engagement. Scopes belong to one engagement, and only reach machines that have it. See the [consultant guide](/guides/consultant/).
 
 ## File ownership
 

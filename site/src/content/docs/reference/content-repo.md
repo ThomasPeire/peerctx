@@ -32,8 +32,8 @@ Unknown fields are an error, so a typo is never silently ignored.
 | `peerctx.toml` | `schema` (now `1`), `language` (optional: the language of the interview) |
 | `context/*.md`, `profile/*.md` | Frontmatter: `sensitivity` (required), `description`, `sources` (`<domain>#<id>, …`). Context files are joined in file name order |
 | `engagement.toml` | `disclosure`: the most sensitive level the engagement may see |
-| `scope.toml` | `kind`, `engagement`, `parent`, `remotes`, `stacks`. See [Scopes](/peerctx/scopes/) |
-| `stack.toml` | `title`, `files` (written into mapped folders of scopes that use the stack). See [Code style](/peerctx/code-style/) |
+| `scope.toml` | `kind`, `engagement`, `parent`, `remotes`, `stacks`. See [Scopes](/scopes/) |
+| `stack.toml` | `title`, `files` (written into mapped folders of scopes that use the stack). See [Code style](/code-style/) |
 | `machines/<name>.toml` | `engagements` (at least one), `agents` (`claude`, `codex`, `antigravity`), `repo_roots`, `[folders]` |
 | `skills/<name>/SKILL.md` | Frontmatter `name` equal to the folder name. Replaces a built-in skill of the same name |
 

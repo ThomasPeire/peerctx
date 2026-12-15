@@ -65,7 +65,7 @@ peerctx is publiek, dus het krijgt een eigen site: wat het is, waarom, en hoe je
 | | |
 | --- | --- |
 | Techniek | Astro met Starlight, gebouwd uit `docs/` (de frontmatter `title`, `description` en `lastUpdated` past al) |
-| Adres | GitHub Pages: `https://thomaspeire.github.io/peerctx/` |
+| Adres | GitHub Pages: `https://peerctx.thomaspeire.be/` |
 | Publicatie | Een workflow bouwt en publiceert bij elke push naar `main`; een kapotte link laat de build falen |
 | Taal | Engels, zodat iedereen het kan gebruiken. De Nederlandse `docs/` blijven de as-is-documentatie in de repo. Een Nederlandse vertaling van de site volgt pas als er Nederlandstalige gebruikers zijn: elke pagina twee keer bijhouden loont nu niet |
 | Bron | `site/src/content/docs/`, eigen Engelstalige pagina's. Niet gegenereerd uit `docs/`: de site is voor gebruikers, `docs/` beschrijft de werking voor wie aan peerctx werkt |
