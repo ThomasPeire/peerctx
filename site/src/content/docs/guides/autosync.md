@@ -1,62 +1,36 @@
 ---
 title: Automatically receive shared changes
-description: Schedule a pull and sync on the receiving computer and check when it last worked.
+description: Enable automatic receiving on one computer and check which rules reached its assistants.
 ---
 
-**On machine-01**, commit and push the source rules you want to share. **On machine-02**, the scheduled job below fetches those commits and runs `peerctx sync` only after a successful pull. It runs as the user who uses the assistants. You still decide when to publish local edits.
+On **machine-01**, commit and push the source rule with a recognizable commit message. On **machine-02**, link a checkout of the same repo with `peerctx init`. The receiving account needs Git access to its upstream without a password prompt.
 
-## Check the receiving computer
+## Set up the receiver
 
-Installing peerctx leaves scheduling up to you. Before adding a job, check for one already managed by you or your administrator. On Linux, check both `systemctl list-timers --all peerctx-sync.timer` and `systemctl --user list-timers --all peerctx-sync.timer`. On macOS, check `crontab -l` and any managed LaunchAgents. On Windows, search Task Scheduler for peerctx.
-
-On **machine-02**, open the linked content repo and run:
+These commands require a build with `peerctx autosync --help` (after v0.7.0). Run them as the account that uses the assistants.
 
 ```sh
-git pull --no-rebase --ff-only --no-autostash
-peerctx sync
+peerctx autosync status
+peerctx autosync run
+peerctx autosync enable
 ```
 
-Continue when both succeed. The scheduled job needs read access to the private remote without a password prompt. If Git needs attention, leave the local edits in place and resolve the pull in that checkout.
+The first command inspects the scheduler. The second tests one complete receive and apply. The last schedules it every 15 minutes. Use `peerctx autosync status` to check registration and `peerctx autosync disable` to remove the managed job.
 
-## Linux or macOS with cron
+| Receiver | Where the job runs |
+| --- | --- |
+| Linux | The current user's systemd manager, via `peerctx-autosync.timer`. It must be running for the timer to fire. |
+| Windows, including WinGet | Task Scheduler, under the current account while signed in. It uses the WinGet executable alias when that alias points to this installation. |
+| macOS | The current user's crontab, while the computer is awake. |
 
-Use this option if the computer has a running cron service and no existing sync job. In the linked repo, run `pwd`, `command -v git` and `command -v peerctx`. Note the absolute paths. Create `~/peerctx-receive.sh` with the following contents, replacing the three example paths.
+If another tool manages receiving, keep that job and have its owner change the scheduled command to `peerctx autosync run`. On Linux, peerctx checks system and user timer names containing `peerctx`, including `peerctx-sync.timer`. It also checks the user crontab. On macOS it checks the user crontab and loaded launchd labels. On Windows it checks visible task names and actions. Check custom wrapper jobs with your administrator if their names and commands do not mention peerctx.
 
-```sh
-#!/bin/sh
-set -eu
-cd "/absolute/path/to/my-context"
-"/absolute/path/to/git" pull --no-rebase --ff-only --no-autostash
-"/absolute/path/to/peerctx" sync
-date -u '+Last successful sync: %Y-%m-%d %H:%M UTC'
-```
+## Check what reached this machine
 
-Run `sh "$HOME/peerctx-receive.sh"` once. Open `crontab -e` and add this line to your existing entries:
+After the next scheduled run on **machine-02**, run **`peerctx status`**. Find the commit message and UTC timestamp beside **Last successful full apply**. **Last successful pull** identifies the upstream commit received. Local commits can put the applied checkout ahead of that revision. The output hash identifies the exact generated file set on this machine, including content from local edits.
 
-```cron
-*/15 * * * * /bin/sh "$HOME/peerctx-receive.sh" >> "$HOME/peerctx-sync.log" 2>&1
-```
+Status also lists uncommitted changes and counts commits ahead of the locally known upstream. It works offline. A new installation, an old state file, or a pull performed outside peerctx can leave the pull history unknown. A dry run or a repo-only sync does not establish a full-machine success.
 
-After the next quarter hour, run `tail -n 10 "$HOME/peerctx-sync.log"`. A success timestamp confirms both steps finished. If your Linux machine already uses a system timer named `peerctx-sync.timer`, check its output with `journalctl -u peerctx-sync.service -n 20`. For a user timer add `--user` to that command.
+If a run fails, **Latest attempt** gives the phase, reason and recovery action. A pull failure leaves the generated files alone. An apply failure can leave some files updated. Inspect the reported conflict, save any hand edits you want to keep, and retry. Automatic receiving uses a fast-forward pull, stops for uncommitted source edits, and never pushes. Publish your own changes explicitly from the content checkout.
 
-## Windows Task Scheduler
-
-On **machine-02**, run `(Get-Command git.exe).Source` and `(Get-Command peerctx.exe).Source` in PowerShell. Save the following as `peerctx-receive.ps1` in your user folder, using your own absolute paths.
-
-```powershell
-$ErrorActionPreference = 'Stop'
-Set-Location 'C:\absolute\path\to\my-context'
-& 'C:\absolute\path\to\git.exe' pull --no-rebase --ff-only --no-autostash
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& 'C:\absolute\path\to\peerctx.exe' sync
-exit $LASTEXITCODE
-```
-
-1. Run the script once in PowerShell. In Task Scheduler, choose **Create Task**, select your account and **Run only when user is logged on**.
-2. Add a daily trigger that repeats every 15 minutes for one day.
-3. Add a **Start a program** action for `powershell.exe`. Use the arguments `-NoProfile -NonInteractive -File "C:\Users\YOUR-NAME\peerctx-receive.ps1"`, replacing the path with yours.
-4. Choose **Run** and refresh the task. Check **Last Run Time** and **Last Run Result**. A result of `0x0` means both commands completed. If it fails, run the script interactively under the same account to see which command failed.
-
-## Verify a scheduled change
-
-On **machine-01**, publish one recognizable rule. After the next scheduled run on **machine-02**, open the generated instructions for the chosen agent and find that rule. Open a new chat. If it is missing, follow [A rule is missing on the other computer](/troubleshooting/#a-rule-is-missing-on-the-other-computer).
+On v0.7.0 and earlier, an existing scheduler can run `git pull --no-rebase --ff-only --no-autostash` in the content checkout, followed by `peerctx sync` only if the pull succeeds. Use that scheduler's last run result until you upgrade.
