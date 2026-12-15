@@ -7,7 +7,7 @@ description: Connect a second computer to your content repo, review conflicts an
 
 ## Guided setup on machine-02
 
-With a build that includes `peerctx connect` (after v0.8.0), run this on the receiving computer:
+With peerctx v0.9.0 or later, run this on the receiving computer:
 
 ```sh
 peerctx connect

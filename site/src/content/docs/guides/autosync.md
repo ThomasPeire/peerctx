@@ -37,7 +37,7 @@ On v0.7.0 and earlier, an existing scheduler can run `git pull --no-rebase --ff-
 
 ## Check other machines
 
-On builds after v0.8.0, run `peerctx machine list` to see the registered machines, agents, engagements, and last confirmed full apply. The linked machine uses its local sync history when available. Other rows use the reports already present in this checkout, so the table also works offline.
+With peerctx v0.9.0 or later, run `peerctx machine list` to see the registered machines, agents, engagements, and last confirmed full apply. The linked machine uses its local sync history when available. Other rows use the reports already present in this checkout, so the table also works offline.
 
 To share a confirmation, run `peerctx machine report` on the reporting computer after a successful full sync. Review, commit and push `machines/<name>.sync.json` in the content repo. The file contains the apply time in UTC, the recorded revision (including any local-change annotation), and the output digest. Other computers receive it with the next pull. Until you commit the report, autosync treats it as a local edit.
 
