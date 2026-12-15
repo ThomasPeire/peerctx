@@ -38,8 +38,8 @@ Run git @('-C', $first, 'config', 'user.email', 'test@example.com')
 Run git @('-C', $first, 'add', '.')
 Run git @('-C', $first, 'commit', '-m', 'Initial rules')
 Run git @('clone', '--bare', $first, $remote)
-Run git @('clone', $remote, $second)
-Run $alias @('init', '--content', $second, '--machine', 'machine-02')
+'yes' | & $alias connect --clone $remote --content $second --machine machine-02
+if ($LASTEXITCODE -ne 0) { throw 'Guided connection failed' }
 try {
     Run $alias @('autosync', 'enable')
     Run $alias @('autosync', 'enable')

@@ -117,10 +117,11 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 
 ## Proposals after sync status and autosync
 
-These ideas are candidates for a future release. The command names below are examples.
+Guided setup for a second computer is implemented on main. See [Connect a computer](../site/src/content/docs/guides/connect.md).
+
+The remaining ideas are candidates for a future release. The command names below are examples.
 
 | Proposal | How someone would use it | Acceptance example |
 | --- | --- | --- |
 | Add one rule from the terminal | Run `peerctx rule add "List the tests you ran"`, choose whether the rule applies globally, to this machine or to this project, and review the destination and diff before saving. Publishing the change is a separate choice. | Add a project rule and sync. The rule appears in that project, stays out of an unrelated project, and can be shared after review. |
-| Connect a second computer with guided setup | Run `peerctx connect` on a new laptop. Select an existing checkout or clone the private content repo, choose or register a machine, review detected agents and preview file conflicts before the first sync. | Connect machine-02 to the repo used by machine-01, keep an existing Claude instruction, and verify that Codex receives the shared rule. |
 | See all machines and agents in one place | Open one table showing each registered machine, its configured agents and engagements, and the time and revision of its last confirmed sync when available. | An offline laptop shows its last confirmed revision and timestamp. A machine that has never reported shows “unknown”, even if its configuration is present in Git. |
