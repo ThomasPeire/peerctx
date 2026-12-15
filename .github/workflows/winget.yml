@@ -87,6 +87,12 @@ jobs:
           if ([version]$expected -ge [version]'0.8.0') {
             peerctx autosync status
           }
+          if ([version]$expected -ge [version]'0.9.0') {
+            peerctx connect --help
+            peerctx rule add --help
+            peerctx machine list --help
+            peerctx machine report --help
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: winget-${{ env.RELEASE_TAG }}

@@ -117,9 +117,9 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 
 ## Proposals after sync status and autosync
 
-Guided setup for a second computer is implemented on main. See [Connect a computer](../site/src/content/docs/guides/connect.md).
+Guided setup for a second computer is available in v0.9.0. See [Connect a computer](../site/src/content/docs/guides/connect.md).
 
-The two remaining proposals are implemented on main after v0.8.0:
+Release v0.9.0 also includes these commands.
 
 - `peerctx rule add` previews and saves a global, machine or project rule. See [Add a rule from the terminal](../site/src/content/docs/guides/project-rule.md#add-a-rule-from-the-terminal).
 - `peerctx machine list` shows configured agents, engagements and the last confirmed full apply. `peerctx machine report` lets the user share that confirmation explicitly. See [Check other machines](../site/src/content/docs/guides/autosync.md#check-other-machines).

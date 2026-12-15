@@ -147,11 +147,11 @@ Agents learn while they work, and peerctx brings that back. The global file ends
 | Command | What it does |
 | --- | --- |
 | `peerctx new <dir> [--machine <name>]` | Create a content repo to start from |
-| `peerctx connect` | On main after v0.8.0. Choose a checkout and preview the first sync on another machine |
+| `peerctx connect` | Since v0.9.0. Choose a checkout and preview the first sync on another machine |
 | `peerctx autosync enable/status/disable` | Set up and inspect automatic receiving on this device (v0.8.0+) |
 | `peerctx autosync run` | Receive a fast-forward update and apply it once |
-| `peerctx rule add "<rule>"` | On main after v0.8.0. Preview and save a global, machine or project rule |
-| `peerctx machine list` / `machine report` | On main after v0.8.0. Inspect the machine inventory or export this machine's last successful full apply |
+| `peerctx rule add "<rule>"` | Since v0.9.0. Preview and save a global, machine or project rule |
+| `peerctx machine list` / `machine report` | Since v0.9.0. Inspect the machine inventory or export this machine's last successful full apply |
 | `peerctx init --content <dir> --machine <name>` | Link this machine to a content repo |
 | `peerctx sync [--dry-run] [--force]` | Write instructions and skills for every agent on this machine, and the context of every scope |
 | `peerctx sync --here` | Only the repo or folder of the current directory, for a Git hook |

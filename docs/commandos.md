@@ -7,10 +7,10 @@ lastUpdated: 2026-12-15
 | Commando | Doet |
 | --- | --- |
 | `peerctx new <map> [--machine <naam>]` | Zet een content-repo klaar: `peerctx.toml`, opdracht `self`, deze machine (standaard de hostnaam) met de agents op het `PATH`, twee startbestanden in `context/`, een README en `git init`. Weigert een map die al een content-repo is of niet leeg is |
-| `peerctx connect` | [Guided setup](../site/src/content/docs/guides/connect.md#guided-setup-on-machine-02) (main, na v0.8.0) |
+| `peerctx connect` | [Guided setup](../site/src/content/docs/guides/connect.md#guided-setup-on-machine-02) (v0.9.0+) |
 | `peerctx machine add <naam> --engagement … --agent …` | Registreert een toestel in de content-repo |
-| `peerctx machine list` / `peerctx machine report` | Overzicht van agents, opdrachten en laatst bevestigde toepassing per toestel. Met `report` bewaar je de lokale bevestiging om te delen (main, na v0.8.0) |
-| `peerctx rule add "<regel>" [--target global\|machine\|project]` | Toont het doelbestand en de toe te voegen regels vóór het opslaan (main, na v0.8.0) |
+| `peerctx machine list` / `peerctx machine report` | Overzicht van agents, opdrachten en laatst bevestigde toepassing per toestel. Met `report` bewaar je de lokale bevestiging om te delen (v0.9.0+) |
+| `peerctx rule add "<regel>" [--target global\|machine\|project]` | Toont het doelbestand en de toe te voegen regels vóór het opslaan (v0.9.0+) |
 | `peerctx autosync enable/status/disable` | Stelt automatisch ontvangen in, toont de taak of verwijdert de beheerde taak (v0.8.0+) |
 | `peerctx autosync run` | Doet een fast-forward pull en past de regels toe |
 | `peerctx init --content <map> --machine <naam>` | Koppelt deze machine aan een content-repo. Schrijft `~/.config/peerctx/config.toml`. `--force` vervangt een bestaande |

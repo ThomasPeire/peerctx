@@ -5,7 +5,7 @@ description: Record a project convention and make it available in matching check
 
 ## Add a rule from the terminal
 
-On builds after v0.8.0, open the project checkout and run:
+With peerctx v0.9.0 or later, open the project checkout and run:
 
 ```sh
 peerctx rule add "Run checkout tests before changing payments." --target project

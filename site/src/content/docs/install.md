@@ -7,10 +7,10 @@ Install peerctx on each computer where you want it to write instructions. You al
 
 ## Linux and macOS
 
-Download the `.tar.gz` for your computer and its matching `.sha256` file from [GitHub Releases](https://github.com/ThomasPeire/peerctx/releases/latest). Open a terminal in the download folder. These examples use release **v0.8.0**. Set `version` to the tag you downloaded.
+Download the `.tar.gz` for your computer and its matching `.sha256` file from [GitHub Releases](https://github.com/ThomasPeire/peerctx/releases/latest). Open a terminal in the download folder. These examples use release **v0.9.0**. Set `version` to the tag you downloaded.
 
 ```sh
-version=v0.8.0
+version=v0.9.0
 ```
 
 Choose the line that matches your computer (`uname -sm` shows the OS and processor).
@@ -41,7 +41,7 @@ Add the same `export PATH` line to your shell startup file (usually `~/.bashrc` 
 Download the Windows `.zip` and its matching `.sha256` file from [GitHub Releases](https://github.com/ThomasPeire/peerctx/releases/latest). In PowerShell, open the download folder and run the following. Adjust the archive name if you downloaded a newer release.
 
 ```powershell
-$archive = 'peerctx-v0.8.0-x86_64-pc-windows-msvc.zip'
+$archive = 'peerctx-v0.9.0-x86_64-pc-windows-msvc.zip'
 $expected = ((Get-Content "$archive.sha256") -split '\s+')[0]
 if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
 $unpack = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
@@ -75,7 +75,7 @@ With Rust installed, clone the source checkout. To build the documented release,
 ```sh
 git clone https://github.com/ThomasPeire/peerctx.git
 cd peerctx
-git switch --detach v0.8.0
+git switch --detach v0.9.0
 cargo install --locked --path crates/peerctx
 peerctx --version
 ```
