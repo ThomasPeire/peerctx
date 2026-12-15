@@ -1023,7 +1023,12 @@ fn new_detects_antigravity_by_its_cli_or_editor_command() {
 fn register_another_machine_without_relinking_the_current_one() {
     let sandbox = Sandbox::new();
     sandbox.init("box");
-    let config = sandbox.read(".config/peerctx/config.toml");
+    let config_path = if cfg!(target_os = "macos") {
+        "Library/Application Support/peerctx/config.toml"
+    } else {
+        ".config/peerctx/config.toml"
+    };
+    let config = sandbox.read(config_path);
     let dir = sandbox.home().join("content");
     let args = [
         "machine",
@@ -1044,7 +1049,7 @@ fn register_another_machine_without_relinking_the_current_one() {
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
-    assert_eq!(sandbox.read(".config/peerctx/config.toml"), config);
+    assert_eq!(sandbox.read(config_path), config);
     let path = "content/machines/vm.toml";
     let saved = sandbox.read(path);
     let settings: toml::Value = toml::from_str(&saved).unwrap();
