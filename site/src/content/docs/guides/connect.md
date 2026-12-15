@@ -37,9 +37,9 @@ With both names listed, type `work` for a work-only laptop or `self, work` for a
 
 ### Choose agents and review the first sync
 
-At the agents prompt, press Enter to accept the detected agents shown in brackets, or type the desired names from the list, separated by commas. Confirm saving `machines/<name>.toml` locally. In v0.9.0, commit and push that file from the checkout when you want to share it.
+At the agents prompt, press Enter to accept the detected agents shown in brackets, or type the desired names from the list, separated by commas. In v0.9.0, confirm saving `machines/<name>.toml` locally, then commit and push that file from the checkout when you want to share it.
 
-On builds after v0.9.0, the registration prompt shows the new file and its destination. Press Enter to **publish** to the configured upstream, or type **commit**, **save** or **cancel**. Publishing commits the machine file and leaves unrelated staged changes in place. If earlier commits would also be pushed, the wizard lists them and asks for confirmation. A rejected push keeps the local commit. Review the outgoing commits and upstream, retry the push, then rerun `peerctx connect` using the existing checkout to finish setup. The first sync still has its own preview.
+In v0.10.0 and later, the registration prompt shows the new file and its destination. Press Enter to **publish** to the configured upstream, or type **commit**, **save** or **cancel**. Publishing commits the machine file and leaves unrelated staged changes in place. If earlier commits would also be pushed, the wizard lists them and asks for confirmation. A rejected push keeps the local commit. Review the outgoing commits and upstream, retry the push, then rerun `peerctx connect` using the existing checkout to finish setup. The first sync still has its own preview.
 
 Review the configured agents, disclosure level and file changes. Confirm the first sync to apply them. A file marked `conflict` keeps its current contents. For example, your handwritten Claude instructions stay in place while Codex receives the shared rule. Run `peerctx status` to see the result. A partial sync appears as an apply conflict until you resolve the file. Declining the first sync leaves the local link and agent files untouched. A requested clone or a machine entry you already saved stays on disk.
 

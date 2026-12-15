@@ -93,6 +93,9 @@ jobs:
             peerctx machine list --help
             peerctx machine report --help
           }
+          if ([version]$expected -ge [version]'0.10.0') {
+            peerctx rule publishing --help
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: winget-${{ env.RELEASE_TAG }}

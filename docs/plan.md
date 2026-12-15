@@ -126,7 +126,7 @@ Release v0.9.0 also includes these commands.
 
 ## Publishing a new machine registration from the wizard
 
-In v0.9.0, `peerctx connect` saves `machines/<name>.toml` locally. On main after v0.9.0, the wizard shows the new file, remote and branch. Choosing **publish** saves the file, commits it and pushes it to that branch. The wizard also offers **commit** and **save** for local registration. The first sync is reviewed separately.
+In v0.9.0, `peerctx connect` saves `machines/<name>.toml` locally. In v0.10.0 and later, the wizard shows the new file, remote and branch. Choosing **publish** saves the file, commits it and pushes it to that branch. The wizard also offers **commit** and **save** for local registration. The first sync is reviewed separately.
 
 Acceptance checks for registering `laptop01`:
 
@@ -134,7 +134,7 @@ Acceptance checks for registering `laptop01`:
 - If pushing would also publish other local commits, show those commits and ask whether to include them. The user can keep everything local.
 - If the commit fails, keep the saved registration. If the push fails, show the local commit ID and how to retry. Retrying should reuse the existing commit and respect remote changes.
 
-On main after v0.9.0, `peerctx rule add` can also publish approved rules and remember the choice for each content checkout. See [automatic rule publishing](../site/src/content/docs/guides/project-rule.md#publish-approved-rules-automatically).
+In v0.10.0 and later, `peerctx rule add` can also publish approved rules and remember the choice for each content checkout. See [automatic rule publishing](../site/src/content/docs/guides/project-rule.md#publish-approved-rules-automatically).
 
 ## Planned setup and daily sync
 

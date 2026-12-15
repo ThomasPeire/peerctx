@@ -151,6 +151,7 @@ Agents learn while they work, and peerctx brings that back. The global file ends
 | `peerctx autosync enable/status/disable` | Set up and inspect automatic receiving on this device (v0.8.0+) |
 | `peerctx autosync run` | Receive a fast-forward update and apply it once |
 | `peerctx rule add "<rule>"` | Since v0.9.0. Preview and save a global, machine or project rule |
+| `peerctx rule publishing [auto\|local\|ask]` | Since v0.10.0. Choose whether approved rules are committed and pushed from this checkout |
 | `peerctx machine list` / `machine report` | Since v0.9.0. Inspect the machine inventory or export this machine's last successful full apply |
 | `peerctx init --content <dir> --machine <name>` | Link this machine to a content repo |
 | `peerctx sync [--dry-run] [--force]` | Write instructions and skills for every agent on this machine, and the context of every scope |
