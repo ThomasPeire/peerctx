@@ -9,6 +9,15 @@ You need Git and at least one agent: Claude Code, Codex or Antigravity.
 
 Download the archive for your platform from the [latest release](https://github.com/ThomasPeire/peerctx/releases/latest): Linux (x86_64), macOS (Apple silicon and Intel) or Windows (x86_64). Each archive has a `.sha256` file next to it. Put the `peerctx` binary on your `PATH`.
 
+On Windows x64, use the release ZIP until `winget show --id ThomasPeire.peerctx --exact --source winget` lists the package. Extract `peerctx.exe` into a folder on your `PATH` and run `peerctx --version`.
+
+Once the package appears in the catalog, install it with WinGet. Use the upgrade command for subsequent WinGet releases.
+
+```powershell
+winget install --id ThomasPeire.peerctx --exact --source winget
+winget upgrade --id ThomasPeire.peerctx --exact --source winget
+```
+
 Or build it with Rust:
 
 ```sh
