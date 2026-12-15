@@ -34,3 +34,11 @@ Status also lists uncommitted changes and counts commits ahead of the locally kn
 If a run fails, **Latest attempt** gives the phase, reason and recovery action. A pull failure leaves the generated files alone. An apply failure can leave some files updated. Inspect the reported conflict, save any hand edits you want to keep, and retry. Automatic receiving uses a fast-forward pull, stops for uncommitted source edits, and never pushes. Publish your own changes explicitly from the content checkout.
 
 On v0.7.0 and earlier, an existing scheduler can run `git pull --no-rebase --ff-only --no-autostash` in the content checkout, followed by `peerctx sync` only if the pull succeeds. Use that scheduler's last run result until you upgrade.
+
+## Check other machines
+
+On builds after v0.8.0, run `peerctx machine list` to see the registered machines, agents, engagements, and last confirmed full apply. The linked machine uses its local sync history when available. Other rows use the reports already present in this checkout, so the table also works offline.
+
+To share a confirmation, run `peerctx machine report` on the reporting computer after a successful full sync. Review, commit and push `machines/<name>.sync.json` in the content repo. The file contains the apply time in UTC, the recorded revision (including any local-change annotation), and the output digest. Other computers receive it with the next pull. Until you commit the report, autosync treats it as a local edit.
+
+Failed or partial runs preserve the previous success. A registration without local history or a shared report shows **unknown**. The report time refers to the apply itself, even when you publish it later.

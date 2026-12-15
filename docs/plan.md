@@ -119,9 +119,7 @@ Een dekkingskaart zegt per domein wat we minimaal moeten weten, niet welke vrage
 
 Guided setup for a second computer is implemented on main. See [Connect a computer](../site/src/content/docs/guides/connect.md).
 
-The remaining ideas are candidates for a future release. The command names below are examples.
+The two remaining proposals are implemented on main after v0.8.0:
 
-| Proposal | How someone would use it | Acceptance example |
-| --- | --- | --- |
-| Add one rule from the terminal | Run `peerctx rule add "List the tests you ran"`, choose whether the rule applies globally, to this machine or to this project, and review the destination and diff before saving. Publishing the change is a separate choice. | Add a project rule and sync. The rule appears in that project, stays out of an unrelated project, and can be shared after review. |
-| See all machines and agents in one place | Open one table showing each registered machine, its configured agents and engagements, and the time and revision of its last confirmed sync when available. | An offline laptop shows its last confirmed revision and timestamp. A machine that has never reported shows “unknown”, even if its configuration is present in Git. |
+- `peerctx rule add` previews and saves a global, machine or project rule. See [Add a rule from the terminal](../site/src/content/docs/guides/project-rule.md#add-a-rule-from-the-terminal).
+- `peerctx machine list` shows configured agents, engagements and the last confirmed full apply. `peerctx machine report` lets the user share that confirmation explicitly. See [Check other machines](../site/src/content/docs/guides/autosync.md#check-other-machines).
