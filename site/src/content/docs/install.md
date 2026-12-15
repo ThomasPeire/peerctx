@@ -48,14 +48,19 @@ $unpack = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 Expand-Archive $archive $unpack
 $bin = Join-Path $env:LOCALAPPDATA 'Programs\peerctx'
 New-Item -ItemType Directory -Force $bin | Out-Null
-Copy-Item (Join-Path $unpack 'peerctx.exe') $bin -Force
+Copy-Item (Join-Path $unpack 'peerctx.exe') $bin -Force -ErrorAction Stop
+& (Join-Path $bin 'peerctx.exe') --version
+
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (($userPath -split ';') -notcontains $bin) {
-    [Environment]::SetEnvironmentVariable('Path', "$userPath;$bin", 'User')
+$newUserPath = (@($bin) + @($userPath -split ';' -ne $bin -ne '')) -join ';'
+if ($userPath -ne $newUserPath) {
+    [Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
 }
-$env:Path += ";$bin"
+$env:Path = (@($bin) + @($env:Path -split ';' -ne $bin -ne '')) -join ';'
 peerctx --version
 ```
+
+Both version lines should match the downloaded release. Open a fresh terminal and check again. If `peerctx --version` shows an older version, run `Get-Command peerctx -All | Format-Table CommandType, Name, Definition -AutoSize`. The first entry is what PowerShell runs. An alias, function or system-wide installation can take precedence. You can run the downloaded copy directly with `& "$env:LOCALAPPDATA\Programs\peerctx\peerctx.exe"` or [update the installation that takes precedence](/guides/update/).
 
 Track the first WinGet release in the [catalog submission](https://github.com/microsoft/winget-pkgs/pull/506867). Once `winget show --id ThomasPeire.peerctx --exact --source winget` lists the package, install it with the following command. For later versions, see [Update peerctx](/guides/update/#installed-with-winget).
 
