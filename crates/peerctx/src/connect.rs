@@ -1,5 +1,4 @@
 //! Guided setup on a receiving computer. Registration stays in the local checkout.
-use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -10,7 +9,8 @@ use crate::agent::Agent;
 use crate::config::{Config, Paths};
 use crate::content::Content;
 use crate::history::{self, History};
-use crate::machine_command::{MachineCommand, validate_name};
+use crate::machine_command::{AddMachine, validate_name};
+use crate::prompt::{confirm, prompt};
 use crate::{machine, report, sync};
 
 #[derive(Args)]
@@ -200,7 +200,7 @@ fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bo
         println!("Stopped before registration.");
         return Ok(false);
     }
-    MachineCommand::Add {
+    AddMachine {
         name: config.machine.clone(),
         content: config.content.clone(),
         engagements,
@@ -222,30 +222,6 @@ fn names(items: impl IntoIterator<Item = impl ToString>) -> String {
     }
 }
 
-fn prompt(label: &str, default: Option<&str>) -> Result<String> {
-    loop {
-        print!("{label}");
-        if let Some(value) = default {
-            print!(" [{value}]");
-        }
-        print!(": ");
-        io::stdout().flush()?;
-        let mut line = String::new();
-        ensure!(
-            io::stdin().read_line(&mut line)? > 0,
-            "input ended during setup"
-        );
-        let value = line.trim();
-        if !value.is_empty() {
-            return Ok(value.to_owned());
-        }
-        if let Some(value) = default {
-            return Ok(value.to_owned());
-        }
-        println!("Enter a value to continue.");
-    }
-}
-
 fn select(label: &str, choices: &[&str], default: Option<&str>) -> Result<Vec<String>> {
     println!("{label} choices: {}", choices.join(", "));
     loop {
@@ -264,15 +240,5 @@ fn select(label: &str, choices: &[&str], default: Option<&str>) -> Result<Vec<St
             return Ok(selected);
         }
         println!("Choose one or more names from the list, separated by commas.");
-    }
-}
-
-fn confirm(label: &str) -> Result<bool> {
-    loop {
-        match prompt(label, Some("no"))?.to_ascii_lowercase().as_str() {
-            "y" | "yes" => return Ok(true),
-            "n" | "no" => return Ok(false),
-            _ => println!("Enter yes or no."),
-        }
     }
 }

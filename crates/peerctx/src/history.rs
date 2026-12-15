@@ -43,9 +43,9 @@ pub struct History {
 }
 
 #[derive(Serialize, Deserialize)]
-struct Event {
-    at: String,
-    revision: String,
+pub struct Event {
+    pub at: String,
+    pub revision: String,
     output_digest: Option<String>,
 }
 
@@ -117,6 +117,10 @@ impl History {
         });
         self.attempt = None;
         self.save(paths)
+    }
+
+    pub fn last_apply(&self) -> Option<&Event> {
+        self.apply.as_ref()
     }
 
     fn save(&self, paths: &Paths) -> Result<()> {
