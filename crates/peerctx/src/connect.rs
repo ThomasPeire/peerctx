@@ -174,10 +174,21 @@ fn checkout(
 fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bool> {
     let choices: Vec<_> = content.engagements.keys().map(String::as_str).collect();
     ensure!(!choices.is_empty(), "the content repo has no engagements");
+    println!(
+        "Choose who you use this computer for. These names and disclosure levels come from your content repo."
+    );
+    if choices.contains(&"self") {
+        println!("Choose self for your own work.");
+    }
+    let default = (choices.len() == 1).then(|| choices[0]);
+    if default.is_some() {
+        println!("Press Enter to accept the name in brackets.");
+    } else {
+        println!("Enter one or more names, separated by commas.");
+    }
     for (name, engagement) in &content.engagements {
         println!("  {name}: {}", engagement.disclosure);
     }
-    let default = (choices.len() == 1).then(|| choices[0]);
     let engagements = select("Engagements", &choices, default)?;
     let choices: Vec<_> = Agent::ALL.iter().map(ToString::to_string).collect();
     let choices: Vec<_> = choices.iter().map(String::as_str).collect();
