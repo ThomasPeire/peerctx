@@ -27,4 +27,8 @@ Side doors are listed in `.git/info/exclude`. See [Scopes](/peerctx/scopes/).
 
 ## Adding an agent
 
+To enable Claude Code, Codex or Antigravity on one of your computers, [change its machine entry and sync](/peerctx/guides/connect/#add-an-agent-later).
+
+## Contributing support for a new provider
+
 An agent needs a global instructions file and, ideally, a skills folder and a rule mechanism inside a repo. Support for an agent lives in `crates/peerctx/src/agent.rs` and `scopes.rs`; contributions are welcome.
