@@ -25,9 +25,9 @@ const read = await Promise.all(
 );
 
 const setup = `# Create a folder for your preferences.
-peerctx new my-context --machine laptop
+peerctx new my-context --machine machine-01
 # Tell this computer which folder to use.
-peerctx init --content my-context --machine laptop
+peerctx init --content my-context --machine machine-01
 # Give your assistants the instructions and interview tools.
 peerctx sync`;
 ---
@@ -68,14 +68,14 @@ peerctx sync`;
         <li>
           <a href={withBase('/getting-started/#install')}>Install peerctx</a> where you use Claude Code, Codex or Antigravity. Run the setup commands below.
           <details>
-            <summary>Show the setup commands</summary>
+            <summary>Show the commands for machine-01</summary>
             <Code code={setup} lang="sh" />
           </details>
         </li>
         <li>Open your assistant and say <strong>“Start the peerctx interview.”</strong> Tell it how you like to work.</li>
         <li>Ask it to write up your preferences. Review them, then run <code>peerctx sync</code>. Your next chat starts with those instructions.</li>
       </ol>
-      <p class="pc-section-text">Using another computer? <a href={withBase('/getting-started/#add-another-computer')}>Connect it to the same instructions.</a></p>
+      <p class="pc-section-text">Adding a second laptop, desktop or VM? <a href={withBase('/getting-started/#add-another-computer')}>Connect machine-02 and choose its assistants.</a></p>
     </section>
 
     <section class="pc-section">
