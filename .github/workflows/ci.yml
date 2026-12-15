@@ -23,3 +23,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+      - name: Receive a published rule through Windows Task Scheduler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/tests/windows-autosync.ps1

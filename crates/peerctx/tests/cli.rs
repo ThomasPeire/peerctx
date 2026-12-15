@@ -1101,3 +1101,281 @@ fn invalid_machine_arguments_do_not_create_files() {
     assert!(!sandbox.home().join("content/machines/vm.toml").exists());
     assert!(!sandbox.home().join("content/outside.toml").exists());
 }
+
+#[test]
+fn receive_preserves_success_through_pull_and_apply_failures() {
+    let source = Sandbox::new();
+    let receiver = Sandbox::new();
+    let first = source.home().join("content");
+    let remote = source.home().join("shared.git");
+    git(&first, &["init"]);
+    git(&first, &["add", "."]);
+    git(&first, &["commit", "-qm", "Initial rules"]);
+    source.init("box");
+    git(source.home(), &["clone", "--bare", "content", "shared.git"]);
+    git(
+        &first,
+        &["remote", "add", "origin", remote.to_str().unwrap()],
+    );
+    git(
+        receiver.home(),
+        &["clone", remote.to_str().unwrap(), "checkout"],
+    );
+    let second = receiver.home().join("checkout");
+    assert!(
+        receiver
+            .run(&[
+                "init",
+                "--content",
+                second.to_str().unwrap(),
+                "--machine",
+                "work"
+            ])
+            .status
+            .success()
+    );
+    let status = || stdout(&receiver.run(&["status"]));
+    let run = || receiver.run(&["autosync", "run"]);
+    assert!(status().contains("Last successful pull: unknown"));
+    let rule = "---\nsensitivity: professional\n---\nAlways verify the release.\n";
+    source.write("content/context/10-work.md", rule);
+    git(&first, &["commit", "-qam", "Verify the release"]);
+    git(&first, &["push", "origin", "HEAD"]);
+    let received = run();
+    assert!(
+        received.status.success(),
+        "{}",
+        String::from_utf8_lossy(&received.stderr)
+    );
+    assert!(
+        receiver
+            .read(".claude/CLAUDE.md")
+            .contains("Always verify the release.")
+    );
+    let sha = git(&first, &["rev-parse", "HEAD"]);
+    let good = status();
+    let successes: Vec<_> = good
+        .lines()
+        .filter(|l| l.starts_with("Last successful"))
+        .collect();
+    assert_eq!(successes.len(), 2);
+    for line in &successes {
+        assert!(
+            line.contains(sha.trim())
+                && line.contains("Verify the release")
+                && line.contains("Z  ")
+        );
+    }
+    fs::rename(&remote, source.home().join("offline")).unwrap();
+    assert!(!run().status.success());
+    let failed = status();
+    for line in &successes {
+        assert!(failed.contains(line));
+    }
+    assert!(failed.contains("pull: git pull") && failed.contains("remote location"));
+    assert!(failed.contains("Next:") && failed.contains("peerctx autosync run"));
+    assert!(failed.contains("last known upstream; remote not queried"));
+
+    fs::rename(source.home().join("offline"), &remote).unwrap();
+    receiver.write("checkout/local-note", "keep me\n");
+    assert!(!run().status.success());
+    assert!(status().contains("?? local-note"));
+    assert_eq!(receiver.read("checkout/local-note"), "keep me\n");
+    git(&second, &["add", "local-note"]);
+    git(&second, &["commit", "-qm", "Laptop note"]);
+    assert!(run().status.success());
+    let ahead = status();
+    assert!(ahead.contains("Unpushed commits: 1"));
+    assert!(
+        ahead
+            .lines()
+            .any(|l| l.starts_with("Last successful pull") && l.contains("Verify the release"))
+    );
+    assert!(
+        ahead
+            .lines()
+            .any(|l| l.starts_with("Last successful full apply") && l.contains("Laptop note"))
+    );
+    assert_eq!(git(&remote, &["rev-parse", "HEAD"]), sha);
+
+    receiver.write(".claude/CLAUDE.md", "Hand edit");
+    assert!(!run().status.success());
+    let conflicted = status();
+    assert!(conflicted.contains("apply: conflict") && conflicted.contains("sync --force"));
+    assert_eq!(receiver.read(".claude/CLAUDE.md"), "Hand edit");
+    assert!(receiver.run(&["sync", "--dry-run"]).status.success());
+    assert!(receiver.run(&["sync", "--here"]).status.success());
+    assert!(status().contains("apply: conflict"));
+    assert!(receiver.run(&["sync", "--force"]).status.success());
+    assert!(!status().contains("Latest attempt:"));
+
+    // A dirty manual apply of two different file bodies based on the same HEAD.
+    let digest = || {
+        status()
+            .lines()
+            .find(|l| l.contains("output SHA-256"))
+            .unwrap()
+            .to_string()
+    };
+    let original = digest();
+    receiver.write(
+        "checkout/context/10-work.md",
+        &rule.replace("Always", "Twice"),
+    );
+    assert!(receiver.run(&["sync"]).status.success());
+    assert_ne!(original, digest());
+    assert!(status().contains("plus local changes"));
+
+    // The configuration can be relinked without inheriting another machine's success.
+    assert!(
+        receiver
+            .run(&[
+                "init",
+                "--force",
+                "--machine",
+                "box",
+                "--content",
+                second.to_str().unwrap()
+            ])
+            .status
+            .success()
+    );
+    assert!(status().contains("Last successful full apply: unknown"));
+}
+
+fn schedule(box_: &Sandbox, op: &str) -> Output {
+    let path = std::env::join_paths(
+        std::iter::once(box_.home().join("bin"))
+            .chain(std::env::split_paths(&std::env::var_os("PATH").unwrap())),
+    )
+    .unwrap();
+    Command::new(env!("CARGO_BIN_EXE_peerctx"))
+        .args(["autosync", op])
+        .env("HOME", box_.home())
+        .env("XDG_CONFIG_HOME", box_.home().join(".config"))
+        .env("XDG_STATE_HOME", box_.home().join(".local/state"))
+        .env("PATH", path)
+        .output()
+        .unwrap()
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn scheduler_uses_its_own_units_and_respects_external_timers() {
+    use std::os::unix::fs::PermissionsExt;
+    let box_ = Sandbox::new();
+    box_.init("box");
+    let mock = r#"#!/bin/sh
+echo "$*" >> "$HOME/calls"
+case "$*" in
+  *list-unit-files*)
+    if [ "$1" != "--user" ] && [ -f "$HOME/external" ]; then echo 'peerctx-sync.timer enabled'; fi
+    if [ "$1" = "--user" ] && [ -f "$HOME/.config/systemd/user/peerctx-autosync.timer" ]; then echo 'peerctx-autosync.timer enabled'; fi ;;
+  *FragmentPath*) echo "$HOME/.config/systemd/user/peerctx-autosync.timer" ;;
+  *ActiveState*) echo ActiveState=active ;;
+esac
+"#;
+    for (name, body) in [("systemctl", mock), ("crontab", "#!/bin/sh\nexit 0\n")] {
+        box_.write(&format!("bin/{name}"), body);
+        fs::set_permissions(
+            box_.home().join("bin").join(name),
+            fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
+    }
+    box_.write("external", "");
+    assert!(stdout(&schedule(&box_, "status")).contains("system peerctx-sync.timer"));
+    assert!(!schedule(&box_, "enable").status.success());
+    assert!(schedule(&box_, "disable").status.success());
+    assert!(!box_.read("calls").contains("--now"));
+    fs::remove_file(box_.home().join("external")).unwrap();
+    for _ in 0..2 {
+        assert!(schedule(&box_, "enable").status.success());
+    }
+    let service = box_.read(".config/systemd/user/peerctx-autosync.service");
+    assert!(service.contains(&format!(
+        "ExecStart=\"{}\" autosync run",
+        env!("CARGO_BIN_EXE_peerctx")
+    )));
+    assert!(stdout(&schedule(&box_, "status")).contains("ActiveState=active"));
+    for _ in 0..2 {
+        assert!(schedule(&box_, "disable").status.success());
+    }
+    assert!(
+        !box_
+            .home()
+            .join(".config/systemd/user/peerctx-autosync.timer")
+            .exists()
+    );
+    box_.write(
+        ".config/systemd/user/peerctx-autosync.service",
+        "Owned elsewhere",
+    );
+    assert!(!schedule(&box_, "enable").status.success());
+    assert!(!schedule(&box_, "disable").status.success());
+    assert_eq!(
+        box_.read(".config/systemd/user/peerctx-autosync.service"),
+        "Owned elsewhere"
+    );
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn cron_preserves_existing_entries_and_detects_external_jobs() {
+    use std::os::unix::fs::PermissionsExt;
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    for (name, body) in [
+        ("launchctl", "#!/bin/sh\nexit 0\n"),
+        (
+            "crontab",
+            "#!/bin/sh\nif [ \"$1\" = -l ]; then cat \"$HOME/table\"; else cp \"$1\" \"$HOME/table\"; fi\n",
+        ),
+    ] {
+        sandbox.write(&format!("bin/{name}"), body);
+        fs::set_permissions(
+            sandbox.home().join("bin").join(name),
+            fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
+    }
+    let unrelated = "0 1 * * * /bin/date\n";
+    sandbox.write("table", unrelated);
+    for _ in 0..2 {
+        assert!(schedule(&sandbox, "enable").status.success());
+    }
+    assert!(stdout(&schedule(&sandbox, "status")).contains("Managed crontab entries: 1"));
+    assert!(sandbox.read("table").contains("autosync run"));
+    assert!(schedule(&sandbox, "disable").status.success());
+    assert_eq!(sandbox.read("table"), unrelated);
+    sandbox.write("table", "0 1 * * * peerctx-receive.sh\n");
+    assert!(!schedule(&sandbox, "enable").status.success());
+    assert!(schedule(&sandbox, "disable").status.success());
+    assert_eq!(sandbox.read("table"), "0 1 * * * peerctx-receive.sh\n");
+}
+
+#[test]
+fn legacy_ownership_without_history_remains_usable() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    assert!(sandbox.run(&["sync"]).status.success());
+    // Retain the pre-existing ownership file while removing the new sidecar.
+    #[cfg(target_os = "macos")]
+    let state_dir = sandbox.home().join("Library/Application Support/peerctx");
+    #[cfg(not(target_os = "macos"))]
+    let state_dir = sandbox.home().join(".local/state/peerctx");
+    fs::remove_file(state_dir.join("sync-history.json")).unwrap();
+    let status = stdout(&sandbox.run(&["status"]));
+    assert!(status.contains("Last successful pull: unknown"));
+    assert!(status.contains("Last successful full apply: unknown"));
+    assert!(status.contains("Unpushed commits: unknown"));
+    sandbox.write(
+        "content/context/10-work.md",
+        "---\nsensitivity: professional\n---\nMigrated rule.",
+    );
+    assert!(sandbox.run(&["sync"]).status.success());
+    assert!(sandbox.read(".codex/AGENTS.md").contains("Migrated rule."));
+    let status = stdout(&sandbox.run(&["status"]));
+    assert!(status.contains("Last successful pull: unknown"));
+    assert!(status.contains("revision unknown") && status.contains("output SHA-256"));
+}

@@ -1,5 +1,6 @@
 mod agent;
 mod answers;
+mod autosync;
 mod bank;
 mod builtin;
 mod config;
@@ -10,12 +11,14 @@ mod doctor;
 mod frontmatter;
 mod gaps;
 mod git;
+mod history;
 mod interview;
 mod layers;
 mod machine;
 mod machine_command;
 mod new;
 mod progress;
+mod receive;
 mod report;
 mod scope_command;
 mod scopes;
@@ -83,6 +86,9 @@ enum Command {
         #[arg(long)]
         here: bool,
     },
+    /// Configure and inspect automatic receiving on this machine.
+    #[command(subcommand)]
+    Autosync(autosync::Autosync),
     /// Show which layers are active on this machine and the state of every generated file.
     Status,
     /// Explain where the context in the current directory comes from.
@@ -140,6 +146,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             force,
             here,
         } => sync(&paths, dry_run, force, here),
+        Command::Autosync(command) => autosync::run(&paths, command).map(|()| ExitCode::SUCCESS),
         Command::Status => status(&paths),
         Command::Where => where_(&paths),
         Command::Scope(command) => scope_command::run(&paths, command).map(|()| ExitCode::SUCCESS),
@@ -165,6 +172,7 @@ fn init(paths: &Paths, content: PathBuf, machine: String, force: bool) -> Result
         .canonicalize()
         .with_context(|| format!("cannot find {}", content.display()))?;
     Content::load(&content)?.machine(&machine)?;
+    let _lock = history::lock(paths, "sync.lock")?;
     Config { content, machine }.save(paths, force)?;
     println!(
         "Wrote {}. Next: `peerctx sync`.",
@@ -174,38 +182,76 @@ fn init(paths: &Paths, content: PathBuf, machine: String, force: bool) -> Result
 }
 
 fn sync(paths: &Paths, dry_run: bool, force: bool, here: bool) -> Result<ExitCode> {
+    let _lock = if dry_run {
+        None
+    } else {
+        Some(history::lock(paths, "sync.lock")?)
+    };
     let config = Config::load(paths)?;
+    if !here && !dry_run {
+        let mut history = history::History::load(paths, &config)?;
+        full_apply(paths, &config, &mut history, force)?;
+    } else {
+        apply(paths, &config, dry_run, force, here)?;
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn full_apply(
+    paths: &Paths,
+    config: &Config,
+    history: &mut history::History,
+    force: bool,
+) -> Result<()> {
+    let recovery = "Run `peerctx status`, correct the reported input or output conflict, then run `peerctx sync`.";
+    history.begin(paths, "apply", recovery)?;
+    let revision = receive::revision(&config.content);
+    match apply(paths, config, false, force, false) {
+        Ok(digest) => {
+            let revision = if receive::revision(&config.content) == revision {
+                revision
+            } else {
+                "checkout changed during apply; revision uncertain".into()
+            };
+            history.applied(paths, revision, digest)
+        }
+        Err(e) => {
+            history.fail(paths, &e, recovery)?;
+            Err(e)
+        }
+    }
+}
+
+fn apply(paths: &Paths, config: &Config, dry_run: bool, force: bool, here: bool) -> Result<String> {
     let content = Content::load(&config.content)?;
     let plan = if here {
-        machine::here(&content, &config, paths, &std::env::current_dir()?)?
+        machine::here(&content, config, paths, &std::env::current_dir()?)?
     } else {
-        machine::whole(&content, &config, paths)?
+        machine::whole(&content, config, paths)?
     };
     let Plan { sites, changes, .. } = &plan;
 
     report::print_changes(changes, &paths.home);
-    let conflicts = changes.iter().any(|c| c.action == Action::Conflict);
+    let conflict = changes.iter().find(|c| c.action == Action::Conflict);
     if dry_run {
-        return Ok(ExitCode::SUCCESS);
+        return Ok(String::new());
     }
     sync::apply(changes, &paths.state_file, &paths.home, force)?;
     for site in sites.iter().filter(|site| !site.layers.is_empty()) {
         site.install()?;
     }
-    if conflicts && !force {
-        eprintln!(
-            "\nConflicts were skipped: those files were edited by hand or not written by peerctx."
+    if !force && let Some(conflict) = conflict {
+        anyhow::bail!(
+            "conflict at {}: edited or unowned file skipped. Save the edits you want to keep before running `peerctx sync --force`.",
+            conflict.path.display()
         );
-        eprintln!(
-            "Move what you want to keep into the content repo, then run `peerctx sync --force`."
-        );
-        return Ok(ExitCode::FAILURE);
     }
-    Ok(ExitCode::SUCCESS)
+    Ok(sync::output_digest(changes))
 }
 
 fn status(paths: &Paths) -> Result<ExitCode> {
     let config = Config::load(paths)?;
+    history::History::load(paths, &config)?.print();
     let content = Content::load(&config.content)?;
     let plan = machine::whole(&content, &config, paths)?;
 

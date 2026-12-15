@@ -14,7 +14,9 @@ sidebar:
 | `peerctx init --content <dir> --machine <name> [--force]` | Links this machine to a content repo |
 | `peerctx sync [--dry-run] [--force]` | Writes instructions, skills, profile and scope files for every agent on the machine. A conflict is skipped and exits with 1 |
 | `peerctx sync --here` | Only the repo or mapped folder of the current directory |
-| `peerctx status` | Machine, engagements, level, what is included or left out, scopes, and the state of every file |
+| `peerctx autosync enable/status/disable` | Register, inspect or remove automatic receiving on this device (after v0.7.0). See [Automatic receiving](/guides/autosync/). |
+| `peerctx autosync run` | Receive a fast-forward update and apply it once |
+| `peerctx status` | Last successful pull and full apply, latest failure and recovery, local Git changes, machine, engagements, level, what is included or left out, scopes, and the state of every file |
 | `peerctx where` | Which layers apply in the current directory, from which file, and the state of the hook |
 | `peerctx doctor` | Checks configuration, content repo, agents, mapped folders, generated stack files and every file. Exits with 1 on a failure |
 
