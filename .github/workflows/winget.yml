@@ -75,6 +75,15 @@ jobs:
           if ($version -ne "peerctx $expected") {
             throw "Unexpected installed version: $version"
           }
+          if ([version]$expected -ge [version]'0.7.0') {
+            peerctx machine add --help
+            $repo = Join-Path $env:RUNNER_TEMP 'peerctx-test-content'
+            peerctx new $repo --machine machine-01
+            peerctx machine add machine-02 --content $repo --engagement self --agent claude --agent codex
+            if (-not (Test-Path (Join-Path $repo 'machines/machine-02.toml'))) {
+              throw 'The installed CLI did not create the machine entry'
+            }
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: winget-${{ env.RELEASE_TAG }}
