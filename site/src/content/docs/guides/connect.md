@@ -13,7 +13,31 @@ With peerctx v0.9.0 or later, run this on the receiving computer:
 peerctx connect
 ```
 
-Choose an existing checkout or enter the Git URL and a folder for a new clone. Choose a registered machine by name, or enter a new name. For a new entry, review the detected agents, choose the engagements and agents, then confirm saving `machines/<name>.toml` locally. Commit and push that file from the checkout when you want to share it.
+Choose an existing checkout or enter the Git URL and a folder for a new clone. Choose a registered machine by name, or enter a new name.
+
+### Choose engagements for a new machine
+
+An **engagement** tells peerctx who you use this computer for. The wizard lists the engagements defined in your content checkout. With the starter repo you will see:
+
+```text
+  self: private
+Engagements choices: self
+Engagements [self]:
+```
+
+**On your personal laptop, press Enter to select `self`.** The name in brackets is the default. Here, `self` means your own work and `private` is its disclosure level. It allows public, professional and private context and profile files to reach your agents.
+
+For a work laptop, you can define an engagement named `work` in your content repo. Create `engagements/work/engagement.toml` with this setting and make sure the file is in the receiving checkout before running the wizard:
+
+```toml
+disclosure = "professional"
+```
+
+With both names listed, type `work` for a work-only laptop or `self, work` for a laptop used for both. The strictest selected disclosure applies to global context and profile files. Here, selecting `work` caps the generated output at `professional`, even when you also select `self`. The Git clone still contains the private source files. [Disclosure levels and examples](/concepts/#sensitivity-and-engagements).
+
+### Choose agents and review the first sync
+
+At the agents prompt, press Enter to accept the detected agents shown in brackets, or type the desired names from the list, separated by commas. Confirm saving `machines/<name>.toml` locally. Commit and push that file from the checkout when you want to share it.
 
 Review the configured agents, disclosure level and file changes. Confirm the first sync to apply them. A file marked `conflict` keeps its current contents. For example, your handwritten Claude instructions stay in place while Codex receives the shared rule. Run `peerctx status` to see the result. A partial sync appears as an apply conflict until you resolve the file. Declining the first sync leaves the local link and agent files untouched. A requested clone or a machine entry you already saved stays on disk.
 
