@@ -24,7 +24,7 @@ const markdown = body ? `# ${title}\n\n${body.replace(/\r\n/g, '\n').trim()}\n` 
     </p>
   )
 }
-<div class="pc-title-row">
+<div class="pc-title-row" data-page={entry.id}>
   {Astro.url.pathname.replace(/\/$/, '') !== withBase('') && <h1 id="_top">{title}</h1>}
   {
     markdown && (

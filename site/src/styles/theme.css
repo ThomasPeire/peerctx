@@ -521,6 +521,11 @@ html:root:has(.pc-page) {
   --sl-content-width: 76rem;
 }
 
+/* Let the command reference fill the space between the navigation and the TOC. */
+html:has([data-page='reference/commands']) {
+  --sl-content-width: 100vw;
+}
+
 /* Home page: the hero replaces the page title. */
 html:has(.pc-home) .content-panel:has(.pc-title-row) {
   display: none;
@@ -608,6 +613,21 @@ html:has(.pc-home) .content-panel:has(.pc-title-row) {
 /* Long commands in table cells break instead of pushing the table out. */
 .sl-markdown-content td code {
   overflow-wrap: anywhere;
+}
+
+/* Reserve space for explanations even when a command has many optional flags. */
+html:has([data-page='reference/commands']) .sl-markdown-content {
+  & table {
+    display: table;
+    table-layout: fixed;
+  }
+  & th:first-child {
+    width: 46%;
+  }
+  & td:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 .sl-markdown-content code:not(pre code, .not-content *) {
