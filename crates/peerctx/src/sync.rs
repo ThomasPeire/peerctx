@@ -97,7 +97,7 @@ impl State {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
-        fs::write(path, serde_json::to_string_pretty(self)? + "\n")?;
+        crate::history::save_json(path, self)?;
         Ok(())
     }
 }
@@ -121,6 +121,27 @@ pub struct Change {
     pub path: PathBuf,
     pub action: Action,
     contents: Option<Vec<u8>>,
+}
+
+/// Identify the exact planned output, including uncommitted and non-Git inputs.
+pub fn output_digest(changes: &[Change]) -> String {
+    let files: BTreeMap<_, _> = changes
+        .iter()
+        .filter_map(|change| Some((&change.path, change.contents.as_ref()?)))
+        .collect();
+    let mut digest = Sha256::new();
+    for (path, contents) in files {
+        let path = path.as_os_str().as_encoded_bytes();
+        for bytes in [path, contents.as_slice()] {
+            digest.update((bytes.len() as u64).to_le_bytes());
+            digest.update(bytes);
+        }
+    }
+    digest
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 fn plan_against(outputs: Vec<Output>, state: &State) -> Result<Vec<Change>> {
