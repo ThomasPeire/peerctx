@@ -512,18 +512,9 @@ mobile-starlight-toc nav {
   }
 }
 
-/* Reference pages: a slightly wider column than Starlight's default. */
-:root {
-  --sl-content-width: 48rem;
-}
-/* Pages built from visuals get a wider content column. */
-html:root:has(.pc-page) {
-  --sl-content-width: 76rem;
-}
-
-/* Let the command reference fill the space between the navigation and the TOC. */
-html:has([data-page='reference/commands']) {
-  --sl-content-width: 100vw;
+/* Share the same fluid content column across docs and the sidebar-free home page. */
+.main-frame {
+  --sl-content-width: 120rem;
 }
 
 /* Home page: the hero replaces the page title. */
@@ -596,7 +587,6 @@ html:has(.pc-home) .content-panel:has(.pc-title-row) {
   border-bottom: 0;
 }
 .sl-markdown-content td:first-child:not(:only-child) {
-  white-space: nowrap;
   color: var(--pc-text);
   font-weight: 500;
 }
@@ -604,9 +594,6 @@ html:has(.pc-home) .content-panel:has(.pc-title-row) {
   .sl-markdown-content table {
     display: block;
     overflow-x: auto;
-  }
-  .sl-markdown-content td:first-child {
-    white-space: normal;
   }
 }
 
@@ -623,10 +610,6 @@ html:has([data-page='reference/commands']) .sl-markdown-content {
   }
   & th:first-child {
     width: 46%;
-  }
-  & td:first-child {
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 }
 
