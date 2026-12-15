@@ -4,6 +4,7 @@ mod autosync;
 mod bank;
 mod builtin;
 mod config;
+mod connect;
 mod content;
 mod coverage;
 mod date;
@@ -62,6 +63,8 @@ enum Command {
     /// Manage machine entries in a content repo.
     #[command(subcommand)]
     Machine(machine_command::MachineCommand),
+    /// Connect this computer to shared rules with a guided first sync.
+    Connect(connect::Connect),
     /// Link this machine to a content repo.
     Init {
         /// Local checkout of the content repo.
@@ -135,6 +138,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
     let paths = Paths::from_env()?;
     match cli.command {
         Command::New { dir, machine } => new::run(&dir, machine).map(|()| ExitCode::SUCCESS),
+        Command::Connect(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Machine(command) => command.run().map(|()| ExitCode::SUCCESS),
         Command::Init {
             content,
@@ -241,10 +245,7 @@ fn apply(paths: &Paths, config: &Config, dry_run: bool, force: bool, here: bool)
         site.install()?;
     }
     if !force && let Some(conflict) = conflict {
-        anyhow::bail!(
-            "conflict at {}: edited or unowned file skipped. Save the edits you want to keep before running `peerctx sync --force`.",
-            conflict.path.display()
-        );
+        return Err(sync::SkippedConflict(conflict.path.clone()).into());
     }
     Ok(sync::output_digest(changes))
 }

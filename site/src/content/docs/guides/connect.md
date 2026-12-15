@@ -1,9 +1,23 @@
 ---
 title: Connect a computer or an agent
-description: Register machine-02 on your first computer, link its clone and verify your shared preferences.
+description: Connect a second computer to your content repo, review conflicts and apply the shared rules.
 ---
 
 **machine-01** already uses your private content repo. **machine-02** is the computer you want to add. Either can be a laptop, desktop or VM. Keep your existing machine names if you already chose them. For an employer's computer, [choose what may reach the device](/guides/work-laptop/) before cloning anything.
+
+## Guided setup on machine-02
+
+With a build that includes `peerctx connect` (after v0.8.0), run this on the receiving computer:
+
+```sh
+peerctx connect
+```
+
+Choose an existing checkout or enter the Git URL and a folder for a new clone. Choose a registered machine by name, or enter a new name. For a new entry, review the detected agents, choose the engagements and agents, then confirm saving `machines/<name>.toml` locally. Commit and push that file from the checkout when you want to share it.
+
+Review the configured agents, disclosure level and file changes. Confirm the first sync to apply them. A file marked `conflict` keeps its current contents. For example, your handwritten Claude instructions stay in place while Codex receives the shared rule. Run `peerctx status` to see the result. A partial sync appears as an apply conflict until you resolve the file. Declining the first sync leaves the local link and agent files untouched. A requested clone or a machine entry you already saved stays on disk.
+
+To skip the checkout and machine prompts, use `peerctx connect --content ./my-context --machine machine-02`. Add `--clone <URL>` to clone into that folder. The preview and confirmation still run. For v0.8.0 and earlier, follow the manual steps below.
 
 ## On machine-01, register machine-02
 

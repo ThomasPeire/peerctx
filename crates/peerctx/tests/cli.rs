@@ -1379,3 +1379,96 @@ fn legacy_ownership_without_history_remains_usable() {
     assert!(status.contains("Last successful pull: unknown"));
     assert!(status.contains("revision unknown") && status.contains("output SHA-256"));
 }
+
+impl Sandbox {
+    fn connect(&self, args: &[&str], answers: &str) -> Output {
+        use std::{io::Write, process::Stdio};
+        let mut child = Command::new(env!("CARGO_BIN_EXE_peerctx"))
+            .arg("connect")
+            .args(args)
+            .current_dir(self.home())
+            .env("HOME", self.home())
+            .env("XDG_CONFIG_HOME", self.home().join(".config"))
+            .env("XDG_STATE_HOME", self.home().join(".local/state"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(answers.as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    }
+}
+
+#[test]
+fn connect_clones_registers_and_applies_around_an_existing_instruction() {
+    let source = Sandbox::new();
+    let repo = source.home().join("content");
+    git(&repo, &["init"]);
+    git(&repo, &["add", "."]);
+    git(&repo, &["commit", "-m", "Shared rule"]);
+    let second = Sandbox::new();
+    second.write(".claude/CLAUDE.md", "Handwritten instructions\n");
+    let answers = format!(
+        "yes\n{}\ncheckout with spaces\nlaptop\nunknown\nclient\nclaude, codex\nyes\nyes\n",
+        repo.display()
+    );
+    let result = second.connect(&[], &answers);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let out = stdout(&result);
+    assert!(
+        out.contains("Agents detected on PATH") && out.contains("Configured agents: claude, codex")
+    );
+    assert!(out.find("conflict ").unwrap() < out.find("Link this computer").unwrap());
+    assert!(out.contains("Connected with conflicts"));
+    assert_eq!(
+        second.read(".claude/CLAUDE.md"),
+        "Handwritten instructions\n"
+    );
+    let instructions = second.read(".codex/AGENTS.md");
+    assert!(
+        instructions.contains("Write tests first.") && !instructions.contains("Dives on weekends.")
+    );
+    let clone = second.home().join("checkout with spaces");
+    assert!(clone.join("machines/laptop.toml").exists());
+    assert_eq!(
+        git(&clone, &["status", "--porcelain"]).trim(),
+        "?? machines/laptop.toml"
+    );
+    assert!(!repo.join("machines/laptop.toml").exists());
+    assert!(stdout(&second.run(&["status"])).contains("apply: conflict"));
+    assert!(second.connect(&[], "\nyes\n").status.success());
+}
+
+#[test]
+fn connect_can_decline_registering_or_syncing_and_refuses_an_accidental_relink() {
+    let sandbox = Sandbox::new();
+    let new = ["--content", "content", "--machine", "laptop"];
+    let declined = sandbox.connect(&new, "client\ncodex\nno\n");
+    assert!(declined.status.success());
+    assert!(!sandbox.home().join("content/machines/laptop.toml").exists());
+    let existing = ["--content", "content", "--machine", "box"];
+    assert!(sandbox.connect(&existing, "\n").status.success());
+    assert!(!sandbox.run(&["status"]).status.success());
+    assert!(!sandbox.home().join(".codex/AGENTS.md").exists());
+    let accepted = sandbox.connect(&existing, "yes\n");
+    assert!(
+        accepted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&accepted.stderr)
+    );
+    assert!(stdout(&sandbox.run(&["status"])).contains("Applied output SHA-256"));
+    let relink = sandbox.connect(&new, "");
+    assert!(!relink.status.success());
+    assert!(String::from_utf8_lossy(&relink.stderr).contains("already linked"));
+    assert!(!sandbox.home().join("content/machines/laptop.toml").exists());
+}

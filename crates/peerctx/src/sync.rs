@@ -117,6 +117,22 @@ pub enum Action {
     Release,
 }
 
+#[derive(Debug)]
+pub struct SkippedConflict(pub PathBuf);
+
+impl std::fmt::Display for SkippedConflict {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "conflict at {}: edited or unowned file skipped. Save the edits you want to keep before running `peerctx sync --force`.",
+            self.0.display()
+        )
+    }
+}
+
+impl std::error::Error for SkippedConflict {}
+
+#[derive(PartialEq, Eq)]
 pub struct Change {
     pub path: PathBuf,
     pub action: Action,
