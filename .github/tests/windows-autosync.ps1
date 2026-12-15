@@ -74,6 +74,15 @@ try {
     if (-not (Select-String -Quiet -SimpleMatch 'Use the laptop test suite.' -Path (Join-Path $env:USERPROFILE '.codex\AGENTS.md'))) {
         throw 'Machine rule was not applied'
     }
+    Move-Item ($remote + '.offline') $remote
+    Run git @('-C', $second, 'config', 'user.name', 'Test')
+    Run git @('-C', $second, 'config', 'user.email', 'test@example.com')
+    'auto' | & $alias rule add 'PEERCTX-LAPTOP-01' --target global --sensitivity public
+    if ($LASTEXITCODE -ne 0) { throw 'Publishing the approved rule failed' }
+    Run git @('-C', $first, 'pull', '--ff-only', $remote, 'HEAD')
+    if (-not (Select-String -Quiet -SimpleMatch 'PEERCTX-LAPTOP-01' -Path (Join-Path $first 'context/90-rules-public.md'))) {
+        throw 'The other checkout did not receive the approved rule'
+    }
 } finally {
     Run $alias @('autosync', 'disable')
 }

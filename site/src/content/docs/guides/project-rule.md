@@ -15,6 +15,21 @@ The command matches the project's Git remote to a repo scope. For a new scope, r
 
 Omit `--target` to choose interactively. A machine rule goes into the linked machine's notes. For a global rule, select `public`, `professional` or `private` to control which machines receive it. Run a full `peerctx sync` to apply a machine or global rule.
 
+## Publish approved rules automatically
+
+On builds after v0.9.0, `peerctx rule add` shows the content checkout's upstream branch and remote alongside the preview. At the first approval, enter `auto` to save, commit and push this rule and remember that choice. Each later rule still gets a preview. Enter `local` to remember local saving, `yes` for a one-time local save, or `no` to cancel. Release v0.9.0 uses manual Git commits and pushes.
+
+To inspect or change the preference for the linked checkout:
+
+```sh
+peerctx rule publishing
+peerctx rule publishing auto
+peerctx rule publishing local
+peerctx rule publishing ask
+```
+
+The preference stays on this computer, separately for each content worktree. If the destination file already has pending edits, peerctx saves the rule locally so you can review the whole file. For a new project scope, the commit includes both the scope definition and its first rule. Other staged files stay staged. If earlier commits would also be sent, peerctx lists them and asks first. After a rejected push, review `git status -sb`, resolve upstream access or divergence, and push the existing commit. A receiving computer with autosync enabled applies published rules on its next run.
+
 ## Use the scope skill
 
 In the project checkout, use `where` to see which rules already apply. For a repo called shop with a Git remote, create a scope if it has none.

@@ -1469,22 +1469,24 @@ fn connect_clones_registers_and_applies_around_an_existing_instruction() {
     assert!(second.connect(&[], "\nyes\n").status.success());
 }
 
+fn upstream_for_content(sandbox: &Sandbox, repo: &Path) -> std::path::PathBuf {
+    let remote = sandbox.home().join("upstream.git");
+    git(sandbox.home(), &["init", "--bare", "upstream.git"]);
+    git(repo, &["init"]);
+    git(repo, &["config", "user.name", "Test"]);
+    git(repo, &["config", "user.email", "test@example.com"]);
+    git(repo, &["add", "."]);
+    git(repo, &["commit", "-m", "Shared context"]);
+    git(repo, &["remote", "add", "origin", remote.to_str().unwrap()]);
+    git(repo, &["push", "-u", "origin", "HEAD"]);
+    remote
+}
+
 #[test]
 fn connect_publishes_only_the_registration_and_reviews_earlier_commits() {
     let sandbox = Sandbox::new();
     let repo = sandbox.home().join("content");
-    let remote = sandbox.home().join("upstream.git");
-    git(sandbox.home(), &["init", "--bare", "upstream.git"]);
-    git(&repo, &["init"]);
-    git(&repo, &["config", "user.name", "Test"]);
-    git(&repo, &["config", "user.email", "test@example.com"]);
-    git(&repo, &["add", "."]);
-    git(&repo, &["commit", "-m", "Shared context"]);
-    git(
-        &repo,
-        &["remote", "add", "origin", remote.to_str().unwrap()],
-    );
-    git(&repo, &["push", "-u", "origin", "HEAD"]);
+    let remote = upstream_for_content(&sandbox, &repo);
     sandbox.write("content/unrelated.md", "local draft");
     git(&repo, &["add", "unrelated.md"]);
 
@@ -1656,6 +1658,130 @@ fn global_rules_follow_disclosure_and_machine_rules_stay_local() {
     assert!(sandbox.run(&["sync"]).status.success());
     let global = sandbox.read(".claude/CLAUDE.md");
     assert!(!global.contains("Private convention.") && !global.contains("Box convention."));
+}
+
+#[test]
+fn approved_rules_publish_to_the_receiver_and_preserve_local_edits() {
+    let sender = Sandbox::new();
+    sender.init("box");
+    let source = sender.home().join("content");
+    let remote = upstream_for_content(&sender, &source);
+    let receiver = Sandbox::new();
+    git(
+        receiver.home(),
+        &["clone", remote.to_str().unwrap(), "received"],
+    );
+    assert!(
+        receiver
+            .run(&["init", "--content", "received", "--machine", "work"])
+            .status
+            .success()
+    );
+    sender.write("content/other.txt", "keep staged");
+    git(&source, &["add", "other.txt"]);
+    let add = |text, input| {
+        sender.interactive(
+            &source,
+            &[
+                "rule",
+                "add",
+                text,
+                "--target",
+                "global",
+                "--sensitivity",
+                "public",
+            ],
+            input,
+        )
+    };
+    let setting = |args: &[&str]| stdout(&sender.run(args));
+    assert!(setting(&["rule", "publishing"]).contains("ask"));
+    let first = add("PEERCTX-LAPTOP-01", "auto\n");
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    assert!(stdout(&first).contains("Published"));
+    assert!(setting(&["rule", "publishing"]).contains("auto"));
+    assert!(receiver.run(&["autosync", "run"]).status.success());
+    assert!(
+        receiver
+            .read(".claude/CLAUDE.md")
+            .contains("PEERCTX-LAPTOP-01")
+    );
+    assert!(stdout(&receiver.run(&["rule", "publishing"])).contains("ask"));
+    assert!(stdout(&add("Second rule", "yes\n")).contains("Published"));
+    assert_eq!(
+        git(&source, &["diff", "--cached", "--name-only"]).trim(),
+        "other.txt"
+    );
+    let path = "context/90-rules-public.md";
+    let published = git(&remote, &["rev-parse", "HEAD"]);
+    assert!(stdout(&add("Second rule", "")).contains("already present"));
+    assert!(add("Cancelled", "no\n").status.success());
+    sender.write(
+        "content/context/90-rules-public.md",
+        &(git(&source, &["show", &format!("HEAD:{path}")]) + "Unreviewed draft.\n"),
+    );
+    assert!(stdout(&add("Third rule", "yes\n")).contains("Saving locally"));
+    assert!(
+        sender
+            .read("content/context/90-rules-public.md")
+            .contains("Third rule")
+    );
+    assert_eq!(git(&remote, &["rev-parse", "HEAD"]), published);
+    assert!(setting(&["rule", "publishing", "local"]).contains("local"));
+    assert!(
+        sender
+            .interactive(
+                &source,
+                &["rule", "add", "Local only", "--target", "machine"],
+                "yes\n"
+            )
+            .status
+            .success()
+    );
+    assert_eq!(git(&source, &["rev-parse", "HEAD"]), published);
+    assert!(setting(&["rule", "publishing", "ask"]).contains("ask"));
+}
+
+#[test]
+fn publishing_a_first_project_rule_includes_its_scope_and_survives_push_failure() {
+    let sandbox = Sandbox::new();
+    sandbox.init("box");
+    let source = sandbox.home().join("content");
+    let remote = upstream_for_content(&sandbox, &source);
+    let project = repo(
+        &sandbox,
+        "work/payments",
+        "git@example.com:acme/payments.git",
+    );
+    let added = sandbox.interactive(
+        &project,
+        &["rule", "add", "Check payments", "--target", "project"],
+        "payments\nauto\n",
+    );
+    assert!(
+        added.status.success(),
+        "{}",
+        String::from_utf8_lossy(&added.stderr)
+    );
+    assert_eq!(
+        git(&remote, &["diff", "--name-only", "HEAD^", "HEAD"])
+            .lines()
+            .collect::<Vec<_>>(),
+        ["scopes/payments/context.md", "scopes/payments/scope.toml"]
+    );
+    std::fs::rename(remote, sandbox.home().join("offline.git")).unwrap();
+    let failed = sandbox.interactive(
+        &source,
+        &["rule", "add", "Offline rule", "--target", "machine"],
+        "yes\n",
+    );
+    assert!(!failed.status.success());
+    assert!(String::from_utf8_lossy(&failed.stderr).contains("is local"));
+    assert!(git(&source, &["show", "HEAD:machines/box.md"]).contains("Offline rule"));
 }
 
 #[test]
