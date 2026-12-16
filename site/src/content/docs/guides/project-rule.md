@@ -17,7 +17,7 @@ Omit `--target` to choose interactively. A machine rule goes into the linked mac
 
 ## Publish approved rules automatically
 
-On builds after v0.9.0, `peerctx rule add` shows the content checkout's upstream branch and remote alongside the preview. At the first approval, enter `auto` to save, commit and push this rule and remember that choice. Each later rule still gets a preview. Enter `local` to remember local saving, `yes` for a one-time local save, or `no` to cancel. Release v0.9.0 uses manual Git commits and pushes.
+In v0.10.0 and later, `peerctx rule add` shows the content checkout's upstream branch and remote alongside the preview. At the first approval, enter `auto` to save, commit and push this rule and remember that choice. Each later rule still gets a preview. Enter `local` to remember local saving, `yes` for a one-time local save, or `no` to cancel. Release v0.9.0 uses manual Git commits and pushes.
 
 To inspect or change the preference for the linked checkout:
 
