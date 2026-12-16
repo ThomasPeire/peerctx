@@ -84,4 +84,4 @@ Follow [Connect machine-02](/guides/connect/) to register the second computer on
 
 ## Fill it
 
-In an assistant chat, say **“Start the peerctx interview.”** Stop whenever you like. Run `peerctx coverage` to see what has been recorded. Ask **“Distill my peerctx profile”** when you want the approved answers turned into instructions, then run `peerctx sync`. [The interview](/interview/).
+After syncing, open a fresh session in Claude Code, Codex or Antigravity on the linked computer. Use an agent enabled for that machine and say **“Start the peerctx interview.”** Stop whenever you like. Run `peerctx coverage` to see what has been recorded. Ask **“Distill my peerctx profile”** when you want the approved answers turned into instructions, then run `peerctx sync`. [The interview](/interview/).

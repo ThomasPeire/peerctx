@@ -7,6 +7,16 @@ description: Find the first step that failed when an installation, sync or agent
 
 Open a new terminal on the affected computer and run `peerctx --version`. On macOS or Linux, `command -v peerctx` shows the executable selected by your shell. In PowerShell, use `(Get-Command peerctx.exe).Source`. If the path is missing or points to an old copy, follow the [installation steps for your OS](/install/).
 
+## My chat cannot find the interview
+
+On the computer where the agent runs, check `peerctx status`. If your agent is missing from **Agents**, [enable it for that machine](/guides/connect/#add-an-agent-later). Run `peerctx sync` and check for `peerctx-interview/SKILL.md` under [that agent’s skills directory](/reference/agents/#global-files). For example, for Codex on Windows, run this in PowerShell under the same user account:
+
+```powershell
+Test-Path "$HOME/.agents/skills/peerctx-interview/SKILL.md"
+```
+
+If it returns `False`, review the sync output for the missing skill or a conflict. If it returns `True`, open a fresh local Codex session and say **“Start the peerctx interview.”** The agent uses the local CLI to record your answers.
+
 ## Machine add is an unknown command
 
 Run `peerctx --version`. The command is available from v0.7.0. [Update the CLI](/guides/update/) or use the [machine file example for v0.6.0](/guides/connect/#on-machine-01-register-machine-02).
