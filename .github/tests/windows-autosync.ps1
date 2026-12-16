@@ -131,6 +131,9 @@ class Probe {
     Run git @('-C', $review, 'config', 'user.name', 'Test')
     Run git @('-C', $review, 'config', 'user.email', 'test@example.com')
     Run $alias @('init', '--force', '--machine', 'machine-02', '--content', $review)
+    Run $alias @('autosync', 'run')
+    $historyFile = Join-Path $env:LOCALAPPDATA 'peerctx/sync-history.json'
+    $linked = Get-Content -Raw -LiteralPath $historyFile | ConvertFrom-Json
     $rulePath = 'context/90-rules-public.md'
     Add-Content (Join-Path $first $rulePath) 'Revision on the devbox.'
     Run git @('-C', $first, 'commit', '-am', 'Devbox revision')
@@ -139,13 +142,15 @@ class Probe {
     Run git @('-C', $review, 'commit', '-am', 'Laptop revision')
     # An unconfirmed v0.11.0 tray attempt must not suppress the new visible window.
     $notice = Join-Path $env:LOCALAPPDATA 'peerctx/conflict-notification.json'
-    $legacy = @($review, 'machine-02', (Run git @('-C', $review, 'symbolic-ref', 'HEAD')))
+    $legacy = @($linked.content, $linked.machine, (Run git @('-C', $review, 'symbolic-ref', 'HEAD')))
     [IO.File]::WriteAllText($notice, (ConvertTo-Json -InputObject $legacy))
     $localCommit = Run git @('-C', $review, 'rev-parse', 'HEAD')
     Start-ScheduledTask -TaskName $task
     $failure = Wait-ForStatus 'Latest attempt: .*pull: local and upstream commits diverged'
     Assert-TaskResult 1
     if (!$failure.Contains('peerctx resolve')) { throw 'Status is missing the resolver command' }
+    $shown = Get-Content -Raw -LiteralPath $notice | ConvertFrom-Json
+    if ($shown -is [array] -or $shown.content -cne $linked.content) { throw 'Legacy tray attempt was not replaced by a rendered window marker' }
     $stamp = (Get-Item -LiteralPath $notice).LastWriteTimeUtc
     Start-ScheduledTask -TaskName $task
     Start-Sleep -Seconds 2

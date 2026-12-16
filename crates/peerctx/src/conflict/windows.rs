@@ -8,7 +8,7 @@ use std::{
 
 use anyhow::{Context, Result, ensure};
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use super::Review;
 use crate::{
@@ -48,7 +48,7 @@ pub(super) fn edit(review: &Review) -> Result<Option<Vec<String>>> {
 
 // The previous release wrote an array before attempting to show a tray balloon.
 // Only a marker for a rendered window suppresses a new notification.
-#[derive(Serialize, Deserialize, PartialEq)]
+#[derive(Serialize)]
 struct ShownWindow {
     content: PathBuf,
     machine: String,
@@ -68,11 +68,11 @@ pub fn notify(paths: &Paths, config: &Config) -> Result<()> {
         machine: config.machine.clone(),
         branch,
     };
+    let rendered_window = serde_json::to_value(&episode)?;
     if fs::read(&marker)
         .ok()
-        .and_then(|b| serde_json::from_slice::<ShownWindow>(&b).ok())
-        .as_ref()
-        == Some(&episode)
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        == Some(rendered_window)
     {
         return Ok(());
     }
