@@ -41,7 +41,7 @@ if ($env:PEERCTX_TOAST_MODE -eq 'unregister') {
 $app = $classes.CreateSubKey($appKey)
 try {
     $app.SetValue('PeerctxOwner', $id)
-    $app.SetValue('DisplayName', 'peerctx')
+    $app.SetValue('DisplayName', 'Peerctx')
     $app.SetValue('CustomActivator', $activator)
 } finally { $app.Dispose() }
 [IO.File]::WriteAllText($launcher, $source)

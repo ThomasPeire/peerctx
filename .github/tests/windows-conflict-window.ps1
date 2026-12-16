@@ -24,6 +24,11 @@ if ($FromNotice) {
     } while ((Get-Date) -lt $deadline)
     if (!$toast) { throw 'Conflict notification missing from Windows notification history.' }
     $xml = [xml]($toast.Content.GetXml())
+    if ($xml.SelectSingleNode('/toast/visual/binding/text[1]').InnerText -cne 'Peerctx') {
+        throw 'Expected Peerctx as the notification title.'
+    }
+    $sender = Get-ItemPropertyValue 'HKCU:\Software\Classes\AppUserModelId\ThomasPeire.peerctx' -Name DisplayName
+    if ($sender -cne 'Peerctx') { throw 'Expected Peerctx as the registered notification sender.' }
     $action = $xml.toast.actions.action
     if ($action.content -ne 'View conflict' -or $action.activationType -ne 'protocol' -or $action.arguments -ne 'peerctx-resolve:review') {
         throw 'Notification is missing its review action.'
