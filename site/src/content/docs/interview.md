@@ -24,6 +24,8 @@ The interview goes breadth first: every domain to depth 1 before going deeper an
 
 ## Explore architecture and clean code
 
+The expanded scenarios below are available on `main` after v0.13.1. The v0.13.1 release includes the original architecture and code-style interviews.
+
 Ask your agent, “Interview me about architecture and clean code. Start with a design decision.” You can go straight to that topic. For example, the agent might ask when two features should share validation, how to recover from a failed event, or whether splitting a method to reduce cognitive complexity makes the code easier to review. After exploring trade-offs, try a fresh example and compare the agent's review with yours.
 
 You can inspect the prompts with `peerctx bank show architecture` and `peerctx bank show code-style`. General answers feed your context and profile through distillation. In a C# style interview, stack-specific guidance goes in `stacks/dotnet/principles.md` for agents working in scopes that use that stack. Formatting choices such as indentation generate `.editorconfig` settings. A rule for just one project belongs in its scope.
@@ -65,7 +67,9 @@ Agents learn while they work. peerctx brings that back in three ways.
 
 ## Keep a correction for future chats
 
-In the conversation where you gave feedback, say **“Use peerctx-learn to remember this correction. Show me where it belongs.”** The assistant proposes a destination and asks for approval. A project rule can reach that project at the next sync. For a correction saved as a personal interview answer, ask **“Use peerctx-distill to turn my answer into instructions”**, review the text, then apply it locally.
+Try giving ordinary feedback during a review, such as **“For future code reviews, put the findings first.”** When a preference applies across projects, the generated instructions tell the assistant to offer to save it with `peerctx-learn`. The assistant proposes where it belongs and waits for your approval. You can also ask **“Use peerctx-learn to remember this correction.”** A request limited to the current review stays in that chat.
+
+An approved project rule reaches its project at the next sync. For a preference saved as an interview answer, ask **“Use peerctx-distill to turn my answer into instructions.”** Review the proposed text, then apply it locally.
 
 ```sh
 peerctx sync

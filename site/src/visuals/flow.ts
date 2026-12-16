@@ -22,7 +22,7 @@ const SCENARIOS: Scenario[] = [
     ],
     steps: [
       { path: ['content', 'peerctx'], label: 'machines/work-laptop.toml', layer: 'machine', text: 'peerctx reads the machine file: the engagements and agents of this computer. The strictest engagement sets the level, here professional.' },
-      { path: ['content', 'peerctx'], label: 'context/*.md', layer: 'global', text: 'Every context file has a sensitivity. Files above professional stay in the repo: your private notes never reach this laptop.' },
+      { path: ['content', 'peerctx'], label: 'context/*.md', layer: 'global', text: 'Only public and professional context files contribute to the generated instructions. The local clone still contains the original files.' },
       { path: ['peerctx', 'state'], label: 'check hashes', layer: 'machine', text: 'Before it writes, peerctx compares each target with the hash it recorded. A file it did not write, or that you edited, is a conflict and stays untouched.' },
       { path: ['peerctx', 'claude'], label: 'instructions + skills', layer: 'agent', text: 'Claude Code gets the global and machine layers in its instructions file, and the built-in skills in ~/.claude/skills/.' },
       { path: ['peerctx', 'codex'], label: 'instructions + skills', layer: 'agent', text: 'Codex gets the same context in its own file and skills folder.' },
