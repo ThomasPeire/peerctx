@@ -159,7 +159,7 @@ pub fn verify_rule(
 
 pub fn publish(dir: &Path, dest: &Upstream, revision: &str) -> Result<()> {
     push_reviewed(dir, dest, revision).with_context(|| format!(
-        "Commit {revision} is local. Check git status -sb and upstream access, then retry with git push after reviewing outgoing commits."
+        "Commit {revision} is local. Check git status -sb and upstream access, then retry with git push after reviewing outgoing commits. For diverged branches on Windows, run `peerctx resolve`."
     ))
 }
 
@@ -180,6 +180,15 @@ fn push_reviewed(dir: &Path, dest: &Upstream, revision: &str) -> Result<()> {
         }
     }
 
+    push_pinned(dir, dest, revision, &base)
+}
+
+pub(super) fn push_pinned(dir: &Path, dest: &Upstream, revision: &str, base: &str) -> Result<()> {
+    ensure!(
+        upstream(dir).as_ref() == Some(dest),
+        "The upstream changed during review."
+    );
+    git(dir, &["merge-base", "--is-ancestor", base, revision])?;
     // Pin both ends of the reviewed fast-forward so a concurrent ref update
     // cannot add outgoing commits or overwrite changes at the remote.
     let branch = format!("refs/heads/{}", dest.branch);

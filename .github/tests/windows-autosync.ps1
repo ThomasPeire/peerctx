@@ -124,6 +124,42 @@ class Probe {
     if (-not (Select-String -Quiet -SimpleMatch 'PEERCTX-LAPTOP-01' -Path (Join-Path $first 'context/90-rules-public.md'))) {
         throw 'The other checkout did not receive the approved rule'
     }
+
+    # Start with a clean clone because the reporting example left pending local files.
+    $review = Join-Path $root 'review'
+    Run git @('clone', $remote, $review)
+    Run git @('-C', $review, 'config', 'user.name', 'Test')
+    Run git @('-C', $review, 'config', 'user.email', 'test@example.com')
+    Run $alias @('init', '--force', '--machine', 'machine-02', '--content', $review)
+    $rulePath = 'context/90-rules-public.md'
+    Add-Content (Join-Path $first $rulePath) 'Revision on the devbox.'
+    Run git @('-C', $first, 'commit', '-am', 'Devbox revision')
+    Run git @('-C', $first, 'push', $remote, 'HEAD')
+    Add-Content (Join-Path $review $rulePath) 'Revision on the laptop.'
+    Run git @('-C', $review, 'commit', '-am', 'Laptop revision')
+    $localCommit = Run git @('-C', $review, 'rev-parse', 'HEAD')
+    Start-ScheduledTask -TaskName $task
+    $failure = Wait-ForStatus 'Latest attempt: .*pull: local and upstream commits diverged'
+    Assert-TaskResult 1
+    if (!$failure.Contains('peerctx resolve')) { throw 'Status is missing the resolver command' }
+    $notice = Join-Path $env:LOCALAPPDATA 'peerctx/conflict-notification.json'
+    $stamp = (Get-Item -LiteralPath $notice).LastWriteTimeUtc
+    Start-ScheduledTask -TaskName $task
+    Start-Sleep -Seconds 2
+    Assert-TaskResult 1
+    if ((Get-Item -LiteralPath $notice).LastWriteTimeUtc -ne $stamp) { throw 'Repeated conflict notification' }
+
+    $drive = Join-Path $PSScriptRoot 'windows-conflict-window.ps1'
+    Run powershell.exe @('-NoProfile', '-STA', '-File', $drive, '-Cli', $alias)
+    if ((Run git @('-C', $review, 'rev-parse', 'HEAD')) -ne $localCommit) { throw 'Closing changed the local branch' }
+    Run powershell.exe @('-NoProfile', '-STA', '-File', $drive, '-Cli', $alias, '-Publish')
+    if (Test-Path -LiteralPath $notice) { throw 'Successful receiving did not clear the notification' }
+    $resolved = Run git @('-C', $review, 'rev-parse', 'HEAD')
+    if ($resolved -ne (Run git @('-C', $remote, 'rev-parse', 'HEAD'))) { throw 'Resolution did not reach the shared branch' }
+    $instructions = Get-Content -Raw (Join-Path $env:USERPROFILE '.codex/AGENTS.md')
+    if (!$instructions.Contains('Revision on the devbox.') -or $instructions.Contains('Revision on the laptop.')) {
+        throw 'Generated context does not match the choice in the conflict window'
+    }
 } finally {
     Run $alias @('autosync', 'disable')
 }

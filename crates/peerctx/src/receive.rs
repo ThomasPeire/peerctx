@@ -7,6 +7,17 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::config::{Config, Paths};
 use crate::history::History;
 
+#[derive(Debug)]
+struct Diverged;
+
+impl std::fmt::Display for Diverged {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("local and upstream commits diverged")
+    }
+}
+
+impl std::error::Error for Diverged {}
+
 fn git(repo: &Path, args: &[&str]) -> Result<String> {
     ensure!(
         crate::git::is_checkout(repo),
@@ -25,8 +36,12 @@ fn git(repo: &Path, args: &[&str]) -> Result<String> {
     if !output.status.success() {
         // Git errors may contain private remote URLs and credentials. Store a diagnosis.
         let error = String::from_utf8_lossy(&output.stderr).to_lowercase();
-        let reason = if error.contains("fast-forward") || error.contains("diverg") {
-            "local and upstream commits diverged; reconcile them in the content checkout"
+        let reason = if args.first() == Some(&"pull")
+            && error
+                .lines()
+                .any(|line| line.starts_with("fatal: not possible to fast-forward"))
+        {
+            return Err(anyhow::Error::new(Diverged));
         } else if error.contains("authentication")
             || error.contains("permission denied")
             || error.contains("username")
@@ -118,9 +133,20 @@ pub fn run(paths: &Paths, config: &Config, history: &mut History) -> Result<()> 
         Ok(())
     };
     if let Err(e) = pull() {
-        history.fail(paths, &e, RETRY)?;
-        return Err(e.context(RETRY));
+        let recovery = if e.is::<Diverged>() {
+            #[cfg(windows)]
+            if let Err(error) = crate::conflict::windows::notify(paths, config) {
+                eprintln!("Windows notification unavailable: {error:#}");
+            }
+            crate::conflict::RECOVERY
+        } else {
+            RETRY
+        };
+        history.fail(paths, &e, recovery)?;
+        return Err(e.context(recovery));
     }
+    #[cfg(windows)]
+    crate::conflict::windows::clear(paths);
     let upstream = git(
         repo,
         &[
