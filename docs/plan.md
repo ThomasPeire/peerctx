@@ -143,3 +143,8 @@ In v0.10.0 and later, `peerctx rule add` can also publish approved rules and rem
 - On a temporary network failure, keep the pending operation and retry on the next scheduled run. After an interruption, resume from the completed step. Surface conflicts, missing permissions or other decisions in `peerctx status`, alongside the last successful apply and the action needed to continue.
 
 Acceptance check: connect a Windows laptop using a quoted path and publish a rule containing `PEERCTX-LAPTOP-01` from devbox01. The laptop should receive and apply it without a manual Git or sync command. Repeat with the laptop offline during the first scheduled run. After reconnection, `peerctx status` should show the applied commit and time, with one registration, one rule commit and one receiving job.
+
+## Planned editor and documentation improvements
+
+- **Open source files in an editor.** Let users browse editable files in their linked content repo by scope. Show what each file controls and its path, then open the selection in their preferred editor. For example, someone changing a laptop rule should be able to pick the laptop by name, edit its source file and review the diff before syncing.
+- **Show what a documentation step looks like in use.** Try a reusable Astro terminal component for CLI guides, with a copyable command and its expected output. Start with `peerctx status` after a sync so readers can recognize the applied commit and timestamp. For an LLM-driven task such as the interview, try a chat component showing the assistant's question and the user's reply. Check both examples on desktop and mobile before using the pattern across the guides.
