@@ -7,7 +7,9 @@ The interview is a skill that peerctx installs for every agent. The agent does t
 
 ## Start
 
-Ask your agent: "start the peerctx interview" (in Claude Code also `/peerctx-interview`). It explains what will happen, then asks one question at a time.
+On the linked computer, run `peerctx sync` to install the skill for the agents listed by `peerctx status`. Open a fresh local session in one of those agents (Claude Code, Codex or Antigravity) and say **“Start the peerctx interview.”** In Claude Code you can also type `/peerctx-interview`. The agent explains what will happen and asks one question at a time.
+
+A chat that only has access to its own memory cannot discover the skills installed on your computer. If your assistant says it cannot find peerctx, [check the local agent and skill file](/troubleshooting/#my-chat-cannot-find-the-interview).
 
 ## Coverage maps
 
