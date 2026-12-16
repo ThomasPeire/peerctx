@@ -14,21 +14,39 @@ def descendants(widget):
         yield from descendants(child)
 
 
-def exercise(close):
+def exercise(mode):
     root = tk.Tk()
     payload = {"target": "origin/main", "outgoing": "Local commit", "diff": "Change",
                "files": [{"path": "rule.md", "base": "Old", "local": "Local\r\n",
                           "remote": "Upstream\n", "combined": None},
                          {"path": "extra.md", "base": "", "local": "- A\n", "remote": "- B\n",
                           "combined": "- A\n- B\n"}]}
+    for file in payload["files"]:
+        file["lines"] = [{"local": 1, "upstream": None, "text": file["local"]},
+                         {"local": None, "upstream": 1, "text": file["remote"]}]
     approved = []
     build(root, payload, approved.append)
     root.update()
     widgets = list(descendants(root))
     buttons = {w.cget("text"): w for w in widgets if isinstance(w, ttk.Button)}
-    if close:
+    if mode == "close":
         buttons["Close"].invoke()
         assert approved == []
+    elif mode == "lines":
+        choice = next(w for w in widgets if isinstance(w, ttk.Combobox))
+        choice.set("Select lines")
+        choice.event_generate("<<ComboboxSelected>>")
+        root.update()
+        grid = next(w for w in widgets if isinstance(w, ttk.Treeview))
+        assert grid.set("0", "local") == "1"
+        assert grid.set("1", "upstream") == "1"
+        assert grid.item("1", "tags") == ("upstream",)
+        x, y, width, height = grid.bbox("1", "keep")
+        grid.event_generate("<ButtonRelease-1>", x=x+width//2, y=y+height//2)
+        root.update()
+        assert grid.set("1", "keep") == "Yes"
+        buttons["Save and publish"].invoke()
+        assert approved == [["Local\r\nUpstream\n", "- A\n- B\n"]], approved
     else:
         choice = next(w for w in widgets if isinstance(w, ttk.Combobox))
         choice.set("Keep upstream")
@@ -44,5 +62,6 @@ def exercise(close):
         assert approved == [["Upstream\r\nReviewed\r\n", "- A\n- B\n"]], approved
 
 
-exercise(True)
-exercise(False)
+exercise("close")
+exercise("edit")
+exercise("lines")

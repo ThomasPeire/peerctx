@@ -160,7 +160,7 @@ class Probe {
     $resolved = Run git @('-C', $review, 'rev-parse', 'HEAD')
     if ($resolved -ne (Run git @('-C', $remote, 'rev-parse', 'HEAD'))) { throw 'Resolution did not reach the shared branch' }
     $instructions = Get-Content -Raw (Join-Path $env:USERPROFILE '.codex/AGENTS.md')
-    if (!$instructions.Contains('Revision on the devbox.') -or $instructions.Contains('Revision on the laptop.')) {
+    if (!$instructions.Contains('Revision on the devbox.') -or !$instructions.Contains('Revision on the laptop.')) {
         throw 'Generated context does not match the choice in the conflict window'
     }
 } finally {

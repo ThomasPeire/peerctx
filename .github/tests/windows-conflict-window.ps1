@@ -36,8 +36,13 @@ try {
         $condition = [Windows.Automation.PropertyCondition]::new($ui::ControlTypeProperty, [Windows.Automation.ControlType]::ComboBox)
         $choice = $window.FindFirst('Descendants', $condition)
         $choice.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
-        $theirs = Named $choice Descendants 'Keep upstream'
-        $theirs.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        $lines = Named $choice Descendants 'Select lines'
+        $lines.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        $boxes = [Windows.Automation.PropertyCondition]::new($ui::ControlTypeProperty, [Windows.Automation.ControlType]::CheckBox)
+        $rows = $window.FindAll('Descendants', $boxes)
+        $shared = @($rows | Where-Object { $_.Current.Name -match 'Revision on the devbox' })
+        if ($shared.Count -ne 1) { throw 'Missing numbered upstream line' }
+        $shared[0].GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
         $button = 'Save and publish'
     }
     (Named $window Descendants $button).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()

@@ -32,8 +32,12 @@ def build(root, review, approve):
     def add_file(file):
         panel = ttk.Frame(tabs)
         tabs.add(panel, text=file["path"])
-        versions = ttk.Frame(panel)
-        versions.pack(fill="both", expand=True)
+        compare = ttk.Frame(panel)
+        compare.pack(fill="both", expand=True)
+        compare.columnconfigure(0, weight=1)
+        compare.rowconfigure(0, weight=1)
+        versions = ttk.Frame(compare)
+        versions.grid(row=0, column=0, sticky="nsew")
         for n, (key, title) in enumerate((("base", "Common base"), ("local", "This device"), ("remote", "Upstream"))):
             group = ttk.LabelFrame(versions, text=title)
             group.grid(row=0, column=n, sticky="nsew", padx=2)
@@ -43,20 +47,83 @@ def build(root, review, approve):
         options = {"Keep this device": file["local"], "Keep upstream": file["remote"]}
         if file["combined"] is not None:
             options["Combine appended rules"] = file["combined"]
-        select = ttk.Combobox(panel, state="readonly", values=[*options, "Edit result"])
+        select = ttk.Combobox(panel, state="readonly", values=[*options, "Select lines", "Edit result"])
         select.pack(fill="x", pady=4)
         ttk.Label(panel, text="Result to save").pack(anchor="w")
         result = ScrolledText(panel, wrap="word", height=5, state="disabled", undo=True)
         result.pack(fill="both", expand=True)
         selected = None
 
+        line_panel = ttk.Frame(compare)
+        line_panel.grid(row=0, column=0, sticky="nsew")
+        line_panel.columnconfigure(0, weight=1)
+        line_panel.rowconfigure(0, weight=1)
+        columns = ("keep", "local", "upstream", "text")
+        grid = ttk.Treeview(line_panel, columns=columns, show="headings", selectmode="browse", height=5)
+        for key, title, width in zip(columns, ("Include", "Device #", "Upstream #", "Text"), (65, 75, 85, 550)):
+            grid.heading(key, text=title)
+            grid.column(key, width=width, stretch=(key == "text"))
+        vertical = ttk.Scrollbar(line_panel, orient="vertical", command=grid.yview)
+        horizontal = ttk.Scrollbar(line_panel, orient="horizontal", command=grid.xview)
+        grid.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        grid.grid(row=0, column=0, sticky="nsew")
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        grid.tag_configure("local", background="#fbe8e6", foreground="#562521")
+        grid.tag_configure("upstream", background="#def3e7", foreground="#17432c")
+        included = [line["local"] is not None for line in file["lines"]]
+
+        def selected_text():
+            parts = []
+            for keep, line in zip(included, file["lines"]):
+                if keep:
+                    if parts and not parts[-1].endswith("\n"):
+                        parts.append("\r\n" if "\r\n" in file["local"] else "\n")
+                    parts.append(line["text"])
+            return "".join(parts)
+
+        def refresh_row(i):
+            line = file["lines"][i]
+            shared = line["local"] is not None and line["upstream"] is not None
+            tag = "shared" if shared else ("local" if line["local"] is not None else "upstream")
+            text = line["text"].rstrip("\r\n")
+            if not line["text"].endswith("\n"):
+                text += "  [no final newline]"
+            values = ("Shared" if shared else ("Yes" if included[i] else "No"),
+                      line["local"] or "", line["upstream"] or "", text)
+            if grid.exists(str(i)):
+                grid.item(str(i), values=values, tags=(tag,))
+            else:
+                grid.insert("", "end", iid=str(i), values=values, tags=(tag,))
+
+        def toggle(row):
+            if row:
+                i = int(row)
+                line = file["lines"][i]
+                if line["local"] is None or line["upstream"] is None:
+                    included[i] = not included[i]
+                    refresh_row(i)
+                    choose()
+
+        grid.bind("<ButtonRelease-1>", lambda e: toggle(grid.identify_row(e.y)) if grid.identify_region(e.x,e.y) == "cell" else None)
+        grid.bind("<space>", lambda _e: toggle(grid.focus()))
+        versions.tkraise()
+
         def choose(_event=None):
             nonlocal selected
             choice = select.get()
             result.configure(state="normal")
-            if choice in options or selected is None:
+            if choice == "Select lines":
+                if not grid.get_children():
+                    for i in range(len(included)):
+                        refresh_row(i)
+                line_panel.tkraise()
+            else:
+                versions.tkraise()
+            if choice == "Select lines" or choice in options or selected is None:
                 result.delete("1.0", "end")
-                result.insert("1.0", options.get(choice, file["local"]).replace("\r\n", "\n"))
+                value = selected_text() if choice == "Select lines" else options.get(choice, file["local"])
+                result.insert("1.0", value.replace("\r\n", "\n"))
             if choice != "Edit result":
                 result.configure(state="disabled")
             selected = choice
@@ -65,6 +132,8 @@ def build(root, review, approve):
             if selected is None:
                 tabs.select(panel)
                 raise ValueError("Choose a resolution for " + file["path"])
+            if selected == "Select lines":
+                return selected_text()
             if selected in options:
                 return options[selected]
             text = result.get("1.0", "end-1c")

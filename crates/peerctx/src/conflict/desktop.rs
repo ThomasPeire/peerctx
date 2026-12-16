@@ -36,7 +36,7 @@ fn desktop_session() -> bool {
 
 pub(super) fn edit(review: &Review) -> Result<Option<Vec<String>>> {
     if !desktop_session() {
-        return terminal::edit(review);
+        return terminal::edit(review, None);
     }
     let dir = tempfile::tempdir()?;
     let input = dir.path().join("review.json");
@@ -53,11 +53,11 @@ pub(super) fn edit(review: &Review) -> Result<Option<Vec<String>>> {
             eprintln!(
                 "Python Tk or the graphical session is unavailable. Opening terminal review."
             );
-            return terminal::edit(review);
+            return terminal::edit(review, None);
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             eprintln!("Python 3 is unavailable. Opening terminal review.");
-            return terminal::edit(review);
+            return terminal::edit(review, None);
         }
         other => anyhow::bail!(
             "Could not finish the conflict window ({other:?}). Run `peerctx resolve --terminal`."
