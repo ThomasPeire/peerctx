@@ -25,6 +25,8 @@ Rules that hold in every language (naming concepts, comments, nesting) belong in
 | `peerctx stack build <stack>` | Regenerate the file after an update of peerctx |
 | `peerctx where` | Which stacks apply in the current project |
 
+For a request about architecture or clean code, start with principles. Use `peerctx bank show architecture` and `peerctx bank show code-style` for scenarios, and check existing interview answers and stack principles to avoid repeating questions. The formatting choices can resume later at `next`.
+
 Never edit `choices.toml` or the generated `.editorconfig` by hand.
 
 ## 1. Choices
@@ -44,6 +46,9 @@ Ask scenario questions, not abstract ones. Show two versions of the same code, o
 | Size | A 60-line method that validates, maps and saves. What do you do? |
 | Errors | Exception, result type, or guard clause with an early return, for an order that is not found |
 | Abstraction | A second implementation shows up. Interface now, or when the third one comes? |
+| Cognitive complexity | Compare guard clauses with extracting four private methods to satisfy a Sonar warning. Which C# version would pass review, and why? |
+| SOLID and contracts | An interface exposes both reading and saving. A read-only adapter throws `NotSupportedException` on save. What would you change for its callers? |
+| Boundaries | Two .NET feature slices share a validator. One now needs a different rule. Would you split the validator, extend it, or move the rule? |
 | Null and defaults | Nullable reference types, `!`, empty collections versus null |
 | Async | `async` all the way, `ConfigureAwait`, cancellation tokens |
 | Dependencies | Constructor injection, service locator, static helpers |
@@ -52,6 +57,8 @@ Ask scenario questions, not abstract ones. Show two versions of the same code, o
 | Comments | Which comment in the sample stays, which goes |
 
 Adjust the list to the stack; for .NET the table above fits. Go deeper where the person has strong views.
+
+Check your understanding on a fresh code sample before drafting. Ask what the person would keep as well as what they would change. Record stack-specific decisions in the principles; route language-independent preferences through the general interview and project agreements to the relevant scope. Only choices supported by the style bank generate settings in `.editorconfig`.
 
 Write `stacks/<stack>/principles.md`:
 

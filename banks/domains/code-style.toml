@@ -27,6 +27,20 @@ ask = "How do you handle errors: exceptions, result types, guard clauses, loggin
 
 [deepen]
 guidance = """
-Show two small versions of the same code and ask which one the person prefers and why. Explore
-how strict the person is with dead code, magic numbers, nesting depth and early returns."""
-saturated_when = "An agent writes code the person would not restyle."
+Use short before-and-after examples from the person's language. Ask which version they would approve.
+
+- Cognitive complexity: an analyzer flags a nested method. Four extracted helpers lower its score but scatter the business rule. What would you change, if anything? Ask whether a threshold is a review signal or a build rule for them.
+- Control flow: three guard clauses remove two nesting levels but split the success path from its cleanup. Which version is easier to verify?
+- Responsibility: billing calculations and invoice formatting live in one small class. What change would justify splitting it?
+- Extension: a third shipping method adds another switch case. When would separate implementations earn their cost?
+- Contracts: a read-only implementation throws on Save. What should callers be able to assume? Would you narrow the interface, change the abstraction, or keep it?
+- Dependencies: a refactor adds an interface for each of three internal services. Which boundary would help a caller or a test today?
+- Duplication: two similar blocks use different domain terms. What would convince you they express the same rule and should share an implementation?
+- Readability: a named expression could replace a comment explaining a special value. What meaning belongs in the name, and what rationale would you keep in the comment?
+- Side effects: calculating a price also saves it and sends an email. Which operations should a caller be able to run or test independently?
+- Safe refactoring: a bug fix touches a difficult method with little test coverage and apparently dead branches. What would you verify, refactor or defer in this review?
+
+Explore SOLID through the effect on callers and the reasons code changes. Ask what is a personal
+preference, what would block a merge, and where an exception makes sense. Keep any numeric limit
+in the person's own terms."""
+saturated_when = "On a fresh diff, the agent and the person agree on the important review findings, what can stay as written, and why an exception is acceptable."
