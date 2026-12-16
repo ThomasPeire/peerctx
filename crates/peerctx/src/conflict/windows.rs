@@ -3,9 +3,12 @@ use std::{
     os::windows::process::CommandExt,
     path::PathBuf,
     process::{Command, Stdio},
+    time::{Duration, Instant},
 };
 
 use anyhow::{Context, Result, ensure};
+
+use serde::{Deserialize, Serialize};
 
 use super::Review;
 use crate::{
@@ -43,6 +46,15 @@ pub(super) fn edit(review: &Review) -> Result<Option<Vec<String>>> {
     Ok(Some(serde_json::from_slice(&fs::read(output)?)?))
 }
 
+// The previous release wrote an array before attempting to show a tray balloon.
+// Only a marker for a rendered window suppresses a new notification.
+#[derive(Serialize, Deserialize, PartialEq)]
+struct ShownWindow {
+    content: PathBuf,
+    machine: String,
+    branch: String,
+}
+
 pub fn notify(paths: &Paths, config: &Config) -> Result<()> {
     let Some(exe) = std::env::var_os("PEERCTX_AUTOSYNC_EXE") else {
         return Ok(());
@@ -51,11 +63,16 @@ pub fn notify(paths: &Paths, config: &Config) -> Result<()> {
         .state_file
         .with_file_name("conflict-notification.json");
     let branch = publication::git(&config.content, &["symbolic-ref", "HEAD"])?;
-    let episode = (&config.content, &config.machine, branch);
+    let episode = ShownWindow {
+        content: config.content.clone(),
+        machine: config.machine.clone(),
+        branch,
+    };
     if fs::read(&marker)
         .ok()
-        .and_then(|b| serde_json::from_slice::<(PathBuf, String, String)>(&b).ok())
-        .is_some_and(|(path, machine, branch)| (&path, &machine, branch) == episode)
+        .and_then(|b| serde_json::from_slice::<ShownWindow>(&b).ok())
+        .as_ref()
+        == Some(&episode)
     {
         return Ok(());
     }
@@ -65,20 +82,33 @@ pub fn notify(paths: &Paths, config: &Config) -> Result<()> {
         exe.canonicalize()? == std::env::current_exe()?.canonicalize()?,
         "Scheduled executable changed"
     );
-    let mut notification = powershell(include_str!("notify.ps1"))?;
-    history::save_json(&marker, &episode)?;
-    let result = notification
+    let starting = tempfile::tempdir()?;
+    let rendered = starting.path().join("rendered");
+    let mut child = powershell(include_str!("notify.ps1"))?
         .env("PEERCTX_RESOLVER_EXE", &exe)
         .env("PEERCTX_NOTICE", &marker)
+        .env("PEERCTX_STARTING", starting.path())
+        .env("PEERCTX_RENDERED", &rendered)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .spawn();
-    if let Err(e) = result {
-        fs::remove_file(marker)?;
-        return Err(e).context("Could not start the Windows notification");
+        .spawn()
+        .context("Could not start the Windows notification")?;
+    let deadline = Instant::now() + Duration::from_secs(15);
+    loop {
+        if rendered.try_exists()? {
+            return history::save_json(&marker, &episode);
+        }
+        if let Some(status) = child.try_wait()? {
+            anyhow::bail!("Windows conflict notice exited before displaying a window ({status})");
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            anyhow::bail!("Windows did not confirm the conflict window appeared");
+        }
+        std::thread::sleep(Duration::from_millis(100));
     }
-    Ok(())
 }
 
 pub fn clear(paths: &Paths) {

@@ -137,12 +137,15 @@ class Probe {
     Run git @('-C', $first, 'push', $remote, 'HEAD')
     Add-Content (Join-Path $review $rulePath) 'Revision on the laptop.'
     Run git @('-C', $review, 'commit', '-am', 'Laptop revision')
+    # An unconfirmed v0.11.0 tray attempt must not suppress the new visible window.
+    $notice = Join-Path $env:LOCALAPPDATA 'peerctx/conflict-notification.json'
+    $legacy = @($review, 'machine-02', (Run git @('-C', $review, 'symbolic-ref', 'HEAD')))
+    [IO.File]::WriteAllText($notice, (ConvertTo-Json -InputObject $legacy))
     $localCommit = Run git @('-C', $review, 'rev-parse', 'HEAD')
     Start-ScheduledTask -TaskName $task
     $failure = Wait-ForStatus 'Latest attempt: .*pull: local and upstream commits diverged'
     Assert-TaskResult 1
     if (!$failure.Contains('peerctx resolve')) { throw 'Status is missing the resolver command' }
-    $notice = Join-Path $env:LOCALAPPDATA 'peerctx/conflict-notification.json'
     $stamp = (Get-Item -LiteralPath $notice).LastWriteTimeUtc
     Start-ScheduledTask -TaskName $task
     Start-Sleep -Seconds 2
@@ -150,7 +153,7 @@ class Probe {
     if ((Get-Item -LiteralPath $notice).LastWriteTimeUtc -ne $stamp) { throw 'Repeated conflict notification' }
 
     $drive = Join-Path $PSScriptRoot 'windows-conflict-window.ps1'
-    Run powershell.exe @('-NoProfile', '-STA', '-File', $drive, '-Cli', $alias)
+    Run powershell.exe @('-NoProfile', '-STA', '-File', $drive, '-Cli', $alias, '-FromNotice')
     if ((Run git @('-C', $review, 'rev-parse', 'HEAD')) -ne $localCommit) { throw 'Closing changed the local branch' }
     Run powershell.exe @('-NoProfile', '-STA', '-File', $drive, '-Cli', $alias, '-Publish')
     if (Test-Path -LiteralPath $notice) { throw 'Successful receiving did not clear the notification' }
