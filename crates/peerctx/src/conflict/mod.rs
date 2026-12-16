@@ -17,6 +17,7 @@ use crate::history;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod desktop;
 mod lines;
+mod regions;
 mod terminal;
 #[cfg(windows)]
 pub mod windows;
@@ -34,6 +35,7 @@ struct FileConflict {
     remote: String,
     combined: Option<String>,
     lines: Vec<lines::Line>,
+    regions: Vec<regions::Region>,
     #[serde(skip)]
     mode: String,
 }
@@ -237,6 +239,7 @@ fn preview(repo: &Path) -> Result<Review> {
         let combined = appended_rules(path, base.as_deref(), &ours, &theirs);
         let lines = lines::compare(&ours, &theirs);
         files.push(FileConflict {
+            regions: regions::compare(base.as_deref().unwrap_or_default(), &ours, &theirs),
             lines,
             path: path.into(),
             base,

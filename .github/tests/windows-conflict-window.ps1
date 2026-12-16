@@ -15,9 +15,20 @@ $start.CreateNoWindow = $true
 $start.RedirectStandardError = $true
 $process = $null
 if ($FromNotice) {
-    $notice = Named $ui::RootElement Children 'Shared context needs review - peerctx'
-    if (!$notice -or $notice.Current.IsOffscreen) { throw 'Scheduled conflict notice is not visible.' }
-    (Named $notice Descendants 'View conflict').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $manager = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime]
+    $deadline = (Get-Date).AddSeconds(15)
+    do {
+        $toast = $manager::History.GetHistory('ThomasPeire.peerctx') | Where-Object { $_.Tag -eq 'context' -and $_.Group -eq 'sync' }
+        if ($toast) { break }
+        Start-Sleep -Milliseconds 250
+    } while ((Get-Date) -lt $deadline)
+    if (!$toast) { throw 'Conflict notification missing from Windows notification history.' }
+    $xml = [xml]($toast.Content.GetXml())
+    $action = $xml.toast.actions.action
+    if ($action.content -ne 'View conflict' -or $action.activationType -ne 'protocol' -or $action.arguments -ne 'peerctx-resolve:review') {
+        throw 'Notification is missing its review action.'
+    }
+    Start-Process ([string]$action.arguments)
 } else {
     $process = [Diagnostics.Process]::Start($start)
     $errors = $process.StandardError.ReadToEndAsync()
@@ -33,16 +44,11 @@ try {
     if (!$window) { throw 'Conflict window did not appear.' }
     $button = 'Close'
     if ($Publish) {
-        $condition = [Windows.Automation.PropertyCondition]::new($ui::ControlTypeProperty, [Windows.Automation.ControlType]::ComboBox)
-        $choice = $window.FindFirst('Descendants', $condition)
-        $choice.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
-        $lines = Named $choice Descendants 'Select lines'
-        $lines.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
-        $boxes = [Windows.Automation.PropertyCondition]::new($ui::ControlTypeProperty, [Windows.Automation.ControlType]::CheckBox)
-        $rows = $window.FindAll('Descendants', $boxes)
-        $shared = @($rows | Where-Object { $_.Current.Name -match 'Revision on the devbox' })
-        if ($shared.Count -ne 1) { throw 'Missing numbered upstream line' }
-        $shared[0].GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+        (Named $window Descendants 'Use device').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        $edit = Named $window Descendants 'Merge result text'
+        $pattern = $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+        $pattern.SetValue($pattern.Current.Value.TrimEnd() + "`r`nRevision on the devbox.`r`n")
+        (Named $window Descendants 'Accept result').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
         $button = 'Save and publish'
     }
     (Named $window Descendants $button).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()

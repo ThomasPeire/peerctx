@@ -44,5 +44,8 @@ pub(super) fn manage(action: Autosync) -> Result<()> {
         Autosync::Run => unreachable!(),
     };
     print!("{}", scheduler(verb, &exe)?);
+    if verb == "disable" {
+        crate::conflict::windows::unregister()?;
+    }
     Ok(())
 }

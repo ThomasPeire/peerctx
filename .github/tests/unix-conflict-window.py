@@ -22,8 +22,18 @@ def exercise(mode):
                          {"path": "extra.md", "base": "", "local": "- A\n", "remote": "- B\n",
                           "combined": "- A\n- B\n"}]}
     for file in payload["files"]:
+        file["regions"] = [{"base": file["base"], "local": file["local"], "upstream": file["remote"], "changed": True,
+                            "left": [{"text": file["local"], "highlight": True}],
+                            "right": [{"text": file["remote"], "highlight": True}],
+                            "local_line": 1, "upstream_line": 1, "result": None}]
         file["lines"] = [{"local": 1, "upstream": None, "text": file["local"]},
                          {"local": None, "upstream": 1, "text": file["remote"]}]
+    if mode == "navigate":
+        first = payload["files"][0]["regions"][0]
+        payload["files"][0]["regions"].extend([
+            {"base": "same\n", "changed": False},
+            {**first, "base": "", "local": "", "upstream": "New", "result": None},
+        ])
     approved = []
     build(root, payload, approved.append)
     root.update()
@@ -32,6 +42,28 @@ def exercise(mode):
     if mode == "close":
         buttons["Close"].invoke()
         assert approved == []
+    elif mode == "navigate":
+        import tkinter.messagebox as messages
+        from unittest.mock import patch
+        visible = {w.cget("text"): w for w in widgets if isinstance(w, ttk.Button) and w.winfo_ismapped()}
+        visible["Use both"].invoke()
+        with patch.object(messages, "showerror") as warning:
+            visible["Save and publish"].invoke()
+            warning.assert_called_once()
+        assert approved == []
+        visible["Use upstream"].invoke()
+        visible["Previous change"].invoke()
+        visible["Save and publish"].invoke()
+        assert approved == [["Local\r\nUpstream\nsame\nNew", "- A\n- B\n"]], approved
+    elif mode == "three":
+        first = next(w for w in widgets if isinstance(w, ttk.Button) and w.cget("text") == "Use upstream" and w.winfo_ismapped())
+        first.invoke()
+        text = next(w for w in widgets if isinstance(w, tk.Text) and w.winfo_ismapped() and w.cget("state") == "normal")
+        text.insert("end-1c", "Reviewed\n")
+        root.update()
+        next(w for w in widgets if isinstance(w, ttk.Button) and w.cget("text") == "Accept result" and w.winfo_ismapped()).invoke()
+        buttons["Save and publish"].invoke()
+        assert approved == [["Upstream\r\nReviewed\r\n", "- A\n- B\n"]], approved
     elif mode == "lines":
         choice = next(w for w in widgets if isinstance(w, ttk.Combobox))
         choice.set("Select lines")
@@ -55,13 +87,15 @@ def exercise(mode):
         choice.set("Edit result")
         choice.event_generate("<<ComboboxSelected>>")
         root.update()
-        text = next(w for w in widgets if isinstance(w, tk.Text) and w.cget("state") == "normal")
+        text = next(w for w in widgets if isinstance(w, tk.Text) and w.winfo_ismapped() and w.cget("state") == "normal")
         assert text.get("1.0", "end-1c") == "Upstream\n"
         text.insert("end-1c", "Reviewed\n")
         buttons["Save and publish"].invoke()
         assert approved == [["Upstream\r\nReviewed\r\n", "- A\n- B\n"]], approved
 
 
+exercise("navigate")
+exercise("three")
 exercise("close")
 exercise("edit")
 exercise("lines")

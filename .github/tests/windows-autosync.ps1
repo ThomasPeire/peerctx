@@ -140,9 +140,9 @@ class Probe {
     Run git @('-C', $first, 'push', $remote, 'HEAD')
     Add-Content (Join-Path $review $rulePath) 'Revision on the laptop.'
     Run git @('-C', $review, 'commit', '-am', 'Laptop revision')
-    # An unconfirmed v0.11.0 tray attempt must not suppress the new visible window.
+    # A v0.12.0 window marker must not suppress the first native toast.
     $notice = Join-Path $env:LOCALAPPDATA 'peerctx/conflict-notification.json'
-    $legacy = @($linked.content, $linked.machine, (Run git @('-C', $review, 'symbolic-ref', 'HEAD')))
+    $legacy = @{content=$linked.content; machine=$linked.machine; branch=(Run git @('-C', $review, 'symbolic-ref', 'HEAD'))}
     [IO.File]::WriteAllText($notice, (ConvertTo-Json -InputObject $legacy))
     $localCommit = Run git @('-C', $review, 'rev-parse', 'HEAD')
     Start-ScheduledTask -TaskName $task
@@ -150,7 +150,7 @@ class Probe {
     Assert-TaskResult 1
     if (!$failure.Contains('peerctx resolve')) { throw 'Status is missing the resolver command' }
     $shown = Get-Content -Raw -LiteralPath $notice | ConvertFrom-Json
-    if ($shown -is [array] -or $shown.content -cne $linked.content) { throw 'Legacy tray attempt was not replaced by a rendered window marker' }
+    if ($shown.channel -ne 'windows-toast' -or $shown.content -cne $linked.content) { throw "No native notification was submitted. $failure" }
     $stamp = (Get-Item -LiteralPath $notice).LastWriteTimeUtc
     Start-ScheduledTask -TaskName $task
     Start-Sleep -Seconds 2
@@ -173,3 +173,9 @@ class Probe {
 }
 if (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue) { throw 'Task was not removed' }
 if (Test-Path -LiteralPath $launcher) { throw 'Managed launcher was not removed' }
+
+if (Test-Path -LiteralPath 'HKCU:\Software\Classes\peerctx-resolve') { throw 'Review protocol was not removed' }
+if (Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('Programs')) 'peerctx conflict review.lnk')) {
+    throw 'Review shortcut was not removed'
+}
+if (Test-Path -LiteralPath 'HKCU:\Software\Classes\AppUserModelId\ThomasPeire.peerctx') { throw 'Notification identity was not removed' }

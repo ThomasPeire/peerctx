@@ -1,0 +1,7 @@
+<toast activationType="protocol" launch="peerctx-resolve:review">
+  <visual><binding template="ToastGeneric">
+    <text>Shared context needs review</text>
+    <text>This device and the shared repository both have new commits.</text>
+  </binding></visual>
+  <actions><action content="View conflict" activationType="protocol" arguments="peerctx-resolve:review"/></actions>
+</toast>
