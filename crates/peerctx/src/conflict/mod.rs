@@ -14,12 +14,16 @@ use crate::{
 };
 
 use crate::history;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod desktop;
+mod terminal;
 #[cfg(windows)]
 pub mod windows;
 
 const MANUAL: &str =
     "Resolve this conflict with Git in the content checkout, then run `peerctx autosync run`.";
-pub const RECOVERY: &str = "On Windows, run `peerctx resolve` to review both versions. On other systems, reconcile the branches in the content checkout, then run `peerctx autosync run`.";
+pub const RECOVERY: &str =
+    "Run `peerctx resolve` to review both versions, or `peerctx resolve --terminal` over SSH.";
 
 #[derive(Serialize)]
 struct FileConflict {
@@ -341,14 +345,19 @@ fn save(repo: &Path, review: &Review, results: &[String]) -> Result<()> {
     Ok(())
 }
 
-pub fn run(paths: &Paths, print_only: bool) -> Result<()> {
+pub fn run(paths: &Paths, print_only: bool, terminal: bool) -> Result<()> {
     let config = Config::load(paths)?;
     let review = preview(&config.content)?;
     if print_only {
         println!("{}", serde_json::to_string_pretty(&review)?);
         return Ok(());
     }
-    if let Some(results) = edit(&review)? {
+    let decision = if terminal {
+        terminal::edit(&review)?
+    } else {
+        edit(&review)?
+    };
+    if let Some(results) = decision {
         let _lock = history::lock(paths, "sync.lock")?;
         let current = Config::load(paths)?;
         ensure!(
@@ -367,12 +376,10 @@ pub fn run(paths: &Paths, print_only: bool) -> Result<()> {
 #[cfg(windows)]
 use windows::edit;
 
-#[cfg(not(windows))]
-fn edit(_: &Review) -> Result<Option<Vec<String>>> {
-    anyhow::bail!(
-        "The conflict window requires Windows. Inspect with `peerctx resolve --preview`. {MANUAL}"
-    )
-}
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use desktop::edit;
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+use terminal::edit;
 
 #[cfg(test)]
 mod tests;

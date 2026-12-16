@@ -39,15 +39,22 @@ On v0.7.0 and earlier, an existing scheduler can run `git pull --no-rebase --ff-
 
 ## Resolve diverged commits
 
-Available after v0.10.0. When both devices have committed changes and a fast-forward pull stops, the managed Windows task shows a notification once. Click it or choose **View conflict** from the peerctx tray icon. The icon is available for two minutes. If you dismissed the notification or Windows silenced it, run:
+Available in v0.11.0 and later. When two devices commit changes and a fast-forward pull stops, the managed job can offer **View conflict** once. You can reopen the review at any time.
 
-```sh
-peerctx resolve
-```
+| Device | How to open the review |
+| --- | --- |
+| Windows | Click the notification, use the tray icon within two minutes, or run `peerctx resolve`. |
+| Linux desktop | Choose **View conflict** in the desktop notification or run `peerctx resolve`. Notifications need the graphical user's systemd manager and an action-capable `notify-send` and notification server. |
+| macOS | Choose **View conflict** in the peerctx dialog, or run `peerctx resolve` while signed in. **Later** dismisses the dialog. |
+| SSH or headless devbox | Run `peerctx resolve --terminal` in your session. Check `peerctx status` to see why receiving stopped. |
+
+On Linux and macOS the window uses Python 3 with Tk. Run `python3 -m tkinter` to check the installation. Use a Python with Tk on the scheduler's PATH for opening the window from an alert. If the desktop or Tk is unavailable, the CLI offers terminal review. Terminal review also works on Windows. The `edit` choice opens the executable named by `VISUAL` or `EDITOR`. The default is `vi` on Unix and Notepad on Windows. Confirm the result and the final publish prompt to send the merge.
+
+After upgrading an existing **peerctx-managed** Linux or macOS schedule, rerun `peerctx autosync enable` once to enable alerts. An externally managed job can opt in by setting `PEERCTX_DESKTOP_NOTICE=1` for `peerctx autosync run` in the user's graphical session. For an SSH-only devbox its existing timer is sufficient.
 
 The window fetches the latest upstream and lists the local commits that would be published. Open a file tab to compare the common base, this device and upstream. Choose a version or edit the result. Git combines independent edits, and peerctx proposes a combined result for rules appended to the same rule list. **Close** leaves both branches alone. **Save and publish** records the reviewed merge, publishes it and applies the shared context on this device. If another device pushes during review, the remote keeps its newer commit and the resolution stays local. Reopen the resolver to review the new changes.
 
-The window handles UTF-8 text conflicts in a clean checkout with Git 2.38 or newer. For a delete/edit conflict, a rename conflict or a binary file, use Git in the content checkout. On Linux and macOS, `peerctx resolve --preview` prints the same review data for supported conflicts. Complete the merge with Git and run `peerctx autosync run` afterward.
+The window handles UTF-8 text conflicts in a clean checkout with Git 2.38 or newer. For a delete/edit conflict, a rename conflict or a binary file, use Git in the content checkout. After resolving a structural conflict with Git, run `peerctx autosync run`. On every platform, `peerctx resolve --preview` prints the review as JSON.
 
 Offline pulls, uncommitted edits and hand-edited generated instructions have separate recovery steps in `peerctx status`. They do not trigger this notification.
 

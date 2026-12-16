@@ -148,7 +148,7 @@ pub(super) fn manage(paths: &Paths, action: Autosync) -> Result<()> {
             install(
                 &service,
                 &format!(
-                    "[Unit]\nDescription=Receive and apply peerctx content\n[Service]\nType=oneshot\nExecStart=\"{exe}\" autosync run\n"
+                    "[Unit]\nDescription=Receive and apply peerctx content\n[Service]\nType=oneshot\nEnvironment=PEERCTX_DESKTOP_NOTICE=1\nExecStart=\"{exe}\" autosync run\n"
                 ),
             )?;
             install(&timer, TIMER_BODY)?;

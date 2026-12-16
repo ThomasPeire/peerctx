@@ -28,7 +28,7 @@ peerctx rule publishing local
 peerctx rule publishing ask
 ```
 
-The preference stays on this computer, separately for each content worktree. If the destination file already has pending edits, peerctx saves the rule locally so you can review the whole file. For a new project scope, the commit includes both the scope definition and its first rule. Other staged files stay staged. If earlier commits would also be sent, peerctx lists them and asks first. After a rejected push, review `git status -sb`, resolve upstream access or divergence, and push the existing commit. A receiving computer with autosync enabled applies published rules on its next run.
+The preference stays on this computer, separately for each content worktree. If the destination file already has pending edits, peerctx saves the rule locally so you can review the whole file. For a new project scope, the commit includes both the scope definition and its first rule. Other staged files stay staged. If earlier commits would also be sent, peerctx lists them and asks first. After a rejected push, review `git status -sb`. For diverged commits in v0.11.0 or later, [open the conflict resolver](/guides/autosync/#resolve-diverged-commits). For an access error, restore Git access and retry the push. A receiving computer with autosync enabled applies published rules on its next run.
 
 ## Use the scope skill
 

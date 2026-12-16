@@ -15,6 +15,10 @@ Run `peerctx --version`. The command is available from v0.7.0. [Update the CLI](
 
 An existing instructions file or local edit can make `peerctx sync` skip that file and exit with an error. Other files may already have been written. On the affected computer, run `peerctx sync --dry-run` and look for the path marked `conflict`. [Back up and import the instructions you want to keep](/getting-started/#i-already-have-instructions), then run the preview and sync again. The `--force` option authorizes overwriting conflicting files across that sync.
 
+## Autosync says the commits diverged
+
+In v0.11.0 and later, open `peerctx resolve` on the affected device, or use `peerctx resolve --terminal` over SSH. Review both versions and the outgoing commits before choosing **Save and publish**. See [Resolve diverged commits](/guides/autosync/#resolve-diverged-commits).
+
 ## A rule is missing on the other computer
 
 | Where | Check | What to do |

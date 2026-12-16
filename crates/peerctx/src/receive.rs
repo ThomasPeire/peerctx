@@ -5,6 +5,10 @@ use std::process::{Command, Stdio};
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::config::{Config, Paths};
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use crate::conflict::desktop as notifications;
+#[cfg(windows)]
+use crate::conflict::windows as notifications;
 use crate::history::History;
 
 #[derive(Debug)]
@@ -134,9 +138,9 @@ pub fn run(paths: &Paths, config: &Config, history: &mut History) -> Result<()> 
     };
     if let Err(e) = pull() {
         let recovery = if e.is::<Diverged>() {
-            #[cfg(windows)]
-            if let Err(error) = crate::conflict::windows::notify(paths, config) {
-                eprintln!("Windows notification unavailable: {error:#}");
+            #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+            if let Err(error) = notifications::notify(paths, config) {
+                eprintln!("Desktop notification unavailable: {error:#}");
             }
             crate::conflict::RECOVERY
         } else {
@@ -145,8 +149,8 @@ pub fn run(paths: &Paths, config: &Config, history: &mut History) -> Result<()> 
         history.fail(paths, &e, recovery)?;
         return Err(e.context(recovery));
     }
-    #[cfg(windows)]
-    crate::conflict::windows::clear(paths);
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    notifications::clear(paths);
     let upstream = git(
         repo,
         &[
