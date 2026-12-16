@@ -1,10 +1,4 @@
-use std::{
-    fs,
-    os::windows::process::CommandExt,
-    path::PathBuf,
-    process::{Command, Stdio},
-    time::{Duration, Instant},
-};
+use std::{fs, os::windows::process::CommandExt, path::PathBuf, process::Command};
 
 use anyhow::{Context, Result, ensure};
 
@@ -22,7 +16,14 @@ fn powershell(script: &str) -> Result<Command> {
         Command::new(PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"));
     command
         .creation_flags(0x08000000) // CREATE_NO_WINDOW
-        .args(["-NoProfile", "-NonInteractive", "-STA", "-Command", script]);
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-STA",
+            "-Command",
+            "& ([ScriptBlock]::Create($env:PEERCTX_WINDOW_SCRIPT))",
+        ])
+        .env("PEERCTX_WINDOW_SCRIPT", script);
     Ok(command)
 }
 
@@ -46,10 +47,10 @@ pub(super) fn edit(review: &Review) -> Result<Option<Vec<String>>> {
     Ok(Some(serde_json::from_slice(&fs::read(output)?)?))
 }
 
-// The previous release wrote an array before attempting to show a tray balloon.
-// Only a marker for a rendered window suppresses a new notification.
+// Distinguish Notification Center submissions from both older marker formats.
 #[derive(Serialize)]
-struct ShownWindow {
+struct Notification {
+    channel: &'static str,
     content: PathBuf,
     machine: String,
     branch: String,
@@ -63,16 +64,17 @@ pub fn notify(paths: &Paths, config: &Config) -> Result<()> {
         .state_file
         .with_file_name("conflict-notification.json");
     let branch = publication::git(&config.content, &["symbolic-ref", "HEAD"])?;
-    let episode = ShownWindow {
+    let episode = Notification {
+        channel: "windows-toast",
         content: config.content.clone(),
         machine: config.machine.clone(),
         branch,
     };
-    let rendered_window = serde_json::to_value(&episode)?;
+    let notification = serde_json::to_value(&episode)?;
     if fs::read(&marker)
         .ok()
         .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
-        == Some(rendered_window)
+        == Some(notification)
     {
         return Ok(());
     }
@@ -82,39 +84,47 @@ pub fn notify(paths: &Paths, config: &Config) -> Result<()> {
         exe.canonicalize()? == std::env::current_exe()?.canonicalize()?,
         "Scheduled executable changed"
     );
-    let starting = tempfile::tempdir()?;
-    let rendered = starting.path().join("rendered");
-    let mut child = powershell(include_str!("notify.ps1"))?
+    let submitted = powershell(include_str!("notify.ps1"))?
         .env("PEERCTX_RESOLVER_EXE", &exe)
-        .env("PEERCTX_NOTICE", &marker)
-        .env("PEERCTX_STARTING", starting.path())
-        .env("PEERCTX_RENDERED", &rendered)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .context("Could not start the Windows notification")?;
-    let deadline = Instant::now() + Duration::from_secs(15);
-    loop {
-        if rendered.try_exists()? {
-            return history::save_json(&marker, &episode);
-        }
-        if let Some(status) = child.try_wait()? {
-            anyhow::bail!("Windows conflict notice exited before displaying a window ({status})");
-        }
-        if Instant::now() >= deadline {
-            let _ = child.kill();
-            let _ = child.wait();
-            anyhow::bail!("Windows did not confirm the conflict window appeared");
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
+        .env("PEERCTX_TOAST_MODE", "show")
+        .output()
+        .context("Could not submit the Windows notification")?;
+    ensure!(
+        submitted.status.success(),
+        "Could not submit the conflict notification: {}",
+        String::from_utf8_lossy(&submitted.stderr).trim()
+    );
+    history::save_json(&marker, &episode)
 }
 
 pub fn clear(paths: &Paths) {
-    let _ = fs::remove_file(
-        paths
-            .state_file
-            .with_file_name("conflict-notification.json"),
+    let marker = paths
+        .state_file
+        .with_file_name("conflict-notification.json");
+    if marker.is_file() {
+        let removed = powershell(include_str!("notify.ps1")).and_then(|mut cmd| {
+            Ok(cmd
+                .env("PEERCTX_TOAST_MODE", "clear")
+                .output()?
+                .status
+                .success())
+        });
+        if matches!(removed, Ok(true)) {
+            let _ = fs::remove_file(marker);
+        }
+    }
+}
+
+pub fn unregister() -> Result<()> {
+    let paths = Paths::from_env()?;
+    clear(&paths);
+    let status = powershell(include_str!("notify.ps1"))?
+        .env("PEERCTX_TOAST_MODE", "unregister")
+        .output()?;
+    ensure!(
+        status.status.success(),
+        "Could not remove notification registration: {}",
+        String::from_utf8_lossy(&status.stderr).trim()
     );
+    Ok(())
 }

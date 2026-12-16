@@ -4,6 +4,120 @@ import sys
 from pathlib import Path
 
 
+def merge_view(parent, file):
+    from tkinter import Text, ttk
+    from tkinter.scrolledtext import ScrolledText
+
+    regions = file["regions"]
+    changes = [r for r in regions if r["changed"]]
+    values = [r["result"] for r in changes]
+    reviewed = [v is not None for v in values]
+    at = next((i for i, done in enumerate(reviewed) if not done), 0)
+    frame = ttk.Frame(parent)
+    bar = ttk.Frame(frame)
+    bar.pack(fill="x")
+    previous = ttk.Button(bar, text="Previous change", command=lambda: move(-1))
+    following = ttk.Button(bar, text="Next change", command=lambda: move(1))
+    previous.pack(side="left")
+    following.pack(side="left")
+    ttk.Button(bar, text="Use both", command=lambda: accept(3)).pack(side="left")
+    progress = ttk.Label(bar, padding=6)
+    progress.pack(side="left")
+    body = ttk.Frame(frame)
+    body.pack(fill="both", expand=True)
+    body.rowconfigure(0, weight=1)
+    boxes = []
+    for i, (heading, action, color) in enumerate((
+        ("This device", "Use device", "#fbe8e6"),
+        ("Merge result", "Accept result", "white"),
+        ("Upstream", "Use upstream", "#def3e7"),
+    )):
+        body.columnconfigure(i, weight=1, uniform="pane")
+        col = ttk.LabelFrame(body, text=heading)
+        col.grid(row=0, column=i, sticky="nsew", padx=2)
+        ttk.Button(col, text=action, command=lambda side=i: accept(side)).pack(fill="x")
+        box = ScrolledText(col, width=1, height=6, wrap="word", undo=i == 1,
+                           background="white", foreground="#162020", font="TkFixedFont")
+        box.pack(fill="both", expand=True)
+        box.tag_configure("change", background=color)
+        boxes.append(box)
+    base = Text(frame, height=3, width=1, font="TkFixedFont")
+    ttk.Button(frame, text="Common ancestor of this change",
+               command=lambda: base.pack_forget() if base.winfo_manager() else base.pack(fill="x")).pack(anchor="w")
+
+    def fill(box, text, editable=False):
+        box.configure(state="normal")
+        box.delete("1.0", "end")
+        box.insert("1.0", text.replace("\r\n", "\n"))
+        box.edit_reset()
+        box.edit_modified(False)
+        if not editable:
+            box.configure(state="disabled")
+
+    def update_progress():
+        status = "Reviewed" if reviewed[at] else "Needs review"
+        progress.configure(text=f"Change {at + 1} of {len(changes)}     {status}     {reviewed.count(False)} remaining")
+
+    def remember():
+        if boxes[1].edit_modified():
+            value = boxes[1].get("1.0", "end-1c")
+            r = changes[at]
+            values[at] = value.replace("\n", "\r\n") if "\r\n" in r["local"] + r["base"] else value
+            boxes[1].edit_modified(False)
+            reviewed[at] = False
+            update_progress()
+
+    def refresh():
+        r = changes[at]
+        for box, side in ((boxes[0], "left"), (boxes[2], "right")):
+            box.configure(state="normal")
+            box.delete("1.0", "end")
+            for span in r[side]:
+                box.insert("end", span["text"], ("change",) if span["highlight"] else ())
+            box.configure(state="disabled")
+        fill(boxes[1], r["base"] if values[at] is None else values[at], True)
+        fill(base, r["base"])
+        previous.configure(state="normal" if at else "disabled")
+        following.configure(state="normal" if at + 1 < len(changes) else "disabled")
+        update_progress()
+
+    def move(step):
+        nonlocal at
+        remember()
+        at += step
+        refresh()
+
+    def accept(side):
+        remember()
+        r = changes[at]
+        if side == 3:
+            separator = ""
+            if r["local"] and r["upstream"] and not r["local"].endswith("\n"):
+                separator = "\r\n" if "\r\n" in r["local"] + r["base"] else "\n"
+            values[at] = r["local"] + separator + r["upstream"]
+        elif side != 1:
+            values[at] = r["local" if side == 0 else "upstream"]
+        elif values[at] is None:
+            values[at] = r["base"]
+        reviewed[at] = True
+        refresh()
+
+    def read():
+        nonlocal at
+        remember()
+        if False in reviewed:
+            at = reviewed.index(False)
+            refresh()
+            raise ValueError(f"Review change {at + 1} in {file['path']} before publishing.")
+        results = iter(values)
+        return "".join(next(results) if r["changed"]
+                       else r["base"] for r in regions)
+
+    boxes[1].bind("<<Modified>>", lambda _: remember())
+    refresh()
+    return frame, read
+
+
 def build(root, review, approve):
     from tkinter import messagebox, ttk
     from tkinter.scrolledtext import ScrolledText
@@ -32,7 +146,10 @@ def build(root, review, approve):
     def add_file(file):
         panel = ttk.Frame(tabs)
         tabs.add(panel, text=file["path"])
-        compare = ttk.Frame(panel)
+        mode_bar = ttk.Frame(panel)
+        mode_bar.pack(fill="x")
+        classic = ttk.Frame(panel)
+        compare = ttk.Frame(classic)
         compare.pack(fill="both", expand=True)
         compare.columnconfigure(0, weight=1)
         compare.rowconfigure(0, weight=1)
@@ -47,10 +164,11 @@ def build(root, review, approve):
         options = {"Keep this device": file["local"], "Keep upstream": file["remote"]}
         if file["combined"] is not None:
             options["Combine appended rules"] = file["combined"]
-        select = ttk.Combobox(panel, state="readonly", values=[*options, "Select lines", "Edit result"])
+        merge, read_merge = merge_view(panel, file)
+        select = ttk.Combobox(mode_bar, state="readonly", values=["Three-way merge", *options, "Select lines", "Edit result"])
         select.pack(fill="x", pady=4)
-        ttk.Label(panel, text="Result to save").pack(anchor="w")
-        result = ScrolledText(panel, wrap="word", height=5, state="disabled", undo=True)
+        ttk.Label(classic, text="Result to save").pack(anchor="w")
+        result = ScrolledText(classic, wrap="word", height=5, state="disabled", undo=True)
         result.pack(fill="both", expand=True)
         selected = None
 
@@ -112,6 +230,13 @@ def build(root, review, approve):
         def choose(_event=None):
             nonlocal selected
             choice = select.get()
+            if choice == "Three-way merge":
+                classic.pack_forget()
+                merge.pack(fill="both", expand=True)
+                selected = choice
+                return
+            merge.pack_forget()
+            classic.pack(fill="both", expand=True)
             result.configure(state="normal")
             if choice == "Select lines":
                 if not grid.get_children():
@@ -129,6 +254,12 @@ def build(root, review, approve):
             selected = choice
 
         def read():
+            if selected == "Three-way merge":
+                try:
+                    return read_merge()
+                except ValueError:
+                    tabs.select(panel)
+                    raise
             if selected is None:
                 tabs.select(panel)
                 raise ValueError("Choose a resolution for " + file["path"])
@@ -140,9 +271,8 @@ def build(root, review, approve):
             return text.replace("\n", "\r\n") if "\r\n" in file["local"] else text
 
         select.bind("<<ComboboxSelected>>", choose)
-        if file["combined"] is not None:
-            select.set("Combine appended rules")
-            choose()
+        select.set("Combine appended rules" if file["combined"] is not None else "Three-way merge")
+        choose()
         return read
 
     for file in review["files"]:
