@@ -23,6 +23,19 @@ ask = "How do you record design decisions (ADRs, docs, issues)?"
 
 [deepen]
 guidance = """
-Ask about a system the person designed and what they would do differently. Explore views on
-abstraction, interfaces, dependency injection, CQRS, events, API design and observability."""
-saturated_when = "An agent can propose a design for a new feature that the person would approve."
+Start with a design the person has worked on. Pick a scenario that resembles a decision they actually make.
+
+- Module boundaries: two vertical slices validate the same field today. One client's rules may change next quarter. Where would you put the validation now?
+- Deployment: an expensive report slows down checkout. Would you tune the query, move the work to a background job, or give reporting its own service? What measurement would change your choice?
+- Data ownership: support needs one view across orders and refunds. Which module owns the data and how fresh must the view be?
+- Consistency: an order is committed but its confirmation event fails to publish. What should the customer see? Follow up with a duplicate delivery.
+- Contracts: a mobile client will use the old API for another month. How would you roll out a required field and keep rollback possible?
+- Dependencies: replacing a payment provider is plausible but unplanned. Where would you introduce a boundary now, and what would you leave concrete?
+- Operations: a request crosses three services and occasionally times out. What evidence would you want on call before adding a retry?
+- Constraints: a solution must serve ten times the traffic with the same team. Which latency, cost or maintenance constraint would you measure first?
+- Access boundaries: a background export serves several tenants. Where should it enforce tenant access, and how would you verify that boundary when a new entry point is added?
+- Design decisions: a teammate proposes CQRS for a mostly CRUD feature. What would justify the extra moving parts? What would you record so the next team can revisit the decision?
+
+Follow up one question at a time. Ask for the chosen design, its cost, and a change in constraints
+that would make another design preferable. Separate personal defaults from constraints of that project."""
+saturated_when = "Given a fresh feature and its constraints, the agent can propose boundaries, a data flow and a failure strategy, explain one rejected alternative, and the person confirms the reasoning."

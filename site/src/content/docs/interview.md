@@ -22,6 +22,12 @@ The interview covers 23 domains, such as identity, values, communication, autono
 
 The interview goes breadth first: every domain to depth 1 before going deeper anywhere, unless you want otherwise. Some domains are optional and only offered.
 
+## Explore architecture and clean code
+
+Ask your agent, “Interview me about architecture and clean code. Start with a design decision.” You can go straight to that topic. For example, the agent might ask when two features should share validation, how to recover from a failed event, or whether splitting a method to reduce cognitive complexity makes the code easier to review. After exploring trade-offs, try a fresh example and compare the agent's review with yours.
+
+You can inspect the prompts with `peerctx bank show architecture` and `peerctx bank show code-style`. General answers feed your context and profile through distillation. In a C# style interview, stack-specific guidance goes in `stacks/dotnet/principles.md` for agents working in scopes that use that stack. Formatting choices such as indentation generate `.editorconfig` settings. A rule for just one project belongs in its scope.
+
 ## Resume
 
 Stop whenever you like. `peerctx coverage` shows per domain what is known, the missing facts, open threads and the next domain. The next session reads it and continues without asking twice.

@@ -62,6 +62,14 @@ When the person asks to refresh, or `coverage` shows `stale_answers`:
 
 **Respect boundaries.** Optional domains (`optional: true`) are offered, never pressed. If the person does not want to answer, move on and do not ask again in this session. Never ask for secrets, passwords or confidential details of employers or clients.
 
+### Architecture and clean code
+
+For a focused design interview, go straight to `peerctx bank show architecture` or `peerctx bank show code-style`. Read the existing answers for that domain first. Use the scenarios in its deepening guidance to explore unfamiliar decisions. If someone says “SOLID” or quotes a complexity limit, ask them to review a small example where applying it has a cost. On a later turn, change one constraint and see whether the answer changes.
+
+Before marking the domain saturated, try the recorded preferences on one fresh design or diff. Explain what you would approve, what you would ask to change, and why. Invite the person to correct the prediction. Record their correction or leave an open thread if the distinction is still unclear.
+
+General principles reach agents through `peerctx-distill`: frequent instructions belong in `context/`, detailed examples in `profile/`. If an answer describes a team policy or a constraint of one project, confirm its scope before proposing to put it in that project's context.
+
 ## Recording
 
 After every answer:
