@@ -16,6 +16,7 @@ use crate::{
 use crate::history;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod desktop;
+mod lines;
 mod terminal;
 #[cfg(windows)]
 pub mod windows;
@@ -32,6 +33,7 @@ struct FileConflict {
     local: String,
     remote: String,
     combined: Option<String>,
+    lines: Vec<lines::Line>,
     #[serde(skip)]
     mode: String,
 }
@@ -233,7 +235,9 @@ fn preview(repo: &Path) -> Result<Review> {
         );
         let base = before.map(|(_, text)| text);
         let combined = appended_rules(path, base.as_deref(), &ours, &theirs);
+        let lines = lines::compare(&ours, &theirs);
         files.push(FileConflict {
+            lines,
             path: path.into(),
             base,
             local: ours,
@@ -345,7 +349,7 @@ fn save(repo: &Path, review: &Review, results: &[String]) -> Result<()> {
     Ok(())
 }
 
-pub fn run(paths: &Paths, print_only: bool, terminal: bool) -> Result<()> {
+pub fn run(paths: &Paths, print_only: bool, terminal: bool, editor: Option<&Path>) -> Result<()> {
     let config = Config::load(paths)?;
     let review = preview(&config.content)?;
     if print_only {
@@ -353,7 +357,7 @@ pub fn run(paths: &Paths, print_only: bool, terminal: bool) -> Result<()> {
         return Ok(());
     }
     let decision = if terminal {
-        terminal::edit(&review)?
+        terminal::edit(&review, editor)?
     } else {
         edit(&review)?
     };
@@ -379,7 +383,9 @@ use windows::edit;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use desktop::edit;
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-use terminal::edit;
+fn edit(review: &Review) -> Result<Option<Vec<String>>> {
+    terminal::edit(review, None)
+}
 
 #[cfg(test)]
 mod tests;

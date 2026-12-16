@@ -108,6 +108,9 @@ enum Command {
         /// Review in the terminal, including over SSH.
         #[arg(long, conflicts_with = "preview")]
         terminal: bool,
+        /// Editor executable for terminal edits, for example nano or vim.
+        #[arg(long, requires = "terminal")]
+        editor: Option<PathBuf>,
     },
     /// Show which layers are active on this machine and the state of every generated file.
     Status,
@@ -169,8 +172,12 @@ fn run(cli: Cli) -> Result<ExitCode> {
             here,
         } => sync(&paths, dry_run, force, here),
         Command::Autosync(command) => autosync::run(&paths, command).map(|()| ExitCode::SUCCESS),
-        Command::Resolve { preview, terminal } => {
-            conflict::run(&paths, preview, terminal).map(|()| ExitCode::SUCCESS)
+        Command::Resolve {
+            preview,
+            terminal,
+            editor,
+        } => {
+            conflict::run(&paths, preview, terminal, editor.as_deref()).map(|()| ExitCode::SUCCESS)
         }
         Command::Status => status(&paths),
         Command::Where => where_(&paths),

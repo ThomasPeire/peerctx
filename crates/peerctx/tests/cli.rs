@@ -1921,8 +1921,45 @@ fn terminal_resolver_requires_approval_to_publish_and_apply() {
         assert_eq!(git(&second, &["rev-parse", "HEAD"]), old_local);
         assert_eq!(git(&remote, &["rev-parse", "HEAD"]), old_remote);
     }
-    let published =
-        receiver.interactive(&second, &["resolve", "--terminal"], "upstream\nyes\nyes\n");
+    // Exercise both ways to choose an editor, including executable paths containing spaces.
+    use std::os::unix::fs::PermissionsExt;
+    let editor = receiver.home().join("test editor");
+    fs::write(
+        &editor,
+        "#!/bin/sh\nprintf 'custom editor result' > \"$1\"\n",
+    )
+    .unwrap();
+    fs::set_permissions(&editor, fs::Permissions::from_mode(0o755)).unwrap();
+    let editor = editor.to_str().unwrap();
+    for (args, answers) in [
+        (
+            vec!["resolve", "--terminal", "--editor", editor],
+            "edit\nyes\nno\n".to_string(),
+        ),
+        (
+            vec!["resolve", "--terminal"],
+            format!("edit\n{editor}\nyes\nno\n"),
+        ),
+    ] {
+        let run = receiver.interactive(&second, &args, &answers);
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert!(stdout(&run).contains("custom editor result"));
+        assert_eq!(git(&second, &["rev-parse", "HEAD"]), old_local);
+    }
+    let published = receiver.interactive(
+        &second,
+        &["resolve", "--terminal"],
+        "lines\nyes\nyes\nyes\nyes\n",
+    );
+    assert!(
+        receiver
+            .read(".claude/CLAUDE.md")
+            .contains("Laptop choice.")
+    );
     assert!(
         published.status.success(),
         "{}",

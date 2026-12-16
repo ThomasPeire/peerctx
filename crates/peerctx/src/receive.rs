@@ -140,7 +140,9 @@ pub fn run(paths: &Paths, config: &Config, history: &mut History) -> Result<()> 
         let recovery = if e.is::<Diverged>() {
             #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
             if let Err(error) = notifications::notify(paths, config) {
-                eprintln!("Desktop notification unavailable: {error:#}");
+                let reason = anyhow::anyhow!("{e:#}. Desktop notification unavailable: {error:#}");
+                history.fail(paths, &reason, crate::conflict::RECOVERY)?;
+                return Err(reason.context(crate::conflict::RECOVERY));
             }
             crate::conflict::RECOVERY
         } else {
