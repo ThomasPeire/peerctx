@@ -1,13 +1,19 @@
-use std::{fs, os::windows::process::CommandExt, path::PathBuf, process::Command};
+use std::{
+    fs,
+    io::Write,
+    os::windows::process::CommandExt,
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 use anyhow::{Context, Result, ensure};
 
 use serde::Serialize;
 
 use windows::{
-    Data::Xml::Dom::XmlDocument,
+    Data::Xml::Dom::{XmlDocument, XmlElement},
     UI::Notifications::{NotificationSetting, ToastNotification, ToastNotificationManager},
-    core::{HRESULT, init_mta},
+    core::{HRESULT, Interface, init_mta},
 };
 
 use super::Review;
@@ -39,13 +45,42 @@ fn check_notification_setting(setting: windows::core::Result<NotificationSetting
     anyhow::bail!("Windows notifications are {reason}. Check notification settings.")
 }
 
-fn submit_toast() -> Result<()> {
+// The same pear that Peerhub uses for its notifications. Keep it available to
+// Notification Center after the scheduled process has exited.
+const ICON: &[u8] = include_bytes!("notification-pear.png");
+const ICON_NAME: &str = "notification-pear.png";
+
+fn install_icon(path: &Path) -> Result<()> {
+    match fs::read(path) {
+        Ok(existing) => {
+            ensure!(
+                existing == ICON,
+                "A different file exists at {}",
+                path.display()
+            );
+            return Ok(());
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+        Err(e) => return Err(e.into()),
+    }
+    let mut temp =
+        tempfile::NamedTempFile::new_in(path.parent().context("missing icon directory")?)?;
+    temp.write_all(ICON)?;
+    temp.persist_noclobber(path)?;
+    Ok(())
+}
+
+fn submit_toast(icon_uri: &str) -> Result<()> {
     init_mta()?;
     let notifier = ToastNotificationManager::CreateToastNotifierWithId(&APP_ID.into())
         .context("Could not open the peerctx notification channel")?;
     check_notification_setting(notifier.Setting())?;
     let xml = XmlDocument::new()?;
     xml.LoadXml(&include_str!("toast.xml").into())?;
+    let image: XmlElement = xml
+        .SelectSingleNode(&"/toast/visual/binding/image".into())?
+        .cast()?;
+    image.SetAttribute(&"src".into(), &icon_uri.into())?;
     let toast = ToastNotification::CreateToastNotification(&xml)?;
     toast.SetTag(&TOAST_TAG.into())?;
     toast.SetGroup(&TOAST_GROUP.into())?;
@@ -128,8 +163,11 @@ pub fn notify(paths: &Paths, config: &Config) -> Result<()> {
         exe.canonicalize()? == std::env::current_exe()?.canonicalize()?,
         "Scheduled executable changed"
     );
+    let icon = paths.state_file.with_file_name(ICON_NAME);
+    install_icon(&icon)?;
     let registration = powershell(include_str!("notify.ps1"))?
         .env("PEERCTX_RESOLVER_EXE", &exe)
+        .env("PEERCTX_TOAST_ICON", &icon)
         .env("PEERCTX_TOAST_MODE", "register")
         .env("PEERCTX_TOAST_ID", APP_ID)
         .output()
@@ -139,7 +177,8 @@ pub fn notify(paths: &Paths, config: &Config) -> Result<()> {
         "Could not register the peerctx notification identity: {}",
         String::from_utf8_lossy(&registration.stderr).trim()
     );
-    submit_toast()?;
+    let icon_uri = std::str::from_utf8(&registration.stdout)?.trim();
+    submit_toast(icon_uri)?;
     history::save_json(&marker, &episode)
 }
 
@@ -175,6 +214,10 @@ pub fn unregister() -> Result<()> {
         "Could not remove notification registration: {}",
         String::from_utf8_lossy(&status.stderr).trim()
     );
+    let icon = paths.state_file.with_file_name(ICON_NAME);
+    if fs::read(&icon).is_ok_and(|bytes| bytes == ICON) {
+        fs::remove_file(icon)?;
+    }
     Ok(())
 }
 

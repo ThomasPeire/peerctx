@@ -2,6 +2,7 @@
   <visual><binding template="ToastGeneric">
     <text>Peerctx</text>
     <text>Sync paused. Review the changes from this device and the shared repository.</text>
+    <image placement="appLogoOverride" alt="Peerctx" hint-crop="circle"/>
   </binding></visual>
   <actions><action content="View conflict" activationType="protocol" arguments="peerctx-resolve:review"/></actions>
 </toast>
