@@ -1,7 +1,7 @@
 ---
 title: peerctx
 description: Eén bron van context voor je coding agents, globaal, per machine, per opdracht en per project.
-lastUpdated: 2026-12-14
+lastUpdated: 2026-12-16
 ---
 
 peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werkt en je codestijl. De inhoud staat in een eigen, privé content-repo. peerctx schrijft ze voor elke agent op elke machine, gefilterd op wat die machine mag zien.
@@ -29,7 +29,7 @@ peerctx geeft elke agent dezelfde basiscontext: wie je bent, hoe hij met je werk
 
 ## Gevoeligheid
 
-Elk contextbestand heeft een niveau: `public` < `professional` < `private`. Elke opdracht zegt tot welk niveau ze mag zien (`disclosure`). Het globale bestand op een machine geldt in elke map, dus het volgt de strengste opdracht van die machine. Een werklaptop met een klant (`professional`) krijgt zo nooit je privécontext.
+Elk contextbestand heeft een niveau: `public` < `professional` < `private`. Elke opdracht zegt tot welk niveau ze mag zien (`disclosure`). Het globale bestand op een machine geldt in elke map, dus het volgt de strengste opdracht van die machine. Bij `professional` blijven privécontext en privéprofielbestanden buiten de gegenereerde uitvoer. Een kloon van de volledige content-repo bevat wel de bronbestanden en hun Git-geschiedenis. Zie de [werklaptopgids](https://peerctx.thomaspeire.be/guides/work-laptop/).
 
 ## Eigendom van bestanden
 

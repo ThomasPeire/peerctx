@@ -38,7 +38,7 @@ Files
 
 - **One source.** Context lives in one repo of your own, in plain Markdown, under version control. The files the agents read are generated and never edited by hand.
 - **Layers.** Global context, machine notes, engagement rules, stack principles and project scopes. The narrowest layer wins.
-- **Sensitivity.** Each context file is `public`, `professional` or `private`. Each engagement (yourself, your own company, each client) says how much it may see. A laptop used for a client never gets your private context.
+- **Sensitivity.** Each context file is `public`, `professional` or `private`. Each engagement (yourself, your own company, each client) says how much it may see. With a professional disclosure level, peerctx omits private context and profile files from the generated output. Cloning the full content repo still puts its source files and Git history on the laptop. For a device that may store only approved files, use a [separate work repo with clean history](https://peerctx.thomaspeire.be/guides/work-laptop/).
 - **Safe by default.** peerctx tracks the hash of every file it writes. It never overwrites a file it did not write, or one you edited by hand. That is a conflict until you pass `--force`.
 - **Agent-neutral.** Claude Code, Codex and Antigravity today. An agent is a set of file paths, so adding one is cheap.
 

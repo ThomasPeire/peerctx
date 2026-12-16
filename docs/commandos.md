@@ -1,7 +1,7 @@
 ---
 title: Commando's
 description: De commando's van de peerctx-CLI.
-lastUpdated: 2026-12-15
+lastUpdated: 2026-12-16
 ---
 
 | Commando | Doet |
@@ -11,8 +11,10 @@ lastUpdated: 2026-12-15
 | `peerctx machine add <naam> --engagement … --agent …` | Registreert een toestel in de content-repo |
 | `peerctx machine list` / `peerctx machine report` | Overzicht van agents, opdrachten en laatst bevestigde toepassing per toestel. Met `report` bewaar je de lokale bevestiging om te delen (v0.9.0+) |
 | `peerctx rule add "<regel>" [--target global\|machine\|project]` | Toont het doelbestand en de toe te voegen regels vóór het opslaan (v0.9.0+) |
+| `peerctx rule publishing [auto\|local\|ask]` | Zonder argument zie je de instelling voor deze checkout. Kies hoe goedgekeurde regels worden opgeslagen en gepubliceerd. Zie [automatisch publiceren](../site/src/content/docs/guides/project-rule.md#publish-approved-rules-automatically) (v0.10.0+) |
 | `peerctx autosync enable/status/disable` | Stelt automatisch ontvangen in, toont de taak of verwijdert de beheerde taak (v0.8.0+) |
 | `peerctx autosync run` | Doet een fast-forward pull en past de regels toe |
+| `peerctx resolve` | Opent de [conflictoplosser](../site/src/content/docs/guides/autosync.md#resolve-diverged-commits) voor uiteenlopende commits (v0.11.0+). Gebruik `--preview` voor een JSON-voorbeeld of `--terminal` voor review via SSH. Vanaf v0.12.0 kies je een editor met `--terminal --editor nano`. |
 | `peerctx init --content <map> --machine <naam>` | Koppelt deze machine aan een content-repo. Schrijft `~/.config/peerctx/config.toml`. `--force` vervangt een bestaande |
 | `peerctx sync` | Schrijft de instructies en skills voor elke agent van de machine, en de context van elke scope (zie [Scopes](scopes.md)). Een conflict wordt overgeslagen en geeft exitcode 1 |
 | `peerctx sync --here` | Enkel de repo of gemapte map van de huidige map. Laat de rest ongemoeid; bedoeld voor een git-hook |
