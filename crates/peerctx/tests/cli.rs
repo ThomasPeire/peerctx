@@ -1868,3 +1868,73 @@ fn first_project_rule_creates_the_reviewed_scope_together_with_its_context() {
             .contains("Verify totals.")
     );
 }
+
+#[test]
+fn terminal_resolver_requires_approval_to_publish_and_apply() {
+    let source = Sandbox::new();
+    let receiver = Sandbox::new();
+    let first = source.home().join("content");
+    let remote = source.home().join("shared.git");
+    git(&first, &["init"]);
+    git(&first, &["add", "."]);
+    git(&first, &["commit", "-m", "Shared base"]);
+    git(source.home(), &["clone", "--bare", "content", "shared.git"]);
+    git(
+        receiver.home(),
+        &["clone", remote.to_str().unwrap(), "laptop"],
+    );
+    let second = receiver.home().join("laptop");
+    git(&second, &["config", "user.name", "Test"]);
+    git(&second, &["config", "user.email", "test@example.org"]);
+    assert!(
+        receiver
+            .run(&[
+                "init",
+                "--content",
+                second.to_str().unwrap(),
+                "--machine",
+                "work"
+            ])
+            .status
+            .success()
+    );
+    source.write(
+        "content/context/10-work.md",
+        "---\nsensitivity: professional\n---\nShared choice.\n",
+    );
+    git(&first, &["commit", "-am", "Devbox rule"]);
+    git(&first, &["push", remote.to_str().unwrap(), "HEAD"]);
+    receiver.write(
+        "laptop/context/10-work.md",
+        "---\nsensitivity: professional\n---\nLaptop choice.\n",
+    );
+    git(&second, &["commit", "-am", "Laptop rule"]);
+    let old_remote = git(&remote, &["rev-parse", "HEAD"]);
+    let old_local = git(&second, &["rev-parse", "HEAD"]);
+    for answer in ["close\n", "upstream\nyes\nno\n"] {
+        let closed = receiver.interactive(&second, &["resolve", "--terminal"], answer);
+        assert!(
+            closed.status.success(),
+            "{}",
+            String::from_utf8_lossy(&closed.stderr)
+        );
+        assert_eq!(git(&second, &["rev-parse", "HEAD"]), old_local);
+        assert_eq!(git(&remote, &["rev-parse", "HEAD"]), old_remote);
+    }
+    let published =
+        receiver.interactive(&second, &["resolve", "--terminal"], "upstream\nyes\nyes\n");
+    assert!(
+        published.status.success(),
+        "{}",
+        String::from_utf8_lossy(&published.stderr)
+    );
+    assert_eq!(
+        git(&second, &["rev-parse", "HEAD"]),
+        git(&remote, &["rev-parse", "HEAD"])
+    );
+    assert!(
+        receiver
+            .read(".claude/CLAUDE.md")
+            .contains("Shared choice.")
+    );
+}

@@ -23,6 +23,17 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+      - name: Review and close a graphical conflict on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y python3-tk xvfb xauth
+          xvfb-run -a /usr/bin/python3 .github/tests/unix-conflict-window.py
+          sh .github/tests/unix-conflict-notice.sh
+      - name: Review and close a graphical conflict on macOS
+        if: runner.os == 'macOS'
+        run: |
+          brew install python-tk@3.14
+          "$(brew --prefix python@3.14)/bin/python3.14" .github/tests/unix-conflict-window.py
       - name: Receive a published rule through Windows Task Scheduler
         if: runner.os == 'Windows'
         shell: pwsh

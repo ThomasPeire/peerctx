@@ -44,7 +44,7 @@ pub(super) fn manage(action: Autosync) -> Result<()> {
             next.push('\n');
         }
         next.push_str(&format!(
-            "*/15 * * * * '{}' autosync run{MARK}\n",
+            "*/15 * * * * PEERCTX_DESKTOP_NOTICE=1 '{}' autosync run{MARK}\n",
             path.replace('\'', "'\\''")
         ));
     }

@@ -159,7 +159,7 @@ pub fn verify_rule(
 
 pub fn publish(dir: &Path, dest: &Upstream, revision: &str) -> Result<()> {
     push_reviewed(dir, dest, revision).with_context(|| format!(
-        "Commit {revision} is local. Check git status -sb and upstream access, then retry with git push after reviewing outgoing commits. For diverged branches on Windows, run `peerctx resolve`."
+        "Commit {revision} is local. Check git status -sb and upstream access, then retry with git push after reviewing outgoing commits. For diverged branches, run `peerctx resolve`."
     ))
 }
 
