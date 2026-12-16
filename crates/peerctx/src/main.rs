@@ -4,6 +4,7 @@ mod autosync;
 mod bank;
 mod builtin;
 mod config;
+mod conflict;
 mod connect;
 mod content;
 mod coverage;
@@ -99,6 +100,12 @@ enum Command {
     /// Configure and inspect automatic receiving on this machine.
     #[command(subcommand)]
     Autosync(autosync::Autosync),
+    /// Review diverged content branches in the Windows conflict window.
+    Resolve {
+        /// Print the merge preview as JSON on any platform.
+        #[arg(long)]
+        preview: bool,
+    },
     /// Show which layers are active on this machine and the state of every generated file.
     Status,
     /// Explain where the context in the current directory comes from.
@@ -159,6 +166,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             here,
         } => sync(&paths, dry_run, force, here),
         Command::Autosync(command) => autosync::run(&paths, command).map(|()| ExitCode::SUCCESS),
+        Command::Resolve { preview } => conflict::run(&paths, preview).map(|()| ExitCode::SUCCESS),
         Command::Status => status(&paths),
         Command::Where => where_(&paths),
         Command::Scope(command) => scope_command::run(&paths, command).map(|()| ExitCode::SUCCESS),

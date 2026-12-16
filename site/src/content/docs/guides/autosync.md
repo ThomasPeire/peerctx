@@ -37,6 +37,20 @@ If a run fails, **Latest attempt** gives the phase, reason and recovery action. 
 
 On v0.7.0 and earlier, an existing scheduler can run `git pull --no-rebase --ff-only --no-autostash` in the content checkout, followed by `peerctx sync` only if the pull succeeds. Use that scheduler's last run result until you upgrade.
 
+## Resolve diverged commits
+
+Available after v0.10.0. When both devices have committed changes and a fast-forward pull stops, the managed Windows task shows a notification once. Click it or choose **View conflict** from the peerctx tray icon. The icon is available for two minutes. If you dismissed the notification or Windows silenced it, run:
+
+```sh
+peerctx resolve
+```
+
+The window fetches the latest upstream and lists the local commits that would be published. Open a file tab to compare the common base, this device and upstream. Choose a version or edit the result. Git combines independent edits, and peerctx proposes a combined result for rules appended to the same rule list. **Close** leaves both branches alone. **Save and publish** records the reviewed merge, publishes it and applies the shared context on this device. If another device pushes during review, the remote keeps its newer commit and the resolution stays local. Reopen the resolver to review the new changes.
+
+The window handles UTF-8 text conflicts in a clean checkout with Git 2.38 or newer. For a delete/edit conflict, a rename conflict or a binary file, use Git in the content checkout. On Linux and macOS, `peerctx resolve --preview` prints the same review data for supported conflicts. Complete the merge with Git and run `peerctx autosync run` afterward.
+
+Offline pulls, uncommitted edits and hand-edited generated instructions have separate recovery steps in `peerctx status`. They do not trigger this notification.
+
 ## Check other machines
 
 With peerctx v0.9.0 or later, run `peerctx machine list` to see the registered machines, agents, engagements, and last confirmed full apply. The linked machine uses its local sync history when available. Other rows use the reports already present in this checkout, so the table also works offline.
