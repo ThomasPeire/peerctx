@@ -178,3 +178,4 @@ if (Test-Path -LiteralPath 'HKCU:\Software\Classes\peerctx-resolve') { throw 'Re
 if (Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('Programs')) 'peerctx conflict review.lnk')) {
     throw 'Review shortcut was not removed'
 }
+if (Test-Path -LiteralPath 'HKCU:\Software\Classes\AppUserModelId\ThomasPeire.peerctx') { throw 'Notification identity was not removed' }

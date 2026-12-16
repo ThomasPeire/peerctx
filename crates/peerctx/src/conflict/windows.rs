@@ -4,11 +4,48 @@ use anyhow::{Context, Result, ensure};
 
 use serde::Serialize;
 
+use windows::{
+    Data::Xml::Dom::XmlDocument,
+    UI::Notifications::{NotificationSetting, ToastNotification, ToastNotificationManager},
+    core::init_mta,
+};
+
 use super::Review;
 use crate::{
     config::{Config, Paths},
     history, publication,
 };
+
+const APP_ID: &str = "ThomasPeire.peerctx";
+const TOAST_TAG: &str = "context";
+const TOAST_GROUP: &str = "sync";
+
+fn submit_toast() -> Result<()> {
+    init_mta()?;
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&APP_ID.into())
+        .context("Could not open the peerctx notification channel")?;
+    let setting = notifier
+        .Setting()
+        .context("Windows could not read notification settings for peerctx")?;
+    if setting != NotificationSetting::Enabled {
+        let reason = match setting {
+            NotificationSetting::DisabledForApplication => "disabled for peerctx",
+            NotificationSetting::DisabledForUser => "disabled for this user",
+            NotificationSetting::DisabledByGroupPolicy => "disabled by group policy",
+            NotificationSetting::DisabledByManifest => "disabled by the app manifest",
+            _ => "unavailable",
+        };
+        anyhow::bail!("Windows notifications are {reason}. Check notification settings.");
+    }
+    let xml = XmlDocument::new()?;
+    xml.LoadXml(&include_str!("toast.xml").into())?;
+    let toast = ToastNotification::CreateToastNotification(&xml)?;
+    toast.SetTag(&TOAST_TAG.into())?;
+    toast.SetGroup(&TOAST_GROUP.into())?;
+    notifier
+        .Show(&toast)
+        .context("Windows could not submit the peerctx conflict notification")
+}
 
 fn powershell(script: &str) -> Result<Command> {
     let root = std::env::var_os("SystemRoot").context("Missing Windows system directory")?;
@@ -84,16 +121,18 @@ pub fn notify(paths: &Paths, config: &Config) -> Result<()> {
         exe.canonicalize()? == std::env::current_exe()?.canonicalize()?,
         "Scheduled executable changed"
     );
-    let submitted = powershell(include_str!("notify.ps1"))?
+    let registration = powershell(include_str!("notify.ps1"))?
         .env("PEERCTX_RESOLVER_EXE", &exe)
-        .env("PEERCTX_TOAST_MODE", "show")
+        .env("PEERCTX_TOAST_MODE", "register")
+        .env("PEERCTX_TOAST_ID", APP_ID)
         .output()
-        .context("Could not submit the Windows notification")?;
+        .context("Could not register Windows notifications")?;
     ensure!(
-        submitted.status.success(),
-        "Could not submit the conflict notification: {}",
-        String::from_utf8_lossy(&submitted.stderr).trim()
+        registration.status.success(),
+        "Could not register the peerctx notification identity: {}",
+        String::from_utf8_lossy(&registration.stderr).trim()
     );
+    submit_toast()?;
     history::save_json(&marker, &episode)
 }
 
@@ -102,14 +141,16 @@ pub fn clear(paths: &Paths) {
         .state_file
         .with_file_name("conflict-notification.json");
     if marker.is_file() {
-        let removed = powershell(include_str!("notify.ps1")).and_then(|mut cmd| {
-            Ok(cmd
-                .env("PEERCTX_TOAST_MODE", "clear")
-                .output()?
-                .status
-                .success())
-        });
-        if matches!(removed, Ok(true)) {
+        let removed = init_mta()
+            .and_then(|_| ToastNotificationManager::History())
+            .and_then(|history| {
+                history.RemoveGroupedTagWithId(
+                    &TOAST_TAG.into(),
+                    &TOAST_GROUP.into(),
+                    &APP_ID.into(),
+                )
+            });
+        if removed.is_ok() {
             let _ = fs::remove_file(marker);
         }
     }
@@ -120,6 +161,7 @@ pub fn unregister() -> Result<()> {
     clear(&paths);
     let status = powershell(include_str!("notify.ps1"))?
         .env("PEERCTX_TOAST_MODE", "unregister")
+        .env("PEERCTX_TOAST_ID", APP_ID)
         .output()?;
     ensure!(
         status.status.success(),
