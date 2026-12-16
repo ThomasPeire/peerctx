@@ -37,8 +37,7 @@ if ($env:PEERCTX_TOAST_MODE -eq 'unregister') {
     [IO.File]::Delete($launcher)
     return
 }
-# Register the unpackaged app directly so notification settings are available
-# even before Explorer has indexed the newly created Start menu shortcut.
+# Register the display identity used by Windows notification settings.
 $app = $classes.CreateSubKey($appKey)
 try {
     $app.SetValue('PeerctxOwner', $id)

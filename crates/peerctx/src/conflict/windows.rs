@@ -7,7 +7,7 @@ use serde::Serialize;
 use windows::{
     Data::Xml::Dom::XmlDocument,
     UI::Notifications::{NotificationSetting, ToastNotification, ToastNotificationManager},
-    core::init_mta,
+    core::{HRESULT, init_mta},
 };
 
 use super::Review;
@@ -20,23 +20,30 @@ const APP_ID: &str = "ThomasPeire.peerctx";
 const TOAST_TAG: &str = "context";
 const TOAST_GROUP: &str = "sync";
 
+// A newly registered desktop sender may have no settings entry until its first Show.
+const SETTING_NOT_FOUND: HRESULT = HRESULT(0x80070490_u32 as i32);
+
+fn check_notification_setting(setting: windows::core::Result<NotificationSetting>) -> Result<()> {
+    let setting = match setting {
+        Err(error) if error.code() == SETTING_NOT_FOUND => return Ok(()),
+        result => result.context("Windows could not read notification settings for peerctx")?,
+    };
+    let reason = match setting {
+        NotificationSetting::Enabled => return Ok(()),
+        NotificationSetting::DisabledForApplication => "disabled for peerctx",
+        NotificationSetting::DisabledForUser => "disabled for this user",
+        NotificationSetting::DisabledByGroupPolicy => "disabled by group policy",
+        NotificationSetting::DisabledByManifest => "disabled by the app manifest",
+        _ => "unavailable",
+    };
+    anyhow::bail!("Windows notifications are {reason}. Check notification settings.")
+}
+
 fn submit_toast() -> Result<()> {
     init_mta()?;
     let notifier = ToastNotificationManager::CreateToastNotifierWithId(&APP_ID.into())
         .context("Could not open the peerctx notification channel")?;
-    let setting = notifier
-        .Setting()
-        .context("Windows could not read notification settings for peerctx")?;
-    if setting != NotificationSetting::Enabled {
-        let reason = match setting {
-            NotificationSetting::DisabledForApplication => "disabled for peerctx",
-            NotificationSetting::DisabledForUser => "disabled for this user",
-            NotificationSetting::DisabledByGroupPolicy => "disabled by group policy",
-            NotificationSetting::DisabledByManifest => "disabled by the app manifest",
-            _ => "unavailable",
-        };
-        anyhow::bail!("Windows notifications are {reason}. Check notification settings.");
-    }
+    check_notification_setting(notifier.Setting())?;
     let xml = XmlDocument::new()?;
     xml.LoadXml(&include_str!("toast.xml").into())?;
     let toast = ToastNotification::CreateToastNotification(&xml)?;
@@ -169,4 +176,23 @@ pub fn unregister() -> Result<()> {
         String::from_utf8_lossy(&status.stderr).trim()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::core::Error;
+
+    #[test]
+    fn first_submission_can_proceed_before_windows_has_a_settings_entry() {
+        assert!(check_notification_setting(Err(Error::from_hresult(SETTING_NOT_FOUND))).is_ok());
+        assert!(check_notification_setting(Ok(NotificationSetting::Enabled)).is_ok());
+        assert!(
+            check_notification_setting(Ok(NotificationSetting::DisabledByGroupPolicy)).is_err()
+        );
+        let access_denied = HRESULT(0x80070005_u32 as i32);
+        let error =
+            check_notification_setting(Err(Error::from_hresult(access_denied))).unwrap_err();
+        assert_eq!(error.downcast_ref::<Error>().unwrap().code(), access_denied);
+    }
 }
