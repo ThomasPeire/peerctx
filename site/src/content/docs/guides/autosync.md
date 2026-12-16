@@ -43,14 +43,14 @@ Available in v0.11.0 and later. When two devices commit changes and a fast-forwa
 
 | Device | How to open the review |
 | --- | --- |
-| Windows | In v0.11.0, click the tray notification or run `peerctx resolve`. After v0.11.0, the scheduled task opens a **Shared context needs review** window. Choose **View conflict** or **Later**. The notice stays available until dismissed or a successful pull clears it. |
+| Windows | In v0.11.0, click the tray notification or run `peerctx resolve`. In v0.12.0 and later, the scheduled task opens a **Shared context needs review** window. Choose **View conflict** or **Later**. The notice stays available until dismissed or a successful pull clears it. |
 | Linux desktop | Choose **View conflict** in the desktop notification or run `peerctx resolve`. Notifications need the graphical user's systemd manager and an action-capable `notify-send` and notification server. |
 | macOS | Choose **View conflict** in the peerctx dialog, or run `peerctx resolve` while signed in. **Later** dismisses the dialog. |
 | SSH or headless devbox | Run `peerctx resolve --terminal` in your session. Check `peerctx status` to see why receiving stopped. |
 
 On Linux and macOS the window uses Python 3 with Tk. Run `python3 -m tkinter` to check the installation. Use a Python with Tk on the scheduler's PATH for opening the window from an alert. If the desktop or Tk is unavailable, the CLI offers terminal review. Terminal review also works on Windows. The `edit` choice opens the executable named by `VISUAL` or `EDITOR`. The default is `vi` on Unix and Notepad on Windows. Confirm the result and the final publish prompt to send the merge.
 
-After v0.11.0, choose **Select lines** in a file tab to see a numbered diff. Each changed row shows the line number on its side. Local-only lines are red and initially included. Upstream-only lines are green and initially excluded. Toggle rows to assemble the result below. Shared lines appear once. Choose **Edit result** to refine the preview before saving.
+In v0.12.0 and later, choose **Select lines** in a file tab to see a numbered diff. Each changed row shows the line number on its side. Local-only lines are red and initially included. Upstream-only lines are green and initially excluded. Toggle rows to assemble the result below. Shared lines appear once. Choose **Edit result** to refine the preview before saving.
 
 Over SSH, choose `lines` for line-by-line selection or `edit` to choose an installed editor. Press Enter to use `VISUAL`, then `EDITOR`, or the platform default. You can also choose the executable for one run:
 
