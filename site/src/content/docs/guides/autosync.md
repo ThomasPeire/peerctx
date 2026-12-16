@@ -43,7 +43,7 @@ Available in v0.11.0 and later. When two devices commit changes and a fast-forwa
 
 | Device | How to open the review |
 | --- | --- |
-| Windows | In v0.11.0, click the tray notification or run `peerctx resolve`. v0.12.0 opens a **Shared context needs review** window. In v0.13.0 and later, Windows shows a native peerctx notification. Open **View conflict** from the banner or Notification Center (Win+N on Windows 11). Windows notification settings control banners. A successful pull clears the notification. |
+| Windows | In v0.11.0, click the tray notification or run `peerctx resolve`. v0.12.0 opens a **Shared context needs review** window. In v0.13.0 and later, Windows shows a native peerctx notification. Since v0.13.1, the notification shows the **Peerctx** title and green pear icon. Open **View conflict** from the banner or Notification Center (Win+N on Windows 11). Windows notification settings control banners. A successful pull clears the notification. |
 | Linux desktop | Choose **View conflict** in the desktop notification or run `peerctx resolve`. Notifications need the graphical user's systemd manager and an action-capable `notify-send` and notification server. |
 | macOS | Choose **View conflict** in the peerctx dialog, or run `peerctx resolve` while signed in. **Later** dismisses the dialog. |
 | SSH or headless devbox | Run `peerctx resolve --terminal` in your session. Check `peerctx status` to see why receiving stopped. |
