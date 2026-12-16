@@ -179,3 +179,4 @@ if (Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('Programs'))
     throw 'Review shortcut was not removed'
 }
 if (Test-Path -LiteralPath 'HKCU:\Software\Classes\AppUserModelId\ThomasPeire.peerctx') { throw 'Notification identity was not removed' }
+if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'peerctx/notification-pear.png')) { throw 'Notification icon was not removed' }

@@ -24,6 +24,19 @@ if ($FromNotice) {
     } while ((Get-Date) -lt $deadline)
     if (!$toast) { throw 'Conflict notification missing from Windows notification history.' }
     $xml = [xml]($toast.Content.GetXml())
+    if ($xml.SelectSingleNode('/toast/visual/binding/text[1]').InnerText -cne 'Peerctx') {
+        throw 'Expected Peerctx as the notification title.'
+    }
+    $sender = Get-ItemPropertyValue 'HKCU:\Software\Classes\AppUserModelId\ThomasPeire.peerctx' -Name DisplayName
+    if ($sender -cne 'Peerctx') { throw 'Expected Peerctx as the registered notification sender.' }
+    $logo = $xml.SelectSingleNode('/toast/visual/binding/image[@placement="appLogoOverride"]')
+    $uri = [Uri]$logo.src
+    $registeredIcon = Get-ItemPropertyValue 'HKCU:\Software\Classes\AppUserModelId\ThomasPeire.peerctx' -Name IconUri
+    if (!$uri.IsFile -or $uri.LocalPath -ne $registeredIcon) { throw 'Expected a local peerctx notification icon.' }
+    $asset = Join-Path $PSScriptRoot '../../crates/peerctx/src/conflict/notification-pear.png'
+    if ((Get-FileHash -LiteralPath $uri.LocalPath).Hash -ne (Get-FileHash -LiteralPath $asset).Hash) {
+        throw 'Notification does not use the bundled pear icon.'
+    }
     $action = $xml.toast.actions.action
     if ($action.content -ne 'View conflict' -or $action.activationType -ne 'protocol' -or $action.arguments -ne 'peerctx-resolve:review') {
         throw 'Notification is missing its review action.'

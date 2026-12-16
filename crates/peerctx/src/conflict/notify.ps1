@@ -41,7 +41,8 @@ if ($env:PEERCTX_TOAST_MODE -eq 'unregister') {
 $app = $classes.CreateSubKey($appKey)
 try {
     $app.SetValue('PeerctxOwner', $id)
-    $app.SetValue('DisplayName', 'peerctx')
+    $app.SetValue('DisplayName', 'Peerctx')
+    $app.SetValue('IconUri', $env:PEERCTX_TOAST_ICON)
     $app.SetValue('CustomActivator', $activator)
 } finally { $app.Dispose() }
 [IO.File]::WriteAllText($launcher, $source)
@@ -102,3 +103,5 @@ public static class PeerctxShortcut {
 }
 '@
 [PeerctxShortcut]::Register($shortcut, $id, [Guid]$activator)
+# Return the escaped local file URI for the toast image.
+[Console]::Write(([Uri]::new($env:PEERCTX_TOAST_ICON)).AbsoluteUri)
