@@ -39,7 +39,7 @@ On v0.7.0 and earlier, an existing scheduler can run `git pull --no-rebase --ff-
 
 ## Resolve diverged commits
 
-Available after v0.10.0. When two devices commit changes and a fast-forward pull stops, the managed job can offer **View conflict** once. You can reopen the review at any time.
+Available in v0.11.0 and later. When two devices commit changes and a fast-forward pull stops, the managed job can offer **View conflict** once. You can reopen the review at any time.
 
 | Device | How to open the review |
 | --- | --- |

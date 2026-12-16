@@ -149,7 +149,7 @@ Agents learn while they work, and peerctx brings that back. The global file ends
 | `peerctx new <dir> [--machine <name>]` | Create a content repo to start from |
 | `peerctx connect` | Since v0.9.0. Choose a checkout and preview the first sync on another machine |
 | `peerctx autosync enable/status/disable` | Set up and inspect automatic receiving on this device (v0.8.0+) |
-| `peerctx resolve` / `--terminal` / `--preview` | After v0.10.0. [Review diverged content branches](site/src/content/docs/guides/autosync.md#resolve-diverged-commits) |
+| `peerctx resolve` / `--terminal` / `--preview` | Since v0.11.0. [Review diverged content branches](site/src/content/docs/guides/autosync.md#resolve-diverged-commits) |
 | `peerctx autosync run` | Receive a fast-forward update and apply it once |
 | `peerctx rule add "<rule>"` | Since v0.9.0. Preview and save a global, machine or project rule |
 | `peerctx rule publishing [auto\|local\|ask]` | Since v0.10.0. Choose whether approved rules are committed and pushed from this checkout |

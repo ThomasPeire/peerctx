@@ -20,7 +20,7 @@ sidebar:
 | `peerctx sync [--dry-run] [--force]` | Writes instructions, skills, profile and scope files for every agent on the machine. A conflict is skipped and exits with 1 |
 | `peerctx sync --here` | Only the repo or mapped folder of the current directory |
 | `peerctx autosync enable/status/disable` | Register, inspect or remove automatic receiving on this device (since v0.8.0). See [Automatic receiving](/guides/autosync/). |
-| `peerctx resolve` / `--terminal` / `--preview` | After v0.10.0. [Review diverged commits](/guides/autosync/#resolve-diverged-commits) in a desktop window or the terminal, or print the review as JSON. |
+| `peerctx resolve` / `--terminal` / `--preview` | Since v0.11.0. [Review diverged commits](/guides/autosync/#resolve-diverged-commits) in a desktop window or the terminal, or print the review as JSON. |
 | `peerctx autosync run` | Receive a fast-forward update and apply it once |
 | `peerctx status` | Last successful pull and full apply, latest failure and recovery, local Git changes, machine, engagements, level, what is included or left out, scopes, and the state of every file |
 | `peerctx where` | Which layers apply in the current directory, from which file, and the state of the hook |
