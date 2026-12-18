@@ -3,6 +3,7 @@ mod answers;
 mod autosync;
 mod bank;
 mod builtin;
+mod changes;
 mod config;
 mod conflict;
 mod connect;
@@ -23,6 +24,7 @@ mod new;
 mod progress;
 mod prompt;
 mod publication;
+mod publishing;
 mod receive;
 mod report;
 mod rule;
@@ -34,7 +36,7 @@ mod stack_bank;
 mod stack_command;
 mod sync;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result};
@@ -118,6 +120,8 @@ enum Command {
     },
     /// Show which layers are active on this machine and the state of every generated file.
     Status,
+    /// Compare rules and skills from the two latest successful full applies.
+    Changes,
     /// Explain where the context in the current directory comes from.
     Where,
     /// Create, list and export scopes: context per folder or repo.
@@ -184,6 +188,10 @@ fn run(cli: Cli) -> Result<ExitCode> {
         } => {
             conflict::run(&paths, preview, terminal, editor.as_deref()).map(|()| ExitCode::SUCCESS)
         }
+        Command::Changes => {
+            history::History::load(&paths, &Config::load(&paths)?)?.print_changes();
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Status => status(&paths),
         Command::Where => where_(&paths),
         Command::Scope(command) => scope_command::run(&paths, command).map(|()| ExitCode::SUCCESS),
@@ -227,9 +235,12 @@ fn sync(paths: &Paths, dry_run: bool, force: bool, here: bool) -> Result<ExitCod
     let config = Config::load(paths)?;
     if !here && !dry_run {
         let mut history = history::History::load(paths, &config)?;
-        full_apply(paths, &config, &mut history, force)?;
+        full_apply(paths, &config, &mut history, force, None)?;
     } else {
-        apply(paths, &config, dry_run, force, here)?;
+        let (_, snapshot) = apply(paths, &config, dry_run, force, here, None)?;
+        if here && !dry_run {
+            history::History::load(paths, &config)?.record_sites(paths, snapshot)?;
+        }
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -239,18 +250,19 @@ fn full_apply(
     config: &Config,
     history: &mut history::History,
     force: bool,
+    extra_site: Option<&Path>,
 ) -> Result<()> {
     let recovery = "Run `peerctx status`, correct the reported input or output conflict, then run `peerctx sync`.";
     history.begin(paths, "apply", recovery)?;
     let revision = receive::revision(&config.content);
-    match apply(paths, config, false, force, false) {
-        Ok(digest) => {
+    match apply(paths, config, false, force, false, extra_site) {
+        Ok((digest, snapshot)) => {
             let revision = if receive::revision(&config.content) == revision {
                 revision
             } else {
                 "checkout changed during apply; revision uncertain".into()
             };
-            history.applied(paths, revision, digest)
+            history.applied(paths, revision, digest, snapshot)
         }
         Err(e) => {
             history.fail(paths, &e, recovery)?;
@@ -259,19 +271,26 @@ fn full_apply(
     }
 }
 
-fn apply(paths: &Paths, config: &Config, dry_run: bool, force: bool, here: bool) -> Result<String> {
+fn apply(
+    paths: &Paths,
+    config: &Config,
+    dry_run: bool,
+    force: bool,
+    here: bool,
+    extra_site: Option<&Path>,
+) -> Result<(String, changes::Snapshot)> {
     let content = Content::load(&config.content)?;
     let plan = if here {
         machine::here(&content, config, paths, &std::env::current_dir()?)?
     } else {
-        machine::whole(&content, config, paths)?
+        machine::whole_including(&content, config, paths, extra_site)?
     };
     let Plan { sites, changes, .. } = &plan;
 
     report::print_changes(changes, &paths.home);
     let conflict = changes.iter().find(|c| c.action == Action::Conflict);
     if dry_run {
-        return Ok(String::new());
+        return Ok(Default::default());
     }
     sync::apply(changes, &paths.state_file, &paths.home, force)?;
     for site in sites
@@ -283,7 +302,10 @@ fn apply(paths: &Paths, config: &Config, dry_run: bool, force: bool, here: bool)
     if !force && let Some(conflict) = conflict {
         return Err(sync::SkippedConflict(conflict.path.clone()).into());
     }
-    Ok(sync::output_digest(changes))
+    Ok((
+        sync::output_digest(changes),
+        changes::Snapshot::capture(&plan),
+    ))
 }
 
 fn status(paths: &Paths) -> Result<ExitCode> {

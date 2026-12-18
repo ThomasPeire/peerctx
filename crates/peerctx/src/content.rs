@@ -174,6 +174,8 @@ pub struct Machine {
 
 #[derive(Clone)]
 pub struct Skill {
+    pub source: String,
+    pub pin: Option<String>,
     pub target: crate::skill::Target,
     pub name: String,
     pub files: Vec<SkillFile>,
@@ -523,6 +525,8 @@ fn load_skills(root: &Path) -> Result<Vec<Skill>> {
             })
             .collect::<Result<_>>()?;
         skills.push(Skill {
+            source: format!("skills/{name}"),
+            pin: None,
             name,
             files,
             target: crate::skill::Target::Global,

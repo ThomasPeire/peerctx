@@ -14,7 +14,7 @@ use similar::TextDiff;
 
 use crate::config::{Config, Paths};
 use crate::content::{Content, Skill, SkillFile};
-use crate::prompt::{confirm, prompt};
+use crate::prompt::prompt;
 use crate::scopes::{Scopes, Site};
 use crate::{frontmatter, history, scope_command, sync};
 use source::{Files, Github};
@@ -30,6 +30,18 @@ pub enum Target {
     Engagement(String),
     Stack(String),
     Scope(String),
+}
+
+impl std::fmt::Display for Target {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Global => write!(f, "global"),
+            Self::Machine(n) => write!(f, "machine:{n}"),
+            Self::Engagement(n) => write!(f, "engagement:{n}"),
+            Self::Stack(n) => write!(f, "stack:{n}"),
+            Self::Scope(n) => write!(f, "scope:{n}"),
+        }
+    }
 }
 
 impl Target {
@@ -183,6 +195,11 @@ pub fn load_packages(content: &mut Content) -> Result<()> {
         );
         check_available(content, &name)?;
         content.skills.push(Skill {
+            source: package.github.as_ref().map_or_else(
+                || format!("{PACKAGES}/{name}/files"),
+                |g| format!("{} {}", g.url, g.path).trim_end().to_owned(),
+            ),
+            pin: package.github.as_ref().map(|g| g.revision.clone()),
             target: package.target,
             name,
             files: files
@@ -224,6 +241,16 @@ pub enum SkillCommand {
         #[arg(long = "ref")]
         reference: Option<String>,
     },
+    /// Show managed skills and their installed state for this directory or machine.
+    List {
+        #[arg(long)]
+        here: bool,
+    },
+    /// Set how approved skill changes are published from this checkout.
+    Publishing {
+        #[arg(value_enum)]
+        mode: Option<crate::publishing::PublishingMode>,
+    },
     /// Compare a GitHub import with upstream and review its changes.
     Update {
         name: String,
@@ -239,6 +266,14 @@ impl SkillCommand {
         let content = Content::load(&config.content)?;
         let root = config.content.join(PACKAGES);
         let (package, files, previous) = match self {
+            Self::List { here } => return crate::changes::list(paths, &config, &content, here),
+            Self::Publishing { mode } => {
+                return crate::publishing::PublishingMode::configure(
+                    &config.content,
+                    mode,
+                    "skill",
+                );
+            }
             Self::Add {
                 source,
                 target,
@@ -321,7 +356,7 @@ impl SkillCommand {
         }
         let dir = root.join(name);
         println!(
-            "Content checkout: {}\nTarget: {:?}",
+            "Content checkout: {}\nTarget: {}",
             dir.display(),
             package.target
         );
@@ -334,13 +369,35 @@ impl SkillCommand {
         if let Some((old, _)) = &previous {
             println!("Previous commit: {}", old.snapshot());
         }
-        preview_destinations(&package.target, name, &content, &config, paths)?;
+        let extra_site = preview_destinations(&package.target, name, &content, &config, paths)?;
         let empty = Files::new();
         preview_files(previous.as_ref().map_or(&empty, |(_, files)| files), &files);
-        if !confirm("Save this skill in your content checkout?")? {
-            return Ok(());
-        }
+        println!("Approval runs a full local sync after saving.");
+        let upstream = match crate::publishing::review(&config.content, "skill")? {
+            crate::publishing::Decision::Cancel => return Ok(()),
+            crate::publishing::Decision::Local => None,
+            crate::publishing::Decision::Publish(dest) => Some(dest),
+        };
         let _lock = history::lock(paths, "sync.lock")?;
+        let current = Config::load(paths)?;
+        ensure!(
+            current.content == config.content && current.machine == config.machine,
+            "the machine link changed; review again"
+        );
+        let relative = format!("{PACKAGES}/{name}");
+        let paths_to_commit = [relative.as_str()];
+        let parent = if upstream.is_some() {
+            ensure!(
+                crate::publication::paths_clean(&config.content, &paths_to_commit)?,
+                "the package has local changes; review them or select local publishing first"
+            );
+            Some(crate::publication::git(
+                &config.content,
+                &["rev-parse", "HEAD"],
+            )?)
+        } else {
+            None
+        };
         if let Some((before, old_files)) = previous {
             ensure!(
                 Package::read(&dir)? == before
@@ -360,11 +417,86 @@ impl SkillCommand {
             ensure!(!dir.try_exists()?, "package already exists");
             fs::rename(stage.path(), &dir)?;
         }
-        println!(
-            "Saved. Run peerctx sync to apply locally. Commit and push {PACKAGES}/{name} in the content repo to share it."
-        );
+        let revision = if let Some(parent) = parent {
+            let revision = crate::publication::commit(
+                &config.content,
+                &format!("Werk skill {name} bij"),
+                &paths_to_commit,
+            )?;
+            ensure!(
+                crate::publication::git(&config.content, &["rev-parse", &format!("{revision}^")])?
+                    == parent,
+                "the branch moved during commit; inspect local commit {revision} before pushing"
+            );
+            verify_package(&config.content, &relative, &revision, &package, &files).with_context(
+                || format!("Commit {revision} kept locally. Inspect its diff before publishing."),
+            )?;
+            Some(revision)
+        } else {
+            None
+        };
+        let mut history = history::History::load(paths, &config)?;
+        crate::full_apply(paths, &config, &mut history, false, extra_site.as_deref()).context(
+            "Skill saved locally. Resolve the sync error and retry peerctx sync before publishing.",
+        )?;
+        if let (Some(dest), Some(revision)) = (upstream, revision) {
+            crate::publication::publish(&config.content, &dest, &revision)?;
+        } else {
+            println!("Saved locally. Commit and push {relative} in the content repo to share it.");
+        }
         Ok(())
     }
+}
+
+fn verify_package(
+    dir: &Path,
+    relative: &str,
+    revision: &str,
+    package: &Package,
+    files: &Files,
+) -> Result<()> {
+    use crate::publication::{blob_id, git};
+    let prefix = format!("{relative}/");
+    let changed = git(
+        dir,
+        &[
+            "diff",
+            "--no-renames",
+            "--name-only",
+            "-z",
+            &format!("{revision}^"),
+            revision,
+        ],
+    )?;
+    ensure!(
+        changed
+            .split_terminator('\0')
+            .all(|path| path.starts_with(&prefix)),
+        "commit includes changes outside the skill"
+    );
+    let mut expected = std::collections::BTreeMap::new();
+    for (name, bytes) in files {
+        let path = format!("{relative}/{}/{name}", package.snapshot());
+        expected.insert(path.clone(), blob_id(dir, &path, bytes)?);
+    }
+    let path = format!("{relative}/{MANIFEST}");
+    expected.insert(
+        path.clone(),
+        blob_id(dir, &path, toml::to_string(package)?.as_bytes())?,
+    );
+    let entries = git(dir, &["ls-tree", "-r", "-z", revision, "--", relative])?;
+    for entry in entries.split_terminator('\0') {
+        let (meta, path) = entry.split_once('\t').context("invalid git tree")?;
+        let hash = meta
+            .strip_prefix("100644 blob ")
+            .context("unexpected file mode in committed skill")?;
+        ensure!(
+            expected.remove(path).as_deref() == Some(hash),
+            "committed skill differs from review at {path}"
+        );
+    }
+    ensure!(expected.is_empty(), "commit omitted reviewed skill files");
+    Ok(())
 }
 
 fn preview_destinations(
@@ -373,13 +505,20 @@ fn preview_destinations(
     content: &Content,
     config: &Config,
     paths: &Paths,
-) -> Result<()> {
+) -> Result<Option<std::path::PathBuf>> {
+    let mut extra_site = None;
     let machine = content.machine(&config.machine)?;
     let mut dirs = BTreeSet::new();
     if target.on_machine(&config.machine) {
         dirs.extend(machine.agents.iter().map(|a| a.skills_dir(&paths.home)));
     } else {
         let scopes = Scopes::new(content, machine, &paths.home)?;
+        if let Some(site) = scopes.here(&std::env::current_dir()?)?
+            && target.at(&site)
+        {
+            dirs.extend(site.skill_dirs(&machine.agents));
+            extra_site = Some(site.path);
+        }
         for site in scopes.all(&sync::owned_files(&paths.state_file)?)? {
             if target.at(&site) {
                 dirs.extend(site.skill_dirs(&machine.agents));
@@ -393,7 +532,7 @@ fn preview_destinations(
     for dir in dirs {
         println!("  {}", dir.join(name).display());
     }
-    Ok(())
+    Ok(extra_site)
 }
 
 fn write_files(dir: &Path, files: &Files) -> Result<()> {

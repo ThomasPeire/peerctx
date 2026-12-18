@@ -2061,6 +2061,8 @@ fn imported_skills_follow_the_selected_layer_and_respect_team_files() {
 fn github_skill_updates_are_reviewed_pinned_and_available_offline() {
     let box_ = Sandbox::new();
     box_.init("box");
+    let content = box_.home().join("content");
+    let shared = upstream_for_content(&box_, &content);
     let upstream = repo(&box_, "upstream", "unused");
     let url = "https://github.com/example/test-skills";
     box_.write(
@@ -2091,7 +2093,7 @@ fn github_skill_updates_are_reviewed_pinned_and_available_offline() {
             "--target",
             "machine",
         ],
-        "yes\n",
+        "auto\n",
     );
     assert!(
         add.status.success(),
@@ -2110,12 +2112,16 @@ fn github_skill_updates_are_reviewed_pinned_and_available_offline() {
     git(&upstream, &["add", "-A"]);
     git(&upstream, &["commit", "-qm", "Second version"]);
     let update = ["skill", "update", "sample"];
+    let before_update = git(&shared, &["rev-parse", "HEAD"]);
+    let before_changes = stdout(&box_.run(&["changes"]));
     let declined = box_.interactive(box_.home(), &update, "no\n");
     assert!(
         declined.status.success(),
         "{}",
         String::from_utf8_lossy(&declined.stderr)
     );
+    assert_eq!(git(&shared, &["rev-parse", "HEAD"]), before_update);
+    assert_eq!(stdout(&box_.run(&["changes"])), before_changes);
     let diff = stdout(&declined);
     for expected in [
         "-First version.",
@@ -2143,6 +2149,18 @@ fn github_skill_updates_are_reviewed_pinned_and_available_offline() {
             .join(first.trim())
             .exists()
     );
+    assert_eq!(
+        git(&content, &["rev-parse", "HEAD"]),
+        git(&shared, &["rev-parse", "HEAD"])
+    );
+    assert_ne!(git(&shared, &["rev-parse", "HEAD"]), before_update);
+    let list = stdout(&box_.run(&["skill", "list", "--here"]));
+    let pin = git(&upstream, &["rev-parse", "HEAD"]);
+    assert!(
+        list.contains(&format!("Last successful full apply: {}", pin.trim())),
+        "{list}"
+    );
+    assert!(stdout(&box_.run(&["changes"])).contains("updated skill sample"));
     fs::remove_dir_all(upstream).unwrap();
     assert!(box_.run(&["sync"]).status.success());
     assert!(
@@ -2185,6 +2203,7 @@ fn skill_import_rejects_bad_sources_and_unsafe_destinations() {
     fs::remove_file(link).unwrap();
     assert!(add("scope:orders").status.success());
     assert!(!add("global").status.success());
+    fs::remove_dir_all(orders.join(".agents")).unwrap();
     symlink(box_.home().join("content"), orders.join(".agents")).unwrap();
     assert!(!box_.run(&["sync", "--force"]).status.success());
     assert!(!box_.home().join("content/skills/imported").exists());
@@ -2198,13 +2217,11 @@ fn a_second_machine_receives_only_the_matching_project_skill() {
         "content/machines/laptop.toml",
         "engagements = ['self']\nagents = ['codex', 'antigravity']\nrepo_roots = ['~/repos']\n",
     );
-    git(&content, &["init", "-q"]);
-    git(&content, &["add", "."]);
-    git(&content, &["commit", "-qm", "Initial setup"]);
+    let remote = upstream_for_content(&first, &content);
     let second = Sandbox::new();
     git(
         second.home(),
-        &["clone", content.to_str().unwrap(), "received"],
+        &["clone", remote.to_str().unwrap(), "received"],
     );
     assert!(
         second
@@ -2218,6 +2235,10 @@ fn a_second_machine_receives_only_the_matching_project_skill() {
         "https://example.test/shop-orders.git",
     );
     let other = repo(&second, "repos/peerhub", "https://example.test/peerhub.git");
+    assert!(second.run(&["sync"]).status.success());
+    assert!(stdout(&second.run(&["changes"])).contains("Insufficient history"));
+    first.write("content/unrelated.md", "leave staged");
+    git(&content, &["add", "unrelated.md"]);
     first.write(
         "local/SKILL.md",
         "---\nname: order-review\n---\nCheck order totals.\n",
@@ -2225,11 +2246,18 @@ fn a_second_machine_receives_only_the_matching_project_skill() {
     let added = first.interactive(
         first.home(),
         &["skill", "add", "local", "--target", "scope:orders"],
-        "yes\n",
+        "auto\n",
     );
-    assert!(added.status.success());
-    git(&content, &["add", "skill-packages"]);
-    git(&content, &["commit", "-qm", "Add order review"]);
+    assert!(
+        added.status.success(),
+        "{}",
+        String::from_utf8_lossy(&added.stderr)
+    );
+    assert!(stdout(&added).contains("Published"));
+    assert_eq!(
+        git(&content, &["diff", "--cached", "--name-only"]).trim(),
+        "unrelated.md"
+    );
     let receive = second.run(&["autosync", "run"]);
     assert!(
         receive.status.success(),
@@ -2240,5 +2268,119 @@ fn a_second_machine_receives_only_the_matching_project_skill() {
     assert!(matching.join(skill).is_file());
     assert!(!other.join(skill).exists());
     assert!(!second.home().join(skill).exists());
-    assert!(stdout(&second.run(&["status"])).contains("Add order review"));
+    let list = stdout(&second.run_in(&matching, &["skill", "list", "--here"]));
+    assert!(
+        list.contains("order-review")
+            && list.contains("matches selected files")
+            && list.contains("scope:orders"),
+        "{list}"
+    );
+    assert!(!stdout(&second.run_in(&other, &["skill", "list", "--here"])).contains("order-review"));
+    let changes = stdout(&second.run(&["changes"]));
+    assert!(
+        changes.contains("added skill order-review") && changes.contains("repos/orders"),
+        "{changes}"
+    );
+}
+
+#[test]
+fn changes_tracks_rule_text_and_only_rotates_after_successful_full_applies() {
+    let box_ = Sandbox::new();
+    box_.init("box");
+    let changes = || stdout(&box_.run(&["changes"]));
+    assert!(changes().contains("Insufficient history"));
+    assert!(box_.run(&["sync"]).status.success());
+    assert!(changes().contains("Insufficient history"));
+    box_.write(
+        "content/context/10-work.md",
+        "---\nsensitivity: professional\n---\n# Work\n\nReview the tests.\n",
+    );
+    assert!(box_.run(&["sync"]).status.success());
+    let diff = changes();
+    for expected in [
+        "Full applies:",
+        "global",
+        "updated rule source context/10-work.md",
+        "-Write tests first.",
+        "+Review the tests.",
+    ] {
+        assert!(diff.contains(expected), "{diff}");
+    }
+    box_.write(".codex/AGENTS.md", "hand edited\n");
+    assert!(!box_.run(&["sync"]).status.success());
+    assert!(box_.run(&["sync", "--dry-run"]).status.success());
+    assert!(box_.run(&["sync", "--here"]).status.success());
+    assert_eq!(changes(), diff);
+    assert!(box_.run(&["sync", "--force"]).status.success());
+    assert!(changes().contains("No rule or skill changes"));
+}
+
+#[test]
+fn a_failed_skill_apply_keeps_the_commit_local() {
+    let box_ = Sandbox::new();
+    box_.init("box");
+    let content = box_.home().join("content");
+    let remote = upstream_for_content(&box_, &content);
+    let initial = git(&remote, &["rev-parse", "HEAD"]);
+    box_.write("import/SKILL.md", "---\nname: acme\n---\nNew version.\n");
+    box_.write(".claude/skills/acme/SKILL.md", "my independent copy");
+    let run = box_.interactive(
+        box_.home(),
+        &["skill", "add", "import", "--target", "machine"],
+        "auto\n",
+    );
+    assert!(!run.status.success());
+    assert_eq!(git(&remote, &["rev-parse", "HEAD"]), initial);
+    assert_ne!(git(&content, &["rev-parse", "HEAD"]), initial);
+    assert_eq!(
+        box_.read(".claude/skills/acme/SKILL.md"),
+        "my independent copy"
+    );
+    let list = stdout(&box_.run(&["skill", "list", "--here"]));
+    assert!(
+        list.contains("missing or different") && list.contains("unconfirmed"),
+        "{list}"
+    );
+}
+
+#[test]
+fn project_skill_applies_in_the_current_checkout_outside_discovery_roots() {
+    let box_ = with_scopes();
+    let checkout = repo(
+        &box_,
+        "elsewhere/orders",
+        "https://example.test/shop-orders.git",
+    );
+    box_.write("import/SKILL.md", "---\nname: reader\n---\nFirst\n");
+    let source = box_.home().join("import");
+    let added = box_.interactive(
+        &checkout,
+        &[
+            "skill",
+            "add",
+            source.to_str().unwrap(),
+            "--target",
+            "project",
+        ],
+        "yes\n",
+    );
+    assert!(
+        added.status.success(),
+        "{}",
+        String::from_utf8_lossy(&added.stderr)
+    );
+    let skill = checkout.join(".agents/skills/reader/SKILL.md");
+    assert!(fs::read_to_string(&skill).unwrap().contains("First"));
+    let changes = stdout(&box_.run(&["changes"]));
+    box_.write(
+        "content/skill-packages/reader/files/SKILL.md",
+        "---\nname: reader\n---\nSecond\n",
+    );
+    let list = || stdout(&box_.run_in(&checkout, &["skill", "list", "--here"]));
+    assert!(list().contains("missing or different"));
+    assert!(box_.run_in(&checkout, &["sync", "--here"]).status.success());
+    assert!(fs::read_to_string(&skill).unwrap().contains("Second"));
+    let listing = list();
+    assert!(listing.contains("Last site apply") && listing.contains("matches selected files"));
+    assert_eq!(stdout(&box_.run(&["changes"])), changes);
 }

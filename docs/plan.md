@@ -151,7 +151,7 @@ Acceptance check: connect a Windows laptop using a quoted path and publish a rul
 
 ## Planned rule visibility and history
 
-- **What changed on this device?** A proposed `peerctx changes` command would list rules added, edited or removed between the last two successful applies, grouped by scope. Show both apply times and the before-and-after text for an edit. If the device has insufficient history, say so.
+- **What changed on this device?** `peerctx changes` compares rules and skills between the last two recorded successful full applies, grouped by workspace. It shows apply times, rule text changes, and skill revisions. Earlier installations need two new full applies to establish this history.
 - **Why does this rule apply here?** A proposed `peerctx explain "tests"` command would find matching rules and show each source file, scope and reason it applies to the selected machine or project. Offer to open the matching source in the editor.
 - **Where does each rule go?** Build a local matrix with rules as rows and destinations as columns. Compare machine-wide instructions on a personal device and a work device with instructions inside specific client repos, including two clients on the same laptop. Mark each cell as included, excluded or unknown. Selecting it should show the source, the applicable engagement, its disclosure level and any scope match that determined the outcome. Use the same selection logic as sync. Label the configuration preview and show the last confirmed apply separately when available. Explain that sensitivity filters generated agent instructions while the source files may still exist in the device's Git checkout.
 

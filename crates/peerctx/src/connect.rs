@@ -98,7 +98,7 @@ impl Connect {
             config.machine
         );
         let mut history = History::load(paths, &config)?;
-        match crate::full_apply(paths, &config, &mut history, false) {
+        match crate::full_apply(paths, &config, &mut history, false, None) {
             Err(e) if e.is::<sync::SkippedConflict>() => {
                 println!(
                     "Connected with conflicts. The conflicting files were kept. Run `peerctx status` to review them."

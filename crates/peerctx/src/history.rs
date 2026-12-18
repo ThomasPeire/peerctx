@@ -40,6 +40,10 @@ pub struct History {
     pull: Option<Event>,
     apply: Option<Event>,
     attempt: Option<Attempt>,
+    pub snapshot: Option<crate::changes::Snapshot>,
+    previous: Option<(String, crate::changes::Snapshot)>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub site_applies: std::collections::BTreeMap<String, crate::changes::SiteApply>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -109,7 +113,19 @@ impl History {
         self.save(paths)
     }
 
-    pub fn applied(&mut self, paths: &Paths, revision: String, digest: String) -> Result<()> {
+    pub fn applied(
+        &mut self,
+        paths: &Paths,
+        revision: String,
+        digest: String,
+        snapshot: crate::changes::Snapshot,
+    ) -> Result<()> {
+        self.site_applies.clear();
+        self.previous = self
+            .snapshot
+            .replace(snapshot)
+            .zip(self.apply.as_ref())
+            .map(|(old, event)| (event.at.clone(), old));
         self.apply = Some(Event {
             at: date::now(),
             revision,
@@ -117,6 +133,28 @@ impl History {
         });
         self.attempt = None;
         self.save(paths)
+    }
+
+    pub fn record_sites(
+        &mut self,
+        paths: &Paths,
+        snapshot: crate::changes::Snapshot,
+    ) -> Result<()> {
+        self.site_applies.extend(snapshot.into_site_applies());
+        self.save(paths)
+    }
+
+    pub fn print_changes(&self) {
+        if let (Some((at, before)), Some(after), Some(event)) =
+            (&self.previous, &self.snapshot, &self.apply)
+        {
+            println!("Full applies: {at} -> {}", event.at);
+            before.compare(after);
+        } else {
+            println!(
+                "Insufficient history: two successful full applies with change tracking are needed."
+            );
+        }
     }
 
     pub fn last_apply(&self) -> Option<&Event> {

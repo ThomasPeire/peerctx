@@ -134,17 +134,7 @@ pub fn verify_rule(
                 &["ls-tree", "--format=%(objectname)", tree, "--", name],
             )?;
             if let Some(text) = contents {
-                let mut file = tempfile::NamedTempFile::new()?;
-                file.write_all(text.as_bytes())?;
-                let expected = git(
-                    dir,
-                    &[
-                        "hash-object",
-                        &format!("--path={name}"),
-                        "--",
-                        file.path().to_str().context("invalid temporary path")?,
-                    ],
-                )?;
+                let expected = blob_id(dir, name, text.as_bytes())?;
                 ensure!(blob == expected, "{name} changed outside the rule preview");
             } else {
                 ensure!(
@@ -155,6 +145,20 @@ pub fn verify_rule(
         }
     }
     Ok(())
+}
+
+pub fn blob_id(dir: &Path, name: &str, bytes: &[u8]) -> Result<String> {
+    let mut file = tempfile::NamedTempFile::new()?;
+    file.write_all(bytes)?;
+    git(
+        dir,
+        &[
+            "hash-object",
+            &format!("--path={name}"),
+            "--",
+            file.path().to_str().context("invalid temporary path")?,
+        ],
+    )
 }
 
 pub fn publish(dir: &Path, dest: &Upstream, revision: &str) -> Result<()> {

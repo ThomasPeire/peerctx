@@ -165,5 +165,5 @@ pub fn run(paths: &Paths, config: &Config, history: &mut History) -> Result<()> 
     )
     .unwrap_or_else(|_| "upstream revision unknown".into());
     history.pulled(paths, upstream)?;
-    crate::full_apply(paths, config, history, false)
+    crate::full_apply(paths, config, history, false, None)
 }

@@ -30,6 +30,8 @@ pub fn skills() -> Vec<Skill> {
     SKILLS
         .iter()
         .map(|(name, skill_md)| Skill {
+            source: "built-in".into(),
+            pin: Some(format!("peerctx {}", env!("CARGO_PKG_VERSION"))),
             target: crate::skill::Target::Global,
             name: (*name).to_string(),
             files: vec![SkillFile {

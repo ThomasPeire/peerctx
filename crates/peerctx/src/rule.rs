@@ -3,9 +3,9 @@ use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
+use crate::publishing;
 use anyhow::{Context, Result, ensure};
 use clap::{Subcommand, ValueEnum};
-mod publishing;
 use publishing::{Decision, PublishingMode};
 
 use crate::config::{Config, Paths};
@@ -148,7 +148,7 @@ impl RuleCommand {
                 sensitivity,
             } => (text, target, sensitivity),
             Self::Publishing { mode } => {
-                PublishingMode::configure(&config.content, mode)?;
+                PublishingMode::configure(&config.content, mode, "rule")?;
                 return Ok(());
             }
         };
@@ -197,7 +197,7 @@ impl RuleCommand {
             preview(&dest.relative.with_file_name("scope.toml"), definition);
         }
         preview(&dest.relative, &addition);
-        let mut upstream = match publishing::review(&config.content)? {
+        let mut upstream = match publishing::review(&config.content, "rule")? {
             Decision::Cancel => return Ok(()),
             Decision::Publish(dest) => Some(dest),
             Decision::Local => None,
