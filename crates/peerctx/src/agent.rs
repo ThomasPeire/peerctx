@@ -63,6 +63,14 @@ impl Agent {
         }
     }
 
+    /// Workspace skill discovery shared by Codex and Antigravity.
+    pub fn workspace_skills(self) -> &'static str {
+        match self {
+            Self::Claude => ".claude/skills",
+            Self::Codex | Self::Antigravity => ".agents/skills",
+        }
+    }
+
     /// Command names used by the CLI or editor.
     pub fn commands(self) -> &'static [&'static str] {
         match self {

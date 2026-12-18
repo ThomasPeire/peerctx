@@ -57,13 +57,7 @@ pub fn global_outputs(layer: &GlobalLayer, home: &Path) -> Vec<Output> {
             contents: document.clone(),
         });
         for skill in &layer.skills {
-            let target = agent.skills_dir(home).join(&skill.name);
-            for file in &skill.files {
-                outputs.push(Output {
-                    path: target.join(&file.path),
-                    contents: file.contents.clone(),
-                });
-            }
+            outputs.extend(skill.outputs(&agent.skills_dir(home)));
         }
     }
     outputs

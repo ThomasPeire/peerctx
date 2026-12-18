@@ -1975,3 +1975,270 @@ fn terminal_resolver_requires_approval_to_publish_and_apply() {
             .contains("Shared choice.")
     );
 }
+
+#[test]
+fn imported_skills_follow_the_selected_layer_and_respect_team_files() {
+    let box_ = with_scopes();
+    let orders = repo(
+        &box_,
+        "work/shop/orders",
+        "https://example.test/shop-orders.git",
+    );
+    let other = repo(&box_, "repos/peerhub", "https://example.test/peerhub.git");
+    let skill = |target: &str, name: &str, answer: &str| {
+        box_.write(
+            "import/SKILL.md",
+            &format!("---\nname: {name}\n---\nReview it.\n"),
+        );
+        let src = box_.home().join("import");
+        box_.interactive(
+            &orders,
+            &["skill", "add", src.to_str().unwrap(), "--target", target],
+            answer,
+        )
+    };
+    let declined = skill("project", "rider", "no\n");
+    assert!(stdout(&declined).contains("orders/.claude/skills/rider"));
+    assert!(!box_.home().join("content/skill-packages").exists());
+    for (target, name) in [
+        ("global", "everywhere"),
+        ("machine", "this-box"),
+        ("machine:work", "other-box"),
+        ("engagement:self", "personal"),
+        ("stack:dotnet", "dotnet-review"),
+        ("scope:shop", "shop-review"),
+        ("project", "rider"),
+    ] {
+        let added = skill(target, name, "yes\n");
+        assert!(
+            added.status.success(),
+            "{}",
+            String::from_utf8_lossy(&added.stderr)
+        );
+    }
+    let synced = box_.run(&["sync"]);
+    assert!(
+        synced.status.success(),
+        "{}",
+        String::from_utf8_lossy(&synced.stderr)
+    );
+    let installed = |path: &Path, name: &str| {
+        path.join(".agents/skills")
+            .join(name)
+            .join("SKILL.md")
+            .is_file()
+    };
+    for name in ["personal", "dotnet-review", "shop-review", "rider"] {
+        assert!(installed(&orders, name));
+        assert!(!installed(box_.home(), name));
+    }
+    for name in ["dotnet-review", "shop-review", "rider"] {
+        assert!(!installed(&other, name));
+    }
+    assert!(installed(&other, "personal"));
+    assert!(installed(box_.home(), "this-box"));
+    assert!(installed(box_.home(), "everywhere"));
+    assert!(!installed(box_.home(), "other-box"));
+    assert!(git(&orders, &["status", "--porcelain"]).is_empty());
+
+    box_.write("work/shop/orders/.agents/skills/rider/extra", "my file");
+    assert!(git(&orders, &["status", "--porcelain", "-uall"]).contains("rider/extra"));
+    git(&orders, &["add", "-f", ".agents/skills/rider/SKILL.md"]);
+    assert!(!box_.run(&["sync", "--force"]).status.success());
+    fs::remove_dir_all(box_.home().join("content/skill-packages/rider")).unwrap();
+    let narrow = box_.run_in(&orders, &["sync", "--here"]);
+    assert!(
+        narrow.status.success(),
+        "{}",
+        String::from_utf8_lossy(&narrow.stderr)
+    );
+    assert!(installed(&orders, "rider")); // Tracked by the project now.
+    assert!(!orders.join(".claude/skills/rider/SKILL.md").exists());
+    assert!(installed(&other, "personal"));
+}
+
+#[test]
+fn github_skill_updates_are_reviewed_pinned_and_available_offline() {
+    let box_ = Sandbox::new();
+    box_.init("box");
+    let upstream = repo(&box_, "upstream", "unused");
+    let url = "https://github.com/example/test-skills";
+    box_.write(
+        ".gitconfig",
+        &format!(
+            "[url \"file://{}\"]\n insteadOf = {url}\n",
+            upstream.display()
+        ),
+    );
+    box_.write(
+        "upstream/collection/test/SKILL.md",
+        "---\nname: sample\n---\nFirst version.\n",
+    );
+    box_.write("upstream/collection/test/data/obsolete", "old");
+    git(&upstream, &["add", "."]);
+    git(&upstream, &["commit", "-qm", "First version"]);
+    let first = git(&upstream, &["rev-parse", "HEAD"]);
+    let add = box_.interactive(
+        box_.home(),
+        &[
+            "skill",
+            "add",
+            url,
+            "--path",
+            "collection/test",
+            "--ref",
+            "main",
+            "--target",
+            "machine",
+        ],
+        "yes\n",
+    );
+    assert!(
+        add.status.success(),
+        "{}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+    let manifest = "content/skill-packages/sample/package.toml";
+    assert!(box_.read(manifest).contains(first.trim()));
+    assert!(box_.run(&["sync"]).status.success());
+    box_.write(
+        "upstream/collection/test/SKILL.md",
+        "---\nname: sample\n---\nSecond version.\n",
+    );
+    fs::remove_file(upstream.join("collection/test/data/obsolete")).unwrap();
+    fs::write(upstream.join("collection/test/data/pixel"), [0, 255]).unwrap();
+    git(&upstream, &["add", "-A"]);
+    git(&upstream, &["commit", "-qm", "Second version"]);
+    let update = ["skill", "update", "sample"];
+    let declined = box_.interactive(box_.home(), &update, "no\n");
+    assert!(
+        declined.status.success(),
+        "{}",
+        String::from_utf8_lossy(&declined.stderr)
+    );
+    let diff = stdout(&declined);
+    for expected in [
+        "-First version.",
+        "+Second version.",
+        "remove \"data/obsolete\"",
+        "binary",
+    ] {
+        assert!(diff.contains(expected), "{diff}");
+    }
+    assert!(box_.read(manifest).contains(first.trim()));
+    let updated = box_.interactive(box_.home(), &update, "yes\n");
+    assert!(
+        updated.status.success(),
+        "{}",
+        String::from_utf8_lossy(&updated.stderr)
+    );
+    assert!(
+        box_.read(manifest)
+            .contains(git(&upstream, &["rev-parse", "HEAD"]).trim())
+    );
+    assert!(
+        !box_
+            .home()
+            .join("content/skill-packages/sample")
+            .join(first.trim())
+            .exists()
+    );
+    fs::remove_dir_all(upstream).unwrap();
+    assert!(box_.run(&["sync"]).status.success());
+    assert!(
+        box_.read(".agents/skills/sample/SKILL.md")
+            .contains("Second version.")
+    );
+    assert_eq!(
+        fs::read(box_.home().join(".agents/skills/sample/data/pixel")).unwrap(),
+        [0, 255]
+    );
+    assert!(
+        !box_
+            .home()
+            .join(".agents/skills/sample/data/obsolete")
+            .exists()
+    );
+}
+
+#[test]
+fn skill_import_rejects_bad_sources_and_unsafe_destinations() {
+    use std::os::unix::fs::symlink;
+    let box_ = with_scopes();
+    let orders = repo(
+        &box_,
+        "work/shop/orders",
+        "https://example.test/shop-orders.git",
+    );
+    box_.write("import/SKILL.md", "---\nname: imported\n---\nReview\n");
+    let add = |target| {
+        box_.interactive(
+            box_.home(),
+            &["skill", "add", "import", "--target", target],
+            "yes\n",
+        )
+    };
+    assert!(!add("scope:missing").status.success());
+    let link = box_.home().join("import/link");
+    symlink(box_.home(), &link).unwrap();
+    assert!(!add("global").status.success());
+    fs::remove_file(link).unwrap();
+    assert!(add("scope:orders").status.success());
+    assert!(!add("global").status.success());
+    symlink(box_.home().join("content"), orders.join(".agents")).unwrap();
+    assert!(!box_.run(&["sync", "--force"]).status.success());
+    assert!(!box_.home().join("content/skills/imported").exists());
+}
+
+#[test]
+fn a_second_machine_receives_only_the_matching_project_skill() {
+    let first = with_scopes();
+    let content = first.home().join("content");
+    first.write(
+        "content/machines/laptop.toml",
+        "engagements = ['self']\nagents = ['codex', 'antigravity']\nrepo_roots = ['~/repos']\n",
+    );
+    git(&content, &["init", "-q"]);
+    git(&content, &["add", "."]);
+    git(&content, &["commit", "-qm", "Initial setup"]);
+    let second = Sandbox::new();
+    git(
+        second.home(),
+        &["clone", content.to_str().unwrap(), "received"],
+    );
+    assert!(
+        second
+            .run(&["init", "--content", "received", "--machine", "laptop"])
+            .status
+            .success()
+    );
+    let matching = repo(
+        &second,
+        "repos/orders",
+        "https://example.test/shop-orders.git",
+    );
+    let other = repo(&second, "repos/peerhub", "https://example.test/peerhub.git");
+    first.write(
+        "local/SKILL.md",
+        "---\nname: order-review\n---\nCheck order totals.\n",
+    );
+    let added = first.interactive(
+        first.home(),
+        &["skill", "add", "local", "--target", "scope:orders"],
+        "yes\n",
+    );
+    assert!(added.status.success());
+    git(&content, &["add", "skill-packages"]);
+    git(&content, &["commit", "-qm", "Add order review"]);
+    let receive = second.run(&["autosync", "run"]);
+    assert!(
+        receive.status.success(),
+        "{}",
+        String::from_utf8_lossy(&receive.stderr)
+    );
+    let skill = ".agents/skills/order-review/SKILL.md";
+    assert!(matching.join(skill).is_file());
+    assert!(!other.join(skill).exists());
+    assert!(!second.home().join(skill).exists());
+    assert!(stdout(&second.run(&["status"])).contains("Add order review"));
+}

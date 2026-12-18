@@ -174,6 +174,7 @@ pub struct Machine {
 
 #[derive(Clone)]
 pub struct Skill {
+    pub target: crate::skill::Target,
     pub name: String,
     pub files: Vec<SkillFile>,
 }
@@ -183,6 +184,19 @@ pub struct SkillFile {
     /// Path inside the skill folder, such as `SKILL.md`.
     pub path: PathBuf,
     pub contents: Vec<u8>,
+}
+
+impl Skill {
+    pub fn outputs(&self, dir: &Path) -> Vec<crate::sync::Output> {
+        let target = dir.join(&self.name);
+        self.files
+            .iter()
+            .map(|f| crate::sync::Output {
+                path: target.join(&f.path),
+                contents: f.contents.clone(),
+            })
+            .collect()
+    }
 }
 
 impl Content {
@@ -197,7 +211,7 @@ impl Content {
             manifest.schema
         );
 
-        let content = Self {
+        let mut content = Self {
             root: root.to_path_buf(),
             context: load_markdown(root, "context")?,
             profile: load_markdown(root, "profile")?,
@@ -208,6 +222,7 @@ impl Content {
             skills: load_skills(root)?,
             language: manifest.language,
         };
+        crate::skill::load_packages(&mut content)?;
         content.check_references()?;
         content.check_sources()?;
         Ok(content)
@@ -507,7 +522,11 @@ fn load_skills(root: &Path) -> Result<Vec<Skill>> {
                 Ok(SkillFile { path, contents })
             })
             .collect::<Result<_>>()?;
-        skills.push(Skill { name, files });
+        skills.push(Skill {
+            name,
+            files,
+            target: crate::skill::Target::Global,
+        });
     }
     Ok(skills)
 }
