@@ -169,6 +169,6 @@ Acceptance check: disconnect a laptop with one hand-edited agent file and an unp
 
 ## Agent management on registered computers
 
-Implemented after v0.13.1. [Manage agents](../site/src/content/docs/guides/connect.md#add-an-agent-later) with `peerctx agent list`, `add` and `remove`. Local changes preview and apply a full sync. Changes for another machine update its entry for publication through Git.
+Released in v0.14.0. [Manage agents](../site/src/content/docs/guides/connect.md#add-an-agent-later) with `peerctx agent list`, `add` and `remove`. Local changes preview and apply a full sync. Changes for another machine update its entry for publication through Git.
 
 Regression tests cover repeated commands, existing and edited files, shared workspace skills, cancellation, remote configuration and a Windows WinGet alias.

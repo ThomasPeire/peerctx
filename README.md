@@ -106,7 +106,7 @@ peerctx sync
 peerctx doctor           # check config, content, agents and files
 ```
 
-On a linked computer, [add or remove an agent](https://peerctx.thomaspeire.be/guides/connect/#add-an-agent-later) with `peerctx agent list`, `peerctx agent add codex` or `peerctx agent remove codex` (development builds after v0.13.1). Review the full local sync before confirming.
+On a linked computer, [add or remove an agent](https://peerctx.thomaspeire.be/guides/connect/#add-an-agent-later) with `peerctx agent list`, `peerctx agent add codex` or `peerctx agent remove codex` (since v0.14.0). Review the full local sync before confirming.
 
 ## Engagements
 
@@ -174,6 +174,10 @@ Agents learn while they work, and peerctx brings that back. The global file ends
 | `peerctx autosync run` | Receive a fast-forward update and apply it once |
 | `peerctx rule add "<rule>"` | Since v0.9.0. Preview and save a global, machine or project rule |
 | `peerctx rule publishing [auto\|local\|ask]` | Since v0.10.0. Choose whether approved rules are committed and pushed from this checkout |
+| `peerctx agent list\|add\|remove` | Since v0.14.0. Manage agents on a registered computer and preview changes |
+| `peerctx engagement list\|add\|edit\|assign\|remove` | Since v0.14.0. Manage clients, disclosure levels and machine assignments |
+| `peerctx skill add\|update\|list\|publishing` | Since v0.14.0. Import local or GitHub skills, choose where they apply and review updates |
+| `peerctx changes` | Since v0.14.0. Compare rules and skills between the last two successful full syncs |
 | `peerctx machine list` / `machine report` | Since v0.9.0. Inspect the machine inventory or export this machine's last successful full apply |
 | `peerctx init --content <dir> --machine <name>` | Link this machine to a content repo |
 | `peerctx sync [--dry-run] [--force]` | Write instructions and skills for every agent on this machine, and the context of every scope |

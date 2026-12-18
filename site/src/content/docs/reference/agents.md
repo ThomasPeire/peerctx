@@ -29,7 +29,7 @@ Side doors are listed in `.git/info/exclude`. See [Scopes](/scopes/).
 
 ## Adding an agent
 
-[Enable or disable an agent](/guides/connect/#add-an-agent-later) with `peerctx agent` in development builds after v0.13.1. The guide also covers earlier releases.
+[Enable or disable an agent](/guides/connect/#add-an-agent-later) with `peerctx agent` in v0.14.0 and later. The guide also covers earlier releases.
 
 ## Contributing support for a new provider
 

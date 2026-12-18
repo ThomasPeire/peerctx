@@ -9,7 +9,7 @@ You run your own company and work for several clients, each on its own laptop or
 
 ## Manage engagements from the CLI
 
-Available in development builds after v0.13.1. On a linked computer, run `peerctx engagement add` for guided setup, or use these examples.
+Available since v0.14.0. On a linked computer, run `peerctx engagement add` for guided setup, or use these examples.
 
 ```sh
 peerctx engagement add acme --disclosure professional
