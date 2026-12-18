@@ -1,20 +1,20 @@
 # peerctx
 
-**peerctx writes your preferences into the files that Claude Code, Codex and Antigravity read when you start a chat.** It runs in your terminal.
+**peerctx is a CLI that keeps instructions and skills in sync across Claude Code, Codex and Antigravity.**
 
-Suppose you often type “Answer in Dutch, but write code comments in English.” You tell Codex on your laptop. Tomorrow you open Claude Code on your desktop and have to explain it again.
+If you use Codex on a laptop and Claude Code on a devbox, the same review conventions can end up in several files. Change one copy and the others drift. Project-specific rules complicate things further. A convention for one client might be wrong for another.
 
-With peerctx, you write that sentence once in a text file you control. Run `peerctx sync` and it puts the rule in the right place for each assistant on that computer. Codex reads `AGENTS.md`. Claude Code reads `CLAUDE.md`. To share the rule with another computer, publish your preferences through Git and let the other computer [pick up changes automatically](https://peerctx.thomaspeire.be/guides/autosync/).
+Keep your preferences in a private Git repo. On each machine, `peerctx sync` selects the rules that apply, generates the agent's instruction files (such as `AGENTS.md` and `CLAUDE.md`) and installs its skills. [Autosync](https://peerctx.thomaspeire.be/guides/autosync/) can pull and apply published changes on your other machines.
 
-## What about skills?
+## Rules and skills
 
-A **rule** is a standing instruction like “Answer in Dutch.” A **skill** is a set of steps for a particular task. For example, a review skill might tell the assistant to read the changes, look for missing tests and report the most important issue first.
+A **rule** is a standing instruction, such as “Lead code reviews with the highest-risk finding.” A **skill** is a reusable workflow described in `SKILL.md`, optionally bundled with scripts or examples. A review skill for an order service could walk the agent through discount calculations, rounding and missing test cases.
 
-On the first sync, peerctx installs five ready-made skills. Try one by opening a new chat in a configured coding assistant and asking **“Start the peerctx interview.”** The assistant asks about your preferences. You can also write your own skills or bring in existing ones. peerctx copies their files to the assistants that should use them.
+peerctx ships with five skills, including an interview that helps you capture your preferences. You can also maintain your own skills or reuse third-party ones.
 
-[Start with one rule on one computer](https://peerctx.thomaspeire.be/getting-started/) · [How instructions and skills work](https://peerctx.thomaspeire.be/concepts/#instructions-and-skills)
+[Getting started](https://peerctx.thomaspeire.be/getting-started/) · [Example skill](https://peerctx.thomaspeire.be/concepts/#instructions-and-skills)
 
-## What did peerctx write?
+## Check the active configuration
 
 Run `peerctx status` to see which instructions this computer should receive and which files still need updating.
 
@@ -65,7 +65,7 @@ git clone https://github.com/ThomasPeire/peerctx
 cargo install --path peerctx/crates/peerctx
 ```
 
-Create a folder for your preferences. Git keeps a history of changes to this folder, called your **content repo**.
+Create a **content repo** for your preferences and register your first machine.
 
 ```sh
 peerctx new ~/my-context --machine laptop
@@ -84,7 +84,7 @@ my-context/
                                       agents = ["claude", "codex"]
 ```
 
-Open `context/20-working-with-me.md`. Keep the settings between the two `---` lines and put your own rules below the heading.
+Add a rule to `context/20-working-with-me.md`, preserving the frontmatter.
 
 ```markdown
 ---
@@ -92,7 +92,7 @@ sensitivity: professional
 ---
 # Working with me
 
-- Answer in Dutch, but write code comments in English.
+- Lead code reviews with the highest-risk finding.
 ```
 
 Link the machine and sync:

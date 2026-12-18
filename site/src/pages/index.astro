@@ -30,24 +30,23 @@ const read = await Promise.all(
     <div class="pc-hero-band not-content">
       <section class="pc-hero">
         <div>
-          <h1 id="_top" tabindex="-1">Tell your coding assistants how you like to work</h1>
+          <h1 id="_top" tabindex="-1">Keep your coding agents in sync</h1>
           <p class="pc-lede">
-            “Answer in Dutch, but write code comments in English.” How often have you typed the same request into a new chat?
+            Using Codex on your laptop and Claude Code on a devbox? Keep your coding conventions, project rules and skills in one private Git repo.
           </p>
           <p class="pc-lede">
-            Save it once. Run <code>peerctx sync</code> in your terminal. It writes your preferences into the files that Codex, Claude Code and Antigravity read when you start a chat on this computer.
+            Run <code>peerctx sync</code> to generate each agent’s instructions and install its skills. Share your review conventions across projects while keeping client-specific rules in the repos where they apply.
           </p>
-          <a class="pc-start-link" href={withBase('/getting-started/')}>Try your first rule <Fragment set:html={svgIcon('arrow')} /></a>
+          <a class="pc-start-link" href={withBase('/getting-started/')}>Get started <Fragment set:html={svgIcon('arrow')} /></a>
         </div>
         <pc-stack></pc-stack>
       </section>
     </div>
 
     <section class="pc-section" aria-labelledby="files-title">
-      <h2 id="files-title" class="pc-section-title">What does peerctx put on your computer?</h2>
-      <p><strong>Instructions for every chat.</strong> Your language preference goes into a plain text file called <code>AGENTS.md</code> for Codex or <code>CLAUDE.md</code> for Claude Code. If you use both, peerctx updates both files.</p>
-      <p><strong>Skills for specific tasks.</strong> A skill is a set of steps your assistant can follow. For example, peerctx installs an <a href={withBase('/interview/')}>interview skill</a>. Ask your assistant to start the interview and it will help you put your preferences into words, one question at a time.</p>
-      <p><a href={withBase('/concepts/#instructions-and-skills')}>See an example of a rule and a skill</a></p>
+      <h2 id="files-title" class="pc-section-title">When to use a rule or a skill</h2>
+      <p><strong>Rules</strong> are standing instructions. Write “Lead code reviews with the highest-risk finding” once and peerctx includes it in <code>AGENTS.md</code> for Codex and <code>CLAUDE.md</code> for Claude Code.</p>
+      <p><strong>Skills</strong> describe a workflow the agent can use for a specific task. For example, a <a href={withBase('/concepts/#instructions-and-skills')}>review skill for an order service</a> can cover discount calculations, rounding and edge cases to test.</p>
     </section>
 
     <section class="pc-section" aria-labelledby="features-title">
@@ -55,7 +54,7 @@ const read = await Promise.all(
       <ul>
         <li><a href={withBase('/guides/share-a-rule/')}>Share your preferences</a> across computers and between Claude Code, Codex and Antigravity.</li>
         <li><a href={withBase('/concepts/#sensitivity-and-engagements')}>Choose where rules apply.</a> Give each project its own instructions and keep personal details out of work chats.</li>
-        <li><a href={withBase('/concepts/#instructions-and-skills')}>Bring your own skills.</a> Give your assistant a checklist for tasks you repeat, such as code reviews.</li>
+        <li><a href={withBase('/interview/')}>Capture your preferences through an interview.</a> Use a built-in skill to turn your answers into instructions.</li>
         <li><a href={withBase('/code-style/#the-style-interview')}>Set your coding style.</a> Choose the C# examples you prefer to generate your .NET style settings.</li>
         <li><a href={withBase('/interview/#learning-from-use')}>Carry feedback into future chats.</a> Review and approve a correction before saving it as a standing instruction.</li>
       </ul>
