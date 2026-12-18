@@ -19,9 +19,24 @@ pub struct Plan<'a> {
 
 /// The global layer plus every scope on the machine.
 pub fn whole<'a>(content: &'a Content, config: &'a Config, paths: &Paths) -> Result<Plan<'a>> {
+    whole_including(content, config, paths, None)
+}
+
+pub fn whole_including<'a>(
+    content: &'a Content,
+    config: &'a Config,
+    paths: &Paths,
+    extra: Option<&Path>,
+) -> Result<Plan<'a>> {
     let (layer, scopes) = resolve(content, config, paths)?;
     let owned = sync::owned_files(&paths.state_file)?;
-    let sites = scopes.all(&owned)?;
+    let mut sites = scopes.all(&owned)?;
+    if let Some(dir) = extra
+        && let Some(site) = scopes.here(dir)?
+        && !sites.iter().any(|s| s.path == site.path)
+    {
+        sites.push(site);
+    }
     let mut outputs = sync::global_outputs(&layer, &paths.home);
     for site in &sites {
         outputs.extend(site.outputs(layer.agents, &paths.home)?);

@@ -64,7 +64,9 @@ Choose the folder containing `SKILL.md`. Its frontmatter must declare a unique l
 
 Project skills go into `.claude/skills` for Claude or `.agents/skills` for Codex and Antigravity. Agents that share a directory discover the same skills there. Target selection controls installation. Every computer that clones the private content repo receives the source files.
 
-After approval, run `peerctx sync` and check `peerctx status`. For a matching worktree outside the configured roots, run `peerctx sync --here` inside it. Commit and push the skill's directory under `skill-packages/` to share it. The receiving machine's next autosync applies that copy. Older clients ignore this directory.
+Approval saves the reviewed skill and runs a full local sync. In a checkout with an upstream, choose `auto` to commit and push approved skills after a successful apply. The other computer receives the package on its next autosync. Choose `yes` for one local change or `local` to remember that choice. Inspect or change the preference with `peerctx skill publishing [ask|local|auto]`. Skill and rule publishing have separate preferences per checkout. A push failure leaves the commit available for retry. Older clients ignore `skill-packages/`.
+
+From the relevant repo on the receiving computer, run `peerctx skill list --here` to see the global and workspace skills, their targets, sources, selected revisions, whether the generated files match on disk, and the last confirmed full apply. A later successful `sync --here` is listed separately for that workspace. Run `peerctx changes` to compare the last two successful full applies. It groups rule text changes and skill revisions by workspace. Two full applies with this version establish history. A repeated successful sync with identical inputs shows no changes. The two snapshots, including applicable rule text, stay in the local state directory.
 
 Local imports can be edited in `skill-packages/<name>/files/`. GitHub imports store the URL, subdirectory, requested ref and resolved commit in `package.toml`. Sync uses the saved files offline. To review upstream changes, run:
 
@@ -73,7 +75,7 @@ peerctx skill update review
 peerctx skill update review --ref v2
 ```
 
-Declining keeps the previous revision. After approving, sync and publish the package again. Peerctx copies regular files, including scripts and binary assets. Run scripts with their interpreter and install any dependencies separately. To withdraw a skill, remove its package from the content repo, publish and sync. Locally edited generated files are preserved.
+Declining keeps the previous revision. Approval uses the same apply and publishing flow as adding a skill. Peerctx copies regular files, including scripts and binary assets. Run scripts with their interpreter and install any dependencies separately. To withdraw a skill, remove its package from the content repo, publish and sync. Locally edited generated files are preserved.
 
 ## Built-in skills
 

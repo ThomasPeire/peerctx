@@ -125,6 +125,22 @@ class Probe {
         throw 'The other checkout did not receive the approved rule'
     }
 
+    $skillSource = New-Item -ItemType Directory -Path (Join-Path $root 'skill source')
+    @('---', 'name: windows-check', '---', 'Review the Windows tests.') | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $skillSource.FullName 'SKILL.md')
+    'auto' | & $alias skill add $skillSource.FullName --target machine
+    if ($LASTEXITCODE -ne 0) { throw 'Publishing the approved skill failed' }
+    $listing = (Run $alias @('skill', 'list', '--here')) -join "`n"
+    if ($listing -notmatch 'windows-check.*machine:machine-02' -or
+        !(Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.agents\skills\windows-check\SKILL.md'))) {
+        throw 'Machine skill was not installed or listed'
+    }
+    $changes = (Run $alias @('changes')) -join "`n"
+    if ($changes -notmatch 'added skill windows-check') { throw "Missing skill change: $changes" }
+    Run git @('-C', $first, 'pull', '--ff-only', $remote, 'HEAD')
+    if (!(Test-Path -LiteralPath (Join-Path $first 'skill-packages/windows-check/files/SKILL.md'))) {
+        throw 'Published skill did not reach the other checkout'
+    }
+
     # Start with a clean clone because the reporting example left pending local files.
     $review = Join-Path $root 'review'
     Run git @('clone', $remote, $review)

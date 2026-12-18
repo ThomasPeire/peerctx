@@ -15,6 +15,9 @@ sidebar:
 | `peerctx rule publishing [auto\|local\|ask]` | Show or change how approved rules are published from the linked checkout (since v0.10.0). See [automatic rule publishing](/guides/project-rule/#publish-approved-rules-automatically). |
 | `peerctx skill add [source] [--target TARGET] [--path DIR] [--ref REF]` | Preview a local or GitHub skill and choose where it applies. See [Import a skill](/reference/content-repo/#import-a-skill). |
 | `peerctx skill update NAME [--ref REF]` | Review a GitHub skill against its saved revision before accepting the changes. |
+| `peerctx skill publishing [ask\|local\|auto]` | Inspect or change the publishing choice for approved skills in this checkout. |
+| `peerctx skill list [--here]` | Inspect managed skills on this machine or in the current workspace, including source, scope, revision and local file state. |
+| `peerctx changes` | Compare rule text and skill revisions between the last two successful full applies on this machine. |
 | `peerctx machine list` | List registered machines, agents, engagements and the last confirmed full apply (since v0.9.0). |
 | `peerctx machine report` | Write the local confirmation to a file for explicit sharing (since v0.9.0). See [machine reports](/guides/autosync/#check-other-machines). |
 | `peerctx connect [--content <dir>] [--clone <URL>] [--machine <name>]` | Guided checkout, machine registration, conflict preview and first sync (since v0.9.0). See [Connect a computer](/guides/connect/#guided-setup-on-machine-02). |
