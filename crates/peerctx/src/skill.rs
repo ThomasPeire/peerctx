@@ -1,6 +1,6 @@
 //! Reviewed, vendored skills. Older clients ignore skill-packages entirely.
 mod source;
-pub use source::require_regular;
+pub use source::{check_dir, check_path, require_regular};
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -50,11 +50,21 @@ impl Target {
     }
 
     pub fn at(&self, site: &Site) -> bool {
+        self.matches(site.engagement, site.scope, site.folder, &site.stacks)
+    }
+
+    pub fn matches(
+        &self,
+        engagement: &str,
+        scope: Option<&str>,
+        folder: Option<&str>,
+        stacks: &[&str],
+    ) -> bool {
         match self {
             Self::Global | Self::Machine(_) => false,
-            Self::Engagement(name) => name == site.engagement,
-            Self::Stack(name) => site.stacks.contains(&name.as_str()),
-            Self::Scope(name) => site.scope == Some(name) || site.folder == Some(name),
+            Self::Engagement(name) => name == engagement,
+            Self::Stack(name) => stacks.contains(&name.as_str()),
+            Self::Scope(name) => scope == Some(name) || folder == Some(name),
         }
     }
 

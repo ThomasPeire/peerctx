@@ -11,6 +11,7 @@ mod content;
 mod coverage;
 mod date;
 mod doctor;
+mod engagement;
 mod frontmatter;
 mod gaps;
 mod git;
@@ -74,6 +75,9 @@ enum Command {
     /// Import, scope and update skills in the linked content checkout.
     #[command(subcommand)]
     Skill(skill::SkillCommand),
+    /// Manage clients, disclosure levels and machine assignments.
+    #[command(subcommand)]
+    Engagement(engagement::EngagementCommand),
     /// Manage machine entries in a content repo.
     #[command(subcommand)]
     Machine(machine_command::MachineCommand),
@@ -169,6 +173,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
         Command::Connect(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Skill(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Rule(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
+        Command::Engagement(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Machine(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Init {
             content,

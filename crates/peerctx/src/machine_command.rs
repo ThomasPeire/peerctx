@@ -69,6 +69,7 @@ impl AddMachine {
 
         let dir = content.join("machines");
         fs::create_dir_all(&dir)?;
+        crate::skill::check_dir(&dir)?;
         let path = dir.join(format!("{name}.toml"));
         let mut file = tempfile::NamedTempFile::new_in(&dir)?;
         file.write_all(settings(&engagements, &agents)?.as_bytes())?;
