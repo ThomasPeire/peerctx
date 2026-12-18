@@ -1,11 +1,47 @@
 ---
 title: Concepts
-description: Layers, sensitivity and engagements, file ownership, and how answers become context.
+description: What your assistant reads, when it uses a skill and how peerctx chooses which instructions apply.
 ---
+
+## Instructions and skills
+
+A coding assistant such as Codex or Claude Code is often called an **agent**. The information it can use while helping you is its **context**. That can include the question you just asked, the code in your project and your preferences.
+
+Imagine you ask your assistant to review a change to an online shop. You want the answer in Dutch, and you want it to check a few things every time it reviews an order.
+
+**A rule tells the assistant how to work.** You write “Answer in Dutch” once. When you run `peerctx sync`, peerctx puts that line in the assistant's instructions file. For Codex that's `AGENTS.md`. The assistant can read it at the start of each chat, even if you're working on something unrelated to the shop.
+
+**A skill tells the assistant how to do a particular task.** A skill is a folder with a text file called `SKILL.md`. It can also contain examples, scripts or other files. Here's what a simple skill for the shop might contain.
+
+```markdown
+---
+name: review-orders
+description: Review changes to the way the shop calculates order totals.
+---
+1. Check how the code handles discounts and delivery fees.
+2. Look for a test covering an empty basket.
+3. Report any problem with a concrete example and the expected total.
+```
+
+To try this example, save it as `skills/review-orders/SKILL.md` in your [preferences folder](/getting-started/#create-a-content-repo) and run `peerctx sync`. This makes it available to every assistant configured on this computer. Open a new chat in your shop project and ask **“Use review-orders to check my changes.”** The assistant can follow the checklist and use your language preference for the reply.
+
+Want the skill to appear only in the shop project? Builds after v0.13.1 support [importing a skill for one project](/reference/content-repo/#import-a-skill). Choose that option instead of putting the example in the shared `skills/` folder.
+
+### Who creates the files?
+
+| What you want | What you do | What peerctx does |
+| --- | --- | --- |
+| Use the same rule in several assistants | Write it in your [preferences folder](/getting-started/#create-a-content-repo) | Generates the instructions file for each assistant you enabled |
+| Get help describing your preferences | Ask your assistant to [start the interview](/interview/#start) | Installs the interview skill during sync and stores the answers the assistant records |
+| Reuse a task like `review-orders` | Write the steps yourself, ask your assistant to draft them or choose an existing skill | [Installs the skill files](/reference/content-repo/#import-a-skill) where your assistant can find them |
+
+You can use the five [built-in skills](/reference/content-repo/#built-in-skills) as soon as you sync. The coding assistant performs the task when you use a skill. Syncing a review skill simply makes it available for a future review.
 
 ## Layers
 
-peerctx builds the context an agent sees from layers, from general to specific.
+Some instructions belong everywhere. Others belong on one computer or in one project. For example, “Answer in Dutch” could apply everywhere, “Use PowerShell” on your Windows laptop, and “Check delivery fees” only in the shop project. Each of these groups of instructions is a **layer**.
+
+A **scope** is the folder or project a set of instructions belongs to. An **engagement** is who you work for, and a **stack** is a language or set of tools you use. A **repo** is a project folder whose history Git tracks.
 
 | # | Layer | Source | Reaches |
 | --- | --- | --- | --- |

@@ -1,10 +1,22 @@
 # peerctx
 
-**One source of context for your coding agents.** Documentation: [peerctx.thomaspeire.be](https://peerctx.thomaspeire.be/)
+**peerctx writes your preferences into the files that Claude Code, Codex and Antigravity read when you start a chat.** It runs in your terminal.
 
-Every coding agent starts a session knowing nothing about you. Each one reads a different file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), on every machine, in every repo. Without a central source you copy rules around until they drift apart, or you put your personal notes on the work laptop.
+Suppose you often type “Answer in Dutch, but write code comments in English.” You tell Codex on your laptop. Tomorrow you open Claude Code on your desktop and have to explain it again.
 
-peerctx fixes that. Describe yourself once in a private Git repo: who you are, how agents should work with you, your coding style. peerctx writes it for every agent on every machine. Each machine and engagement gets only the context it is allowed to see.
+With peerctx, you write that sentence once in a text file you control. Run `peerctx sync` and it puts the rule in the right place for each assistant on that computer. Codex reads `AGENTS.md`. Claude Code reads `CLAUDE.md`. To share the rule with another computer, publish your preferences through Git and let the other computer [pick up changes automatically](https://peerctx.thomaspeire.be/guides/autosync/).
+
+## What about skills?
+
+A **rule** is a standing instruction like “Answer in Dutch.” A **skill** is a set of steps for a particular task. For example, a review skill might tell the assistant to read the changes, look for missing tests and report the most important issue first.
+
+On the first sync, peerctx installs five ready-made skills. Try one by opening a new chat in a configured coding assistant and asking **“Start the peerctx interview.”** The assistant asks about your preferences. You can also write your own skills or bring in existing ones. peerctx copies their files to the assistants that should use them.
+
+[Start with one rule on one computer](https://peerctx.thomaspeire.be/getting-started/) · [How instructions and skills work](https://peerctx.thomaspeire.be/concepts/#instructions-and-skills)
+
+## What did peerctx write?
+
+Run `peerctx status` to see which instructions this computer should receive and which files still need updating.
 
 ```console
 $ peerctx status
@@ -53,7 +65,13 @@ git clone https://github.com/ThomasPeire/peerctx
 cargo install --path peerctx/crates/peerctx
 ```
 
-Create a content repo (`peerctx new ~/my-context` sets this up, with a Git repo):
+Create a folder for your preferences. Git keeps a history of changes to this folder, called your **content repo**.
+
+```sh
+peerctx new ~/my-context --machine laptop
+```
+
+The starter files look like this if peerctx finds Claude Code and Codex on your laptop.
 
 ```text
 my-context/
@@ -66,7 +84,7 @@ my-context/
                                       agents = ["claude", "codex"]
 ```
 
-Each context file states its sensitivity:
+Open `context/20-working-with-me.md`. Keep the settings between the two `---` lines and put your own rules below the heading.
 
 ```markdown
 ---
@@ -74,8 +92,7 @@ sensitivity: professional
 ---
 # Working with me
 
-- Answer in short sentences; use tables for facts.
-- Recommend one option instead of listing them all.
+- Answer in Dutch, but write code comments in English.
 ```
 
 Link the machine and sync:
