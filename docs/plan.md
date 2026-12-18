@@ -167,12 +167,8 @@ A person retiring a laptop should be able to see what peerctx installed, disconn
 
 Acceptance check: disconnect a laptop with one hand-edited agent file and an unpushed context commit. The preview identifies both. After uninstall, the edited file and commit are recoverable, the laptop's managed job is gone, and the other machine still syncs.
 
-## Planned agent management on registered computers
+## Agent management on registered computers
 
-Today, adding an agent after registration requires [editing the machine file](../site/src/content/docs/guides/connect.md#add-an-agent-later). Let users manage that setting from the CLI.
+Implemented after v0.13.1. [Manage agents](../site/src/content/docs/guides/connect.md#add-an-agent-later) with `peerctx agent list`, `add` and `remove`. Local changes preview and apply a full sync. Changes for another machine update its entry for publication through Git.
 
-- `peerctx agent list` shows configured agents and which ones peerctx detects locally. Installation on another computer is unknown.
-- `peerctx agent add codex` enables an agent for the linked computer. Support `--machine laptop` for another registered computer and preserve existing settings. Explain how to install the agent separately if needed.
-- `peerctx agent remove codex` disables the agent for that computer. Preview affected instructions, skills and conflicts before confirmation. Keep shared files needed by remaining agents and protect manual edits.
-
-Acceptance check: add Codex to a laptop already using Claude Code, repeat the command without duplicating it, then remove Codex. Claude's files and other computers stay unchanged. A pre-existing Codex instructions file survives all three steps.
+Regression tests cover repeated commands, existing and edited files, shared workspace skills, cancellation, remote configuration and a Windows WinGet alias.

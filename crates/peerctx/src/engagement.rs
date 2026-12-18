@@ -1,5 +1,4 @@
 //! Manage engagement sources in the linked checkout. Applying and sharing are separate.
-mod files;
 mod impact;
 
 use std::fs;
@@ -8,8 +7,8 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 use clap::Subcommand;
-use files::{Change, read};
 
+use crate::checkout::{Change, read};
 use crate::config::{Config, Paths};
 use crate::content::{Content, Engagement};
 use crate::history;
@@ -291,12 +290,6 @@ impl EngagementCommand {
         let (change, description) = match self {
             Self::Assign { detach, .. } => {
                 let machine = &machines[0];
-                let path = content
-                    .root
-                    .join("machines")
-                    .join(format!("{machine}.toml"));
-                skill::check_dir(path.parent().unwrap())?;
-                skill::require_regular(&path, &fs::symlink_metadata(&path)?)?;
                 let list = &mut content
                     .machines
                     .get_mut(machine)
@@ -317,17 +310,8 @@ impl EngagementCommand {
                     );
                     list.push(name.clone());
                 }
-                let change = Change::toml(path, |doc| {
-                    let array = doc["engagements"]
-                        .as_array_mut()
-                        .context("missing engagements array")?;
-                    if *detach {
-                        array.retain(|entry| entry.as_str() != Some(name));
-                    } else {
-                        array.push(name.as_str());
-                    }
-                    Ok(())
-                })?;
+                let change =
+                    Change::machine_entry(&content.root, machine, "engagements", name, !detach)?;
                 (
                     change,
                     format!("{machine} engagements: {old} -> {}", list.join(", ")),

@@ -106,6 +106,8 @@ peerctx sync
 peerctx doctor           # check config, content, agents and files
 ```
 
+On a linked computer, [add or remove an agent](https://peerctx.thomaspeire.be/guides/connect/#add-an-agent-later) with `peerctx agent list`, `peerctx agent add codex` or `peerctx agent remove codex` (development builds after v0.13.1). Review the full local sync before confirming.
+
 ## Engagements
 
 A consultant with their own company and several clients adds one engagement per context:

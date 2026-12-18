@@ -1,9 +1,11 @@
 mod agent;
+mod agent_command;
 mod answers;
 mod autosync;
 mod bank;
 mod builtin;
 mod changes;
+mod checkout;
 mod config;
 mod conflict;
 mod connect;
@@ -75,6 +77,9 @@ enum Command {
     /// Import, scope and update skills in the linked content checkout.
     #[command(subcommand)]
     Skill(skill::SkillCommand),
+    /// Configure agents for a registered computer.
+    #[command(subcommand)]
+    Agent(agent_command::AgentCommand),
     /// Manage clients, disclosure levels and machine assignments.
     #[command(subcommand)]
     Engagement(engagement::EngagementCommand),
@@ -173,6 +178,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
         Command::Connect(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Skill(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Rule(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
+        Command::Agent(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Engagement(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Machine(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Init {
@@ -298,10 +304,9 @@ fn apply(
         return Ok(Default::default());
     }
     sync::apply(changes, &paths.state_file, &paths.home, force)?;
-    for site in sites
-        .iter()
-        .filter(|site| !site.layers.is_empty() || !site.skills.is_empty())
-    {
+    for site in sites.iter().filter(|site| {
+        !plan.layer.agents.is_empty() && (!site.layers.is_empty() || !site.skills.is_empty())
+    }) {
         site.install()?;
     }
     if !force && let Some(conflict) = conflict {

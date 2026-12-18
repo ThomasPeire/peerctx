@@ -31,6 +31,32 @@ pub(super) fn read(path: &Path) -> Result<Option<String>> {
 }
 
 impl Change {
+    /// Update one item in an existing machine array, preserving other settings and comments.
+    pub fn machine_entry(
+        root: &Path,
+        machine: &str,
+        key: &str,
+        value: &str,
+        add: bool,
+    ) -> Result<Self> {
+        let dir = root.join("machines");
+        skill::check_dir(&dir)?;
+        let path = dir.join(format!("{machine}.toml"));
+        skill::require_regular(&path, &fs::symlink_metadata(&path)?)?;
+        Self::toml(path, |doc| {
+            let array = doc
+                .get_mut(key)
+                .and_then(|item| item.as_array_mut())
+                .with_context(|| format!("missing {key} array"))?;
+            if add {
+                array.push(value);
+            } else {
+                array.retain(|entry| entry.as_str() != Some(value));
+            }
+            Ok(())
+        })
+    }
+
     pub(super) fn toml(
         path: PathBuf,
         edit: impl FnOnce(&mut DocumentMut) -> Result<()>,
