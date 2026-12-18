@@ -54,6 +54,7 @@ pub struct Site<'a> {
     /// their source in the content repo.
     pub files: Vec<(&'a str, PathBuf)>,
     /// Most specific first.
+    pub skills: Vec<&'a crate::content::Skill>,
     pub layers: Vec<Layer<'a>>,
 }
 
@@ -107,6 +108,8 @@ impl<'a> Scopes<'a> {
             find_checkouts(root, SEARCH_DEPTH, &mut checkouts);
         }
         checkouts.extend(known_repos(owned));
+        checkouts.sort();
+        checkouts.dedup();
 
         let mut seen = Vec::new();
         for dir in checkouts {
@@ -146,7 +149,8 @@ impl<'a> Scopes<'a> {
                     .map(move |file| (file.as_str(), dir.join(file)))
             })
             .collect();
-        Site {
+        let mut site = Site {
+            skills: Vec::new(),
             path: path.to_path_buf(),
             place: Place::Folder,
             scope: None,
@@ -156,7 +160,9 @@ impl<'a> Scopes<'a> {
             stacks,
             files,
             layers: self.folder_layers(name),
-        }
+        };
+        site.select_skills(self.content);
+        site
     }
 
     /// The layers written into a folder: its scope, its stacks and its engagement.
@@ -203,7 +209,8 @@ impl<'a> Scopes<'a> {
                     .collect()
             })
             .unwrap_or_default();
-        Some(Site {
+        let mut site = Site {
+            skills: Vec::new(),
             path: repo.root.clone(),
             place: Place::Repo(repo),
             scope: scope.map(|(name, _)| name),
@@ -213,7 +220,9 @@ impl<'a> Scopes<'a> {
             folder,
             engagement,
             layers,
-        })
+        };
+        site.select_skills(self.content);
+        Some(site)
     }
 
     /// The first repo scope of an engagement on this machine with a pattern
@@ -283,7 +292,25 @@ impl<'a> Scopes<'a> {
     }
 }
 
-impl Site<'_> {
+impl<'a> Site<'a> {
+    fn select_skills(&mut self, content: &'a Content) {
+        self.skills = content
+            .skills
+            .iter()
+            .filter(|s| s.target.at(self))
+            .collect();
+    }
+
+    pub fn skill_dirs(&self, agents: &[Agent]) -> Vec<PathBuf> {
+        let mut dirs: Vec<_> = agents
+            .iter()
+            .map(|a| self.path.join(a.workspace_skills()))
+            .collect();
+        dirs.sort();
+        dirs.dedup();
+        dirs
+    }
+
     pub fn kind(&self) -> &'static str {
         match self.place {
             Place::Folder => "folder",
@@ -293,7 +320,7 @@ impl Site<'_> {
 
     /// The files for the agents on this machine, plus a folder's stack files.
     /// No agent files when no layer has text.
-    pub fn outputs(&self, agents: &[Agent]) -> Vec<Output> {
+    pub fn outputs(&self, agents: &[Agent], home: &Path) -> Result<Vec<Output>> {
         let mut outputs: Vec<Output> = self
             .files
             .iter()
@@ -305,8 +332,29 @@ impl Site<'_> {
                 })
             })
             .collect();
+        if !self.skills.is_empty() {
+            ensure!(
+                self.path.canonicalize()? != home.canonicalize()?,
+                "a scoped skill cannot be installed at the home directory"
+            );
+            for dir in self.skill_dirs(agents) {
+                for skill in &self.skills {
+                    let mut files = skill.outputs(&dir);
+                    if let Place::Repo(repo) = &self.place {
+                        let target = dir.join(&skill.name);
+                        ensure!(
+                            !repo.tracks(target.strip_prefix(&self.path)?)?,
+                            "the project already tracks files in {}; use a different skill name",
+                            target.display()
+                        );
+                        ignore_generated_files(&mut files, &target)?;
+                    }
+                    outputs.extend(files);
+                }
+            }
+        }
         if self.layers.is_empty() {
-            return outputs;
+            return Ok(outputs);
         }
         let all: Vec<&Layer> = self.layers.iter().collect();
         match &self.place {
@@ -345,7 +393,7 @@ impl Site<'_> {
                 }
             }
         }
-        outputs
+        Ok(outputs)
     }
 
     /// Every file peerctx may write here, for any agent: the files a sync of
@@ -385,6 +433,37 @@ impl Site<'_> {
             contents: text.into_bytes(),
         }
     }
+}
+
+/// Keep personal skill files out of the team repo. Tracking this ignore file
+/// alongside the skill also removes it when the scope no longer applies.
+fn ignore_generated_files(files: &mut Vec<Output>, target: &Path) -> Result<()> {
+    let mut patterns = String::from("\n# Files installed by peerctx\n/.gitignore\n");
+    for file in files.iter() {
+        let relative = file
+            .path
+            .strip_prefix(target)?
+            .to_string_lossy()
+            .replace('\\', "/");
+        patterns.push('/');
+        for c in relative.chars() {
+            if "[]*? ".contains(c) {
+                patterns.push('\\');
+            }
+            patterns.push(c);
+        }
+        patterns.push('\n');
+    }
+    let ignore = target.join(".gitignore");
+    if let Some(existing) = files.iter_mut().find(|f| f.path == ignore) {
+        existing.contents.extend_from_slice(patterns.as_bytes());
+    } else {
+        files.push(Output {
+            path: ignore,
+            contents: patterns.into_bytes(),
+        });
+    }
+    Ok(())
 }
 
 /// The `post-checkout` hook of a repo, as far as peerctx is concerned.
@@ -471,17 +550,28 @@ fn stacks<const N: usize>(scopes: [Option<&Scope>; N]) -> Vec<&str> {
     stacks
 }
 
+pub fn workspace_skill_root(path: &Path) -> Option<&Path> {
+    path.ancestors()
+        .filter(|p| Agent::ALL.iter().any(|a| p.ends_with(a.workspace_skills())))
+        .last()?
+        .parent()?
+        .parent()
+}
+
 /// Repos peerctx wrote a side door into, from the files it owns.
 fn known_repos(owned: &[PathBuf]) -> Vec<PathBuf> {
     owned
         .iter()
         .filter_map(|path| {
-            SIDE_DOORS.iter().find_map(|door| {
-                let depth = Path::new(door).components().count();
-                path.ends_with(door)
-                    .then(|| path.ancestors().nth(depth).map(Path::to_path_buf))
-                    .flatten()
-            })
+            SIDE_DOORS
+                .iter()
+                .find_map(|door| {
+                    let depth = Path::new(door).components().count();
+                    path.ends_with(door)
+                        .then(|| path.ancestors().nth(depth).map(Path::to_path_buf))
+                        .flatten()
+                })
+                .or_else(|| workspace_skill_root(path).map(Path::to_path_buf))
         })
         .filter(|root| git::is_checkout(root))
         .collect()

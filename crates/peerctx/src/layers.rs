@@ -69,7 +69,7 @@ impl<'a> GlobalLayer<'a> {
             profile_excluded,
             profile_dir: home.join(".peerctx/profile"),
             machine_notes: machine.notes.as_deref(),
-            skills: skills(content),
+            skills: skills(content, machine_name),
         })
     }
 
@@ -114,8 +114,13 @@ impl<'a> GlobalLayer<'a> {
     }
 }
 
-fn skills(content: &Content) -> Vec<Skill> {
-    let mut skills = content.skills.clone();
+fn skills(content: &Content, machine: &str) -> Vec<Skill> {
+    let mut skills: Vec<_> = content
+        .skills
+        .iter()
+        .filter(|s| s.target.on_machine(machine))
+        .cloned()
+        .collect();
     for skill in builtin::skills() {
         if !skills.iter().any(|own| own.name == skill.name) {
             skills.push(skill);

@@ -30,6 +30,7 @@ pub fn skills() -> Vec<Skill> {
     SKILLS
         .iter()
         .map(|(name, skill_md)| Skill {
+            target: crate::skill::Target::Global,
             name: (*name).to_string(),
             files: vec![SkillFile {
                 path: "SKILL.md".into(),

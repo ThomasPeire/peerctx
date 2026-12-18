@@ -29,6 +29,7 @@ mod rule;
 mod scope_command;
 mod scopes;
 mod sensitivity;
+mod skill;
 mod stack_bank;
 mod stack_command;
 mod sync;
@@ -68,6 +69,9 @@ enum Command {
     /// Edit rules in the linked content checkout.
     #[command(subcommand)]
     Rule(rule::RuleCommand),
+    /// Import, scope and update skills in the linked content checkout.
+    #[command(subcommand)]
+    Skill(skill::SkillCommand),
     /// Manage machine entries in a content repo.
     #[command(subcommand)]
     Machine(machine_command::MachineCommand),
@@ -159,6 +163,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
     match cli.command {
         Command::New { dir, machine } => new::run(&dir, machine).map(|()| ExitCode::SUCCESS),
         Command::Connect(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
+        Command::Skill(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Rule(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Machine(command) => command.run(&paths).map(|()| ExitCode::SUCCESS),
         Command::Init {
@@ -269,7 +274,10 @@ fn apply(paths: &Paths, config: &Config, dry_run: bool, force: bool, here: bool)
         return Ok(String::new());
     }
     sync::apply(changes, &paths.state_file, &paths.home, force)?;
-    for site in sites.iter().filter(|site| !site.layers.is_empty()) {
+    for site in sites
+        .iter()
+        .filter(|site| !site.layers.is_empty() || !site.skills.is_empty())
+    {
         site.install()?;
     }
     if !force && let Some(conflict) = conflict {

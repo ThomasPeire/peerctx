@@ -9,6 +9,7 @@ sidebar:
 | --- | --- |
 | <span id="add-a-claude-instruction-and-share-it-with-another-computer"></span>[Add a Claude instruction and share it with another computer](/guides/share-a-rule/) | Publish a rule on machine-01 and check the file Claude reads on machine-02. |
 | <span id="connect-a-new-laptop-or-vm"></span>[Connect a new laptop or VM](/guides/connect/) | Register machine-02 or enable another agent on a computer you already use. |
+| [Share a skill between machines](/reference/content-repo/#import-a-skill) | Import a skill from a folder or GitHub and choose its context level. |
 | <span id="keep-a-rule-in-one-project"></span>[Keep a rule in one project](/guides/project-rule/) | Apply a convention only to matching project checkouts. |
 | <span id="keep-personal-notes-out-of-work-chats"></span>[Keep personal notes out of work chats](/guides/work-laptop/) | Choose what may be stored on the work device before cloning. |
 | <span id="keep-a-correction-for-future-chats"></span>[Keep a correction for future chats](/interview/#keep-a-correction-for-future-chats) | Save feedback, approve its destination and apply it in future sessions. |

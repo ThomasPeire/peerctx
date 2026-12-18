@@ -58,6 +58,20 @@ impl Repo {
             .then(|| String::from_utf8_lossy(&output.stdout).trim().to_string()))
     }
 
+    /// Whether a project already owns any part of this workspace skill.
+    pub fn tracks(&self, relative: &Path) -> Result<bool> {
+        let out = git(&self.root)
+            .args(["--literal-pathspecs", "ls-files", "-z", "--"])
+            .arg(relative)
+            .output()?;
+        anyhow::ensure!(
+            out.status.success(),
+            "cannot check tracked files in {}",
+            self.root.display()
+        );
+        Ok(!out.stdout.is_empty())
+    }
+
     /// Adds `patterns` to `info/exclude`, so the files stay out of `git status`
     /// in every worktree without touching the repo's own `.gitignore`.
     pub fn exclude(&self, patterns: &[&str]) -> Result<()> {
