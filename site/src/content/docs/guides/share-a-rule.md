@@ -1,13 +1,15 @@
 ---
 title: Share a rule between computers
-description: Publish a handwritten instruction on machine-01 and verify that it reaches Claude on machine-02.
+description: Publish a rule from one computer and check that Claude receives it on another.
 ---
 
 These terminal examples use Linux or macOS. Run `peerctx status` for the path to your private content repo. Replace `~/repos/my-context` below with that path.
 
 Suppose you want Claude to list the tests it ran in every summary. Edit a source file in your content repo. `~/.claude/CLAUDE.md` is the output peerctx generates. The same source rule reaches the other assistants configured on that machine.
 
-**On machine-01**, the computer where you decide on the rule, open a file for your handwritten preferences.
+## Publish the rule
+
+On the computer where you edit your rules, open the source file in your content repo.
 
 ```sh
 cd ~/repos/my-context
@@ -36,7 +38,9 @@ git commit --only -m "Record my preference for test summaries" -- context/25-my-
 git push
 ```
 
-**On machine-02**, the second computer already linked to the same repo, fetch and apply the change.
+## Verify the rule on the receiving computer
+
+On the other computer, open the checkout of the same content repo and apply the published change.
 
 ```sh
 cd ~/repos/my-context

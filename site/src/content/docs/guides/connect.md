@@ -3,17 +3,19 @@ title: Connect a computer or an agent
 description: Connect a second computer to your content repo, review conflicts and apply the shared rules.
 ---
 
-**machine-01** already uses your private content repo. **machine-02** is the computer you want to add. Either can be a laptop, desktop or VM. Keep your existing machine names if you already chose them. For an employer's computer, [choose what may reach the device](/guides/work-laptop/) before cloning anything.
+In this example, your desktop already uses peerctx and you want to connect your laptop to the same private content repo. Use your own machine names in the commands and file paths below. For an employer's computer, [choose what may reach the device](/guides/work-laptop/) before cloning anything.
 
-## Guided setup on machine-02
+<span id="guided-setup-on-machine-02"></span>
 
-With peerctx v0.9.0 or later, run this on the receiving computer:
+## Guided setup on the new computer
+
+With peerctx v0.9.0 or later, run the setup wizard on your **laptop**.
 
 ```sh
 peerctx connect
 ```
 
-Choose an existing checkout or enter the Git URL and a folder for a new clone. Choose a registered machine by name, or enter a new name.
+Choose an existing checkout or enter the Git URL and a folder for a new clone. Select the existing entry for this computer or enter a unique name such as `laptop`.
 
 ### Choose engagements for a new machine
 
@@ -43,22 +45,24 @@ In v0.10.0 and later, the registration prompt shows the new file and its destina
 
 Review the configured agents, disclosure level and file changes. Confirm the first sync to apply them. A file marked `conflict` keeps its current contents. For example, your handwritten Claude instructions stay in place while Codex receives the shared rule. Run `peerctx status` to see the result. A partial sync appears as an apply conflict until you resolve the file. Declining the first sync leaves the local link and agent files untouched. A requested clone or a machine entry you already saved stays on disk.
 
-To skip the checkout and machine prompts, use `peerctx connect --content ./my-context --machine machine-02`. Add `--clone <URL>` to clone into that folder. The preview and confirmation still run. For v0.8.0 and earlier, follow the manual steps below.
+To skip the checkout and machine prompts, use `peerctx connect --content ./my-context --machine laptop`. Add `--clone <URL>` to clone into that folder. The preview and confirmation still run. For v0.8.0 and earlier, follow the manual steps below.
 
-## On machine-01, register machine-02
+<span id="on-machine-01-register-machine-02"></span>
 
-In your private content repo on **machine-01**, register the assistants you want to use on **machine-02**. With peerctx v0.7.0 or later, repeat `--agent` for each one.
+## Manual setup on the existing computer
+
+Skip both manual setup sections if you used `peerctx connect`. Otherwise, open the content repo on your **desktop** and register the agents you want to use on your laptop. With peerctx v0.7.0 or later, repeat `--agent` for each one.
 
 ```sh
-peerctx machine add machine-02 --engagement self --agent claude --agent codex
+peerctx machine add laptop --engagement self --agent claude --agent codex
 ```
 
-This creates `machines/machine-02.toml`. For just Codex, use only `--agent codex`. To include Antigravity, add `--agent antigravity`. Use the existing work engagement instead of `self` on a work computer.
+This creates `machines/laptop.toml`. For just Codex, use only `--agent codex`. To include Antigravity, add `--agent antigravity`. Use the existing work engagement instead of `self` on a work computer.
 
 <details>
 <summary>Using v0.6.0? Create the same entry by hand.</summary>
 
-Create `machines/machine-02.toml` with these contents:
+Create `machines/laptop.toml` with these contents:
 
 ```toml
 engagements = ["self"]
@@ -67,22 +71,24 @@ agents = ["claude", "codex"]
 
 </details>
 
-Still on **machine-01**, publish the entry.
+Publish the new entry from your desktop.
 
 ```sh
-git add -- machines/machine-02.toml
-git commit -m "Register machine-02" -- machines/machine-02.toml
+git add -- machines/laptop.toml
+git commit -m "Register laptop" -- machines/laptop.toml
 git push
 ```
 
-## On machine-02, link the clone
+<span id="on-machine-02-link-the-clone"></span>
 
-[Install peerctx](/install/), Git and the selected assistants. From a terminal on **machine-02**, clone your private repo. Replace the URL with the one from your repo's **Code** menu. If you already cloned it, open that folder and run `git pull --ff-only` instead of cloning again.
+## Manual setup on the new computer
+
+On your **laptop**, [install peerctx](/install/), Git and the selected assistants. Clone your private repo. Replace the URL with the one from your repo's **Code** menu. If you already cloned it, open that folder and run `git pull --ff-only` instead of cloning again.
 
 ```sh
 git clone https://github.com/YOUR-ACCOUNT/my-context.git
 cd my-context
-peerctx init --content . --machine machine-02
+peerctx init --content . --machine laptop
 peerctx sync --dry-run
 ```
 
@@ -93,17 +99,17 @@ peerctx sync
 peerctx doctor
 ```
 
-Open the generated instructions for Claude (`~/.claude/CLAUDE.md`) or Codex (`~/.codex/AGENTS.md`) on **machine-02**. Look for the same rule you verified on **machine-01**, such as `list the tests you ran`. Start a new chat. [All agent paths](/reference/agents/).
+Open the generated instructions for Claude (`~/.claude/CLAUDE.md`) or Codex (`~/.codex/AGENTS.md`) on your laptop. Look for the rule you verified on your desktop, such as `Lead code reviews with the highest-risk finding`. Start a new chat. [All agent paths](/reference/agents/).
 
 ## Add an agent later
 
-On **machine-01**, edit the existing `agents` line in `machines/machine-02.toml`. For example, to keep Claude and Codex and add Antigravity:
+To enable another agent on your laptop, edit `machines/laptop.toml` in the content repo on your desktop. For example, to keep Claude and Codex and add Antigravity:
 
 ```toml
 agents = ["claude", "codex", "antigravity"]
 ```
 
-Commit and push that file from **machine-01** as above. On **machine-02**, install the new agent. If it already has an instructions file, [import your rules first](/getting-started/#i-already-have-instructions) when the sync preview reports a conflict. Run these commands inside the private repo.
+Commit and push the change from your desktop. On your **laptop**, install the new agent. If it already has an instructions file, [import your rules first](/getting-started/#i-already-have-instructions) when the sync preview reports a conflict. Run these commands inside the private repo.
 
 ```sh
 git pull --ff-only
@@ -112,4 +118,4 @@ peerctx sync
 peerctx doctor
 ```
 
-For subsequent changes, you can [schedule the pull and sync](/guides/autosync/) on **machine-02**.
+For subsequent changes, you can [schedule the pull and sync](/guides/autosync/) on your laptop.

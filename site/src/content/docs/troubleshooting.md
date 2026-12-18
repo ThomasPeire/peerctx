@@ -19,7 +19,7 @@ If it returns `False`, review the sync output for the missing skill or a conflic
 
 ## Machine add is an unknown command
 
-Run `peerctx --version`. The command is available from v0.7.0. [Update the CLI](/guides/update/) or use the [machine file example for v0.6.0](/guides/connect/#on-machine-01-register-machine-02).
+Run `peerctx --version`. The command is available from v0.7.0. [Update the CLI](/guides/update/) or use the [machine file example for v0.6.0](/guides/connect/#manual-setup-on-the-existing-computer).
 
 ## Sync reports a conflict
 
@@ -33,11 +33,11 @@ In v0.11.0 and later, open `peerctx resolve` on the affected device, or use `pee
 
 | Where | Check | What to do |
 | --- | --- | --- |
-| machine-01, content repo | `git status --short --branch` | Confirm the intended source file was committed and pushed. Check that the remote repo shows your change. |
-| machine-02, content repo | `git pull --no-rebase --ff-only --no-autostash` | If the pull stops, read the Git error and reconcile the local work before syncing. For scheduled pulls, check the [last run](/guides/autosync/). |
-| machine-02 | `peerctx status` | Check the **Content** path, machine, agents and disclosure level. A file marked `-` is excluded. |
-| machine-02 | `peerctx sync --dry-run`, then `peerctx sync` | Inspect planned writes or conflicts. Check the [file for your agent](/reference/agents/) and start a fresh chat. |
-| Inside a project repo on machine-02 | `peerctx where` | Check which project scope matches. Use `peerctx sync --here` to apply that scope in this checkout. |
+| Computer where you edited the rule, in the content repo | `git status --short --branch` | Confirm the intended source file was committed and pushed. Check that the remote repo shows your change. |
+| Receiving computer, in the content repo | `git pull --no-rebase --ff-only --no-autostash` | If the pull stops, read the Git error and reconcile the local work before syncing. For scheduled pulls, check the [last run](/guides/autosync/). |
+| Receiving computer | `peerctx status` | Check the **Content** path, machine, agents and disclosure level. A file marked `-` is excluded. |
+| Receiving computer | `peerctx sync --dry-run`, then `peerctx sync` | Inspect planned writes or conflicts. Check the [file for your agent](/reference/agents/) and start a fresh chat. |
+| Receiving computer, in the project repo | `peerctx where` | Check which project scope matches. Use `peerctx sync --here` to apply that scope in this checkout. |
 
 If the rule was saved as an interview answer, ask your assistant to [distill it into instructions](/interview/#distilling) first.
 

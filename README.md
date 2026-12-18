@@ -2,7 +2,7 @@
 
 **peerctx is a CLI that keeps instructions and skills in sync across Claude Code, Codex and Antigravity.**
 
-If you use Codex on a laptop and Claude Code on a devbox, the same review conventions can end up in several files. Change one copy and the others drift. Project-specific rules complicate things further. A convention for one client might be wrong for another.
+If you use Codex on your laptop and Claude Code on another machine, the same review conventions can end up in several files. Change one copy and the others drift. Project-specific rules complicate things further. A convention for one client might be wrong for another.
 
 Keep your preferences in a private Git repo. On each machine, `peerctx sync` selects the rules that apply, generates the agent's instruction files (such as `AGENTS.md` and `CLAUDE.md`) and installs its skills. [Autosync](https://peerctx.thomaspeire.be/guides/autosync/) can pull and apply published changes on your other machines.
 
