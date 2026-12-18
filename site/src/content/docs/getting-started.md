@@ -35,6 +35,8 @@ In `context/20-working-with-me.md`, add a rule under `# Working with me`, outsid
 
 ## Apply the first rule
 
+The link you created with `init` tells peerctx to read this folder and `machines/desktop.toml`. From there it selects rules and writes them to the home folder of the current user. [Follow a rule and a skill from Git to their destinations](/where-files-go/).
+
 Preview the generated files.
 
 ```sh

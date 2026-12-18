@@ -31,6 +31,18 @@ sidebar:
 | `peerctx where` | Which layers apply in the current directory, from which file, and the state of the hook |
 | `peerctx doctor` | Checks configuration, content repo, agents, mapped folders, generated stack files and every file. Exits with 1 on a failure |
 
+## Engagements
+
+Development builds after v0.13.1. [Manage clients and review privacy changes](/guides/consultant/#manage-engagements-from-the-cli) in the linked checkout. Save locally, then sync to apply.
+
+| Command | Action |
+| --- | --- |
+| `peerctx engagement list` | Show disclosure levels, computers, scopes and targeted skills. |
+| `peerctx engagement add [name] [--disclosure LEVEL]` | Create an engagement. Omit the arguments for guided setup. |
+| `peerctx engagement edit <name> [--disclosure LEVEL]` | Choose public, professional or private. Use `--context "text"` instead to replace project instructions. |
+| `peerctx engagement assign <name> [--machine NAME] [--detach]` | Add or detach an engagement on this or another registered computer. |
+| `peerctx engagement remove <name>` | Delete an unused engagement after reviewing its files. |
+
 ## Scopes and stacks
 
 | Command | Does |

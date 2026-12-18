@@ -35,7 +35,7 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Start here',
-          items: ['getting-started', 'install'],
+          items: ['getting-started', 'where-files-go', 'install'],
         },
         {
           label: 'Everyday tasks',
