@@ -31,6 +31,18 @@ sidebar:
 | `peerctx where` | Which layers apply in the current directory, from which file, and the state of the hook |
 | `peerctx doctor` | Checks configuration, content repo, agents, mapped folders, generated stack files and every file. Exits with 1 on a failure |
 
+## Agents
+
+Development builds after v0.13.1. [Manage agents on a registered computer](/guides/connect/#add-an-agent-later). Use `claude`, `codex` or `antigravity`, or omit the agent name to choose interactively.
+
+| Command | Action |
+| --- | --- |
+| `peerctx agent list [--machine NAME]` | Show configured agents and local detection. Detection on another computer is unknown. |
+| `peerctx agent add [agent] [--machine NAME] [--dry-run]` | Enable instructions and skills. Install the application separately. |
+| `peerctx agent remove [agent] [--machine NAME] [--dry-run]` | Disable an agent and keep hand edits and files needed by other agents. |
+
+Confirming a local change runs a full sync. A change for another computer only updates its machine file in the checkout. Publish it through Git.
+
 ## Engagements
 
 Development builds after v0.13.1. [Manage clients and review privacy changes](/guides/consultant/#manage-engagements-from-the-cli) in the linked checkout. Save locally, then sync to apply.

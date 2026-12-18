@@ -107,6 +107,46 @@ Open the generated instructions for Claude (`~/.claude/CLAUDE.md`) or Codex (`~/
 
 ## Add an agent later
 
+On a computer already linked to peerctx, run `peerctx agent --help` to check availability. The commands below are in development builds after v0.13.1. For older releases, [edit the machine file](#manual-agent-setup).
+
+### On this computer
+
+Suppose you use Claude Code and want to enable Codex too. Install Codex separately. Then run the following commands on that computer.
+
+```sh
+peerctx agent list
+peerctx agent add codex --dry-run
+peerctx agent add codex
+```
+
+`list` shows which agents are configured and which commands peerctx detects on your PATH. An editor can still be installed if its command is missing. To choose interactively, omit the agent name. The supported names are `claude`, `codex` and `antigravity`.
+
+Review the **full local sync** before confirming. It includes any pending changes. After confirmation peerctx updates the `agents` list in your machine file and runs sync. In this example, check `~/.codex/AGENTS.md` and `~/.agents/skills/`. [All agent paths](/reference/agents/).
+
+If you see `conflict`, you can decline and [bring your own instructions into peerctx](/getting-started/#i-already-have-instructions) first. If you confirm, peerctx saves the setting, skips conflicting files, applies the other changes and reports an incomplete sync. Run `peerctx status` to check the result. Commit and push the machine file to share the setting.
+
+### On another registered computer
+
+```sh
+peerctx agent list --machine laptop
+peerctx agent add codex --machine laptop
+```
+
+This updates only `machines/laptop.toml` in your local checkout. The preview shows expected destinations. Only the laptop can check its installed commands and file conflicts. Commit and push the file. On the laptop, run `peerctx autosync run` or wait for [scheduled receiving](/guides/autosync/).
+
+### Stop managing an agent
+
+```sh
+peerctx agent remove codex --dry-run
+peerctx agent remove codex
+```
+
+The application stays installed. In the preview, `remove` deletes an unchanged file managed by peerctx. `release` keeps the file on disk and stops managing it. Files shared with another enabled agent stay in use. For example, Antigravity still uses workspace skills under `.agents/skills/` after you remove Codex.
+
+Removing the last agent leaves the computer registered. You can enable an agent again later. Repeating an add or remove command leaves an already correct configuration alone.
+
+### Manual agent setup
+
 To enable another agent on your laptop, edit `machines/laptop.toml` in the content repo on your desktop. For example, to keep Claude and Codex and add Antigravity:
 
 ```toml

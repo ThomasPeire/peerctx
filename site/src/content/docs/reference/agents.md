@@ -29,7 +29,7 @@ Side doors are listed in `.git/info/exclude`. See [Scopes](/scopes/).
 
 ## Adding an agent
 
-To enable Claude Code, Codex or Antigravity on one of your computers, [change its machine entry and sync](/guides/connect/#add-an-agent-later).
+[Enable or disable an agent](/guides/connect/#add-an-agent-later) with `peerctx agent` in development builds after v0.13.1. The guide also covers earlier releases.
 
 ## Contributing support for a new provider
 
