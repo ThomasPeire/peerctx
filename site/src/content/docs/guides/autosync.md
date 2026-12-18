@@ -46,7 +46,7 @@ Available in v0.11.0 and later. When two devices commit changes and a fast-forwa
 | Windows | In v0.11.0, click the tray notification or run `peerctx resolve`. v0.12.0 opens a **Shared context needs review** window. In v0.13.0 and later, Windows shows a native peerctx notification. Since v0.13.1, the notification shows the **Peerctx** title and green pear icon. Open **View conflict** from the banner or Notification Center (Win+N on Windows 11). Windows notification settings control banners. A successful pull clears the notification. |
 | Linux desktop | Choose **View conflict** in the desktop notification or run `peerctx resolve`. Notifications need the graphical user's systemd manager and an action-capable `notify-send` and notification server. |
 | macOS | Choose **View conflict** in the peerctx dialog, or run `peerctx resolve` while signed in. **Later** dismisses the dialog. |
-| SSH or headless devbox | Run `peerctx resolve --terminal` in your session. Check `peerctx status` to see why receiving stopped. |
+| SSH session or headless development server | Run `peerctx resolve --terminal` in your session. Check `peerctx status` to see why receiving stopped. |
 
 On Linux and macOS the window uses Python 3 with Tk. Run `python3 -m tkinter` to check the installation. Use a Python with Tk on the scheduler's PATH for opening the window from an alert. If the desktop or Tk is unavailable, the CLI offers terminal review. Terminal review also works on Windows. The `edit` choice opens the executable named by `VISUAL` or `EDITOR`. The default is `vi` on Unix and Notepad on Windows. Confirm the result and the final publish prompt to send the merge.
 
@@ -63,7 +63,7 @@ peerctx resolve --terminal --editor vim
 
 Use a name on PATH or a quoted executable path. The editor must wait for you to finish. Closing the editor returns to the preview and publication prompt.
 
-After upgrading an existing **peerctx-managed** Linux or macOS schedule, rerun `peerctx autosync enable` once to enable alerts. An externally managed job can opt in by setting `PEERCTX_DESKTOP_NOTICE=1` for `peerctx autosync run` in the user's graphical session. For an SSH-only devbox its existing timer is sufficient.
+After upgrading an existing **peerctx-managed** Linux or macOS schedule, rerun `peerctx autosync enable` once to enable alerts. An externally managed job can opt in by setting `PEERCTX_DESKTOP_NOTICE=1` for `peerctx autosync run` in the user's graphical session. On a development server you access only over SSH, the existing timer is sufficient.
 
 The window fetches the latest upstream and lists the local commits that would be published. Open a file tab to compare the common base, this device and upstream. Choose a version or edit the result. Git combines independent edits, and peerctx proposes a combined result for rules appended to the same rule list. **Close** leaves both branches alone. **Save and publish** records the reviewed merge, publishes it and applies the shared context on this device. If another device pushes during review, the remote keeps its newer commit and the resolution stays local. Reopen the resolver to review the new changes.
 
