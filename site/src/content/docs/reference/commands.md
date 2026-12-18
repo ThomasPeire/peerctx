@@ -20,7 +20,7 @@ sidebar:
 | `peerctx changes` | Compare rule text and skill revisions between the last two successful full applies on this machine. |
 | `peerctx machine list` | List registered machines, agents, engagements and the last confirmed full apply (since v0.9.0). |
 | `peerctx machine report` | Write the local confirmation to a file for explicit sharing (since v0.9.0). See [machine reports](/guides/autosync/#check-other-machines). |
-| `peerctx connect [--content <dir>] [--clone <URL>] [--machine <name>]` | Guided checkout, machine registration, conflict preview and first sync (since v0.9.0). See [Connect a computer](/guides/connect/#guided-setup-on-machine-02). |
+| `peerctx connect [--content <dir>] [--clone <URL>] [--machine <name>]` | Guided checkout, machine registration, conflict preview and first sync (since v0.9.0). See [Connect a computer](/guides/connect/#guided-setup-on-the-new-computer). |
 | `peerctx init --content <dir> --machine <name> [--force]` | Links this machine to a content repo |
 | `peerctx sync [--dry-run] [--force]` | Writes instructions, skills, profile and scope files for every agent on the machine. A conflict is skipped and exits with 1 |
 | `peerctx sync --here` | Only the repo or mapped folder of the current directory |

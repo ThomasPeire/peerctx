@@ -7,9 +7,9 @@ Start with one review convention on your first machine. Once you've verified the
 
 | Where are you starting? | Start here |
 | --- | --- |
-| First time using peerctx | [Set up machine-01](#install) |
+| First time using peerctx | [Set up your first computer](#install) |
 | My assistant already has an instructions file | [Keep my existing instructions](#i-already-have-instructions) |
-| I already have a private peerctx repo | [Connect machine-02](/guides/connect/) |
+| I already have a private peerctx repo | [Connect another computer](/guides/connect/) |
 
 ## Install
 
@@ -17,12 +17,12 @@ Start with one review convention on your first machine. Once you've verified the
 
 ## Create a content repo
 
-Your **content repo** holds the source instructions, skills and machine settings. Create it locally, detect installed agents and link this machine as `machine-01`.
+Your **content repo** holds the source instructions, skills and machine settings. The examples use `desktop` for your first computer and `laptop` for the one you add later. Choose your own names and use them consistently.
 
 ```sh
-peerctx new my-context --machine machine-01
+peerctx new my-context --machine desktop
 cd my-context
-peerctx init --content . --machine machine-01
+peerctx init --content . --machine desktop
 ```
 
 In `context/20-working-with-me.md`, add a rule under `# Working with me`, outside the commented example.
@@ -64,7 +64,7 @@ Sync also installs [skills](/concepts/#instructions-and-skills) for specific tas
 
 ### I already have instructions
 
-On **machine-01**, [install peerctx](/install/) and complete the [create and link steps](#create-a-content-repo) if needed. If you already linked this machine, run `peerctx status` to find the content repo. Run `peerctx sync --dry-run` to identify the exact files marked `conflict`.
+On your first computer, [install peerctx](/install/) and complete the [create and link steps](#create-a-content-repo) if needed. If you already linked this machine, run `peerctx status` to find the content repo. Run `peerctx sync --dry-run` to identify the exact files marked `conflict`.
 
 1. Make a backup of each conflicting file outside both the content repo and your agent's instructions folders. Open the backup and check it contains your original instructions.
 2. Copy the rules you want to share into `context/20-working-with-me.md`. Keep the settings between the two `---` lines. Put private rules in a separate file marked `sensitivity: private`. Keep team and project rules [with their project](/scopes/).
@@ -74,7 +74,7 @@ On **machine-01**, [install peerctx](/install/) and complete the [create and lin
 
 `peerctx sync` applies your configuration locally. To share it across machines, push the content repo to a private Git remote.
 
-On **machine-01**, [create an empty private GitHub repo](https://github.com/new) named `my-context`. Leave the README, license and .gitignore options empty. In the local `my-context` folder, replace `YOUR-ACCOUNT` with the account that owns it. Git may prompt you to sign in.
+From your first computer, [create an empty private GitHub repo](https://github.com/new) named `my-context`. Leave the README, license and .gitignore options empty. In the local `my-context` folder, replace `YOUR-ACCOUNT` with the account that owns it. Git may prompt you to sign in.
 
 ```sh
 git add .
