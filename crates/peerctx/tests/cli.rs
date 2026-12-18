@@ -2617,3 +2617,195 @@ fn connect_rolls_back_the_new_engagement_if_registration_fails() {
     assert!(!dir.join("engagements/new-client").exists());
     assert!(!dir.join("machines/laptop.toml").exists());
 }
+
+#[test]
+fn agent_commands_preview_apply_and_preserve_local_work() {
+    let b = Sandbox::new();
+    b.write("content/machines/work.toml",
+        "# work laptop\nengagements = [\"self\", \"client\"]\nagents = [\"claude\"] # selected\nrepo_roots = [\"~/repos\"]\n");
+    b.init("work");
+    let file = "content/machines/work.toml";
+    let original = b.read(file);
+    let other = b.read("content/machines/box.toml");
+    let run = |args: &[&str], input| b.interactive(b.home(), args, input);
+    let add = ["agent", "add", "codex"];
+    let remove = ["agent", "remove", "codex"];
+    let list = stdout(&b.run(&["agent", "list"]));
+    assert!(list.contains("Machine: work"));
+    assert!(list.contains("Command on PATH"));
+    assert!(
+        list.lines()
+            .any(|line| line.starts_with("claude") && line.contains("yes"))
+    );
+    assert!(
+        list.lines()
+            .any(|line| line.starts_with("codex") && line.contains("no "))
+    );
+    assert!(b.run(&["sync"]).status.success());
+    let claude = b.read(".claude/CLAUDE.md");
+    let codex = ".codex/AGENTS.md";
+    let dry = b.run(&["agent", "add", "codex", "--dry-run"]);
+    assert!(dry.status.success(), "{dry:?}");
+    assert!(stdout(&dry).contains(".agents/skills/demo/SKILL.md"));
+    assert!(stdout(&dry).contains(codex));
+    assert!(run(&add, "no\n").status.success());
+    assert_eq!(b.read(file), original);
+    assert!(!b.home().join(codex).exists());
+
+    let result = run(&["agent", "add"], "bad\ncodex\nyes\n");
+    assert!(result.status.success(), "{result:?}");
+    assert_eq!(
+        b.read(file),
+        original.replace("[\"claude\"]", "[\"claude\", \"codex\"]")
+    );
+    assert_eq!(b.read(codex), claude);
+    assert!(b.home().join(".agents/skills/demo/SKILL.md").exists());
+    let again = b.run(&add);
+    assert!(again.status.success());
+    assert!(stdout(&again).contains("already enabled"));
+    assert_eq!(b.read(file).matches("codex").count(), 1);
+
+    b.write(codex, "Hand edit.");
+    let result = run(&remove, "yes\n");
+    assert!(result.status.success(), "{result:?}");
+    assert!(stdout(&result).contains("release"));
+    assert_eq!(b.read(codex), "Hand edit.");
+    assert!(!b.home().join(".agents/skills/demo/SKILL.md").exists());
+    assert_eq!(b.read(file), original);
+    assert_eq!(b.read(".claude/CLAUDE.md"), claude);
+    assert_eq!(b.read("content/machines/box.toml"), other);
+    assert!(b.run(&remove).status.success());
+}
+
+#[test]
+fn preexisting_instructions_survive_enabling_and_disabling_an_agent() {
+    let b = Sandbox::new();
+    b.init("work");
+    b.write(".codex/AGENTS.md", "My own rules");
+    let add = ["agent", "add", "codex"];
+    let result = b.interactive(b.home(), &add, "yes\n");
+    assert!(!result.status.success());
+    assert!(stdout(&result).contains("conflict"));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("machine entry saved"));
+    assert_eq!(b.read(".codex/AGENTS.md"), "My own rules");
+    assert!(b.run(&add).status.success());
+    let remove = b.interactive(b.home(), &["agent", "remove", "codex"], "yes\n");
+    assert!(remove.status.success(), "{remove:?}");
+    assert_eq!(b.read(".codex/AGENTS.md"), "My own rules");
+    assert!(b.home().join(".claude/CLAUDE.md").exists());
+}
+
+#[test]
+fn agents_share_workspace_skills_until_the_last_consumer_is_removed() {
+    let b = with_scopes();
+    let dir = repo(
+        &b,
+        "work/shop/orders",
+        "https://example.test/shop-orders.git",
+    );
+    b.write(
+        "import/SKILL.md",
+        "---\nname: shop-review\n---\nCheck totals.\n",
+    );
+    let run = |args: &[&str]| b.interactive(b.home(), args, "yes\n");
+    assert!(
+        run(&["skill", "add", "import", "--target", "scope:shop"])
+            .status
+            .success()
+    );
+    let skill = dir.join(".agents/skills/shop-review/SKILL.md");
+    let claude = dir.join(".claude/skills/shop-review/SKILL.md");
+    let added = run(&["agent", "add", "antigravity"]);
+    assert!(added.status.success(), "{added:?}");
+    assert!(dir.join(".agents/rules/peerctx.md").exists());
+    let result = run(&["agent", "remove", "codex"]);
+    assert!(result.status.success(), "{result:?}");
+    assert!(stdout(&result).contains("shared"));
+    assert!(skill.is_file());
+    assert!(!dir.join("AGENTS.override.md").exists());
+    assert!(!b.home().join(".codex/AGENTS.md").exists());
+    assert!(run(&["agent", "remove", "antigravity"]).status.success());
+    assert!(!skill.exists());
+    assert!(!dir.join(".agents/rules/peerctx.md").exists());
+    assert!(claude.exists());
+    assert!(b.home().join("work/shop/AGENTS.md").exists());
+    let last = run(&["agent", "remove", "claude"]);
+    assert!(last.status.success(), "{last:?}");
+    assert!(stdout(&last).contains("last agent"));
+    assert!(!claude.exists());
+    assert!(!b.home().join("work/shop/AGENTS.md").exists());
+    assert!(run(&["agent", "add", "claude"]).status.success());
+    assert!(claude.exists());
+}
+
+#[test]
+fn remote_agent_configuration_does_not_inspect_or_sync_the_local_machine() {
+    let b = Sandbox::new();
+    b.init("box");
+    let local = b.read("content/machines/box.toml");
+    let work = "content/machines/work.toml";
+    let original = b.read(work);
+    let list = b.run(&["agent", "list", "--machine", "work"]);
+    assert_eq!(stdout(&list).matches("unknown (other computer)").count(), 3);
+    b.write(".codex/AGENTS.md", "Local only");
+    let run = |op| {
+        b.interactive(
+            b.home(),
+            &["agent", op, "codex", "--machine", "work"],
+            "yes\n",
+        )
+    };
+    let out = run("add");
+    assert!(out.status.success(), "{out:?}");
+    assert!(stdout(&out).contains("conflicts unknown"));
+    assert!(stdout(&out).contains("AGENTS.override.md"));
+    assert!(b.read(work).contains("codex"));
+    assert!(run("remove").status.success());
+    assert_eq!(b.read(work), original);
+    assert_eq!(b.read("content/machines/box.toml"), local);
+    assert!(!b.home().join(".claude").exists());
+    assert_eq!(b.read(".codex/AGENTS.md"), "Local only");
+    for name in ["missing", "../work"] {
+        assert!(
+            !b.run(&["agent", "add", "codex", "--machine", name])
+                .status
+                .success()
+        );
+    }
+}
+
+#[test]
+fn agent_configuration_refuses_linked_machine_files() {
+    let b = Sandbox::new();
+    b.init("work");
+    let path = b.home().join("content/machines/work.toml");
+    let backup = b.home().join("outside.toml");
+    fs::rename(&path, &backup).unwrap();
+    std::os::unix::fs::symlink(&backup, &path).unwrap();
+    let out = b.interactive(b.home(), &["agent", "add", "codex"], "yes\n");
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("refusing to follow a link"));
+    assert!(!b.read("outside.toml").contains("codex"));
+}
+
+#[test]
+fn agent_list_distinguishes_detection_from_configuration() {
+    let b = Sandbox::new();
+    b.init("work");
+    b.write("bin/agy", "#!/bin/sh\n");
+    let result = Command::new(env!("CARGO_BIN_EXE_peerctx"))
+        .args(["agent", "list"])
+        .env("HOME", b.home())
+        .env("XDG_CONFIG_HOME", b.home().join(".config"))
+        .env("XDG_STATE_HOME", b.home().join(".local/state"))
+        .env("PATH", b.home().join("bin"))
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
+    let listing = stdout(&result)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(listing.contains("antigravity no detected"));
+    assert!(listing.contains("claude yes not detected"));
+}

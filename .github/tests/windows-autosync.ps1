@@ -196,3 +196,17 @@ if (Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('Programs'))
 }
 if (Test-Path -LiteralPath 'HKCU:\Software\Classes\AppUserModelId\ThomasPeire.peerctx') { throw 'Notification identity was not removed' }
 if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'peerctx/notification-pear.png')) { throw 'Notification icon was not removed' }
+
+# Manage a second agent through the same WinGet alias without touching Codex.
+$codexFile = Join-Path $env:USERPROFILE '.codex\AGENTS.md'
+$before = (Get-FileHash -LiteralPath $codexFile).Hash
+$addedFile = Join-Path $env:USERPROFILE '.gemini\AGENTS.md'
+Run $alias @('agent', 'list')
+Run $alias @('agent', 'add', 'antigravity', '--dry-run')
+if (Test-Path -LiteralPath $addedFile) { throw 'Preview wrote Antigravity instructions' }
+'yes' | & $alias agent add antigravity
+if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $addedFile)) { throw 'Adding Antigravity failed' }
+Run $alias @('agent', 'add', 'antigravity')
+'yes' | & $alias agent remove antigravity
+if ($LASTEXITCODE -ne 0 -or (Test-Path -LiteralPath $addedFile)) { throw 'Removing Antigravity failed' }
+if ((Get-FileHash -LiteralPath $codexFile).Hash -ne $before) { throw 'Agent management changed Codex instructions' }

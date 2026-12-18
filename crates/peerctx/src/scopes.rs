@@ -332,6 +332,9 @@ impl<'a> Site<'a> {
                 })
             })
             .collect();
+        if agents.is_empty() {
+            return Ok(outputs);
+        }
         if !self.skills.is_empty() {
             ensure!(
                 self.path.canonicalize()? != home.canonicalize()?,

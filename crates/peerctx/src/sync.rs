@@ -202,9 +202,8 @@ pub fn apply(changes: &[Change], state_path: &Path, home: &Path, force: bool) ->
             (Action::Conflict, Some(contents)) if force => {
                 write(&change.path, contents, &mut state)?
             }
-            (Action::UpToDate, Some(contents)) => {
-                state.files.insert(change.path.clone(), sha256(contents));
-            }
+            // Equal bytes do not prove ownership. Keep the existing record, if any.
+            (Action::UpToDate, _) => {}
             (Action::Remove, _) => {
                 fs::remove_file(&change.path)?;
                 remove_empty_parents(&change.path, home);
@@ -322,6 +321,24 @@ mod tests {
             [Action::UpToDate]
         );
         assert_eq!(fs::read_to_string(&f.file).unwrap(), "v1");
+    }
+
+    #[test]
+    fn an_identical_pre_existing_file_is_never_claimed_or_removed() {
+        let f = fixture();
+        fs::create_dir_all(f.file.parent().unwrap()).unwrap();
+        fs::write(&f.file, "same").unwrap();
+        assert_eq!(
+            sync(&f, vec![output(&f.file, "same")], false),
+            [Action::UpToDate]
+        );
+        assert!(owned_files(&f.state).unwrap().is_empty());
+        assert_eq!(
+            sync(&f, vec![output(&f.file, "changed")], false),
+            [Action::Conflict]
+        );
+        assert!(sync(&f, vec![], false).is_empty());
+        assert_eq!(fs::read_to_string(&f.file).unwrap(), "same");
     }
 
     #[test]
