@@ -1,10 +1,22 @@
 # peerctx
 
-**One source of context for your coding agents.** Documentation: [peerctx.thomaspeire.be](https://peerctx.thomaspeire.be/)
+**peerctx is a CLI that keeps instructions and skills in sync across Claude Code, Codex and Antigravity.**
 
-Every coding agent starts a session knowing nothing about you. Each one reads a different file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), on every machine, in every repo. Without a central source you copy rules around until they drift apart, or you put your personal notes on the work laptop.
+If you use Codex on a laptop and Claude Code on a devbox, the same review conventions can end up in several files. Change one copy and the others drift. Project-specific rules complicate things further. A convention for one client might be wrong for another.
 
-peerctx fixes that. Describe yourself once in a private Git repo: who you are, how agents should work with you, your coding style. peerctx writes it for every agent on every machine. Each machine and engagement gets only the context it is allowed to see.
+Keep your preferences in a private Git repo. On each machine, `peerctx sync` selects the rules that apply, generates the agent's instruction files (such as `AGENTS.md` and `CLAUDE.md`) and installs its skills. [Autosync](https://peerctx.thomaspeire.be/guides/autosync/) can pull and apply published changes on your other machines.
+
+## Rules and skills
+
+A **rule** is a standing instruction, such as “Lead code reviews with the highest-risk finding.” A **skill** is a reusable workflow described in `SKILL.md`, optionally bundled with scripts or examples. A review skill for an order service could walk the agent through discount calculations, rounding and missing test cases.
+
+peerctx ships with five skills, including an interview that helps you capture your preferences. You can also maintain your own skills or reuse third-party ones.
+
+[Getting started](https://peerctx.thomaspeire.be/getting-started/) · [Example skill](https://peerctx.thomaspeire.be/concepts/#instructions-and-skills)
+
+## Check the active configuration
+
+Run `peerctx status` to see which instructions this computer should receive and which files still need updating.
 
 ```console
 $ peerctx status
@@ -53,7 +65,13 @@ git clone https://github.com/ThomasPeire/peerctx
 cargo install --path peerctx/crates/peerctx
 ```
 
-Create a content repo (`peerctx new ~/my-context` sets this up, with a Git repo):
+Create a **content repo** for your preferences and register your first machine.
+
+```sh
+peerctx new ~/my-context --machine laptop
+```
+
+The starter files look like this if peerctx finds Claude Code and Codex on your laptop.
 
 ```text
 my-context/
@@ -66,7 +84,7 @@ my-context/
                                       agents = ["claude", "codex"]
 ```
 
-Each context file states its sensitivity:
+Add a rule to `context/20-working-with-me.md`, preserving the frontmatter.
 
 ```markdown
 ---
@@ -74,8 +92,7 @@ sensitivity: professional
 ---
 # Working with me
 
-- Answer in short sentences; use tables for facts.
-- Recommend one option instead of listing them all.
+- Lead code reviews with the highest-risk finding.
 ```
 
 Link the machine and sync:

@@ -30,25 +30,31 @@ const read = await Promise.all(
     <div class="pc-hero-band not-content">
       <section class="pc-hero">
         <div>
-          <h1 id="_top" tabindex="-1">Manage your AI instructions in one place</h1>
+          <h1 id="_top" tabindex="-1">Keep your coding agents in sync</h1>
           <p class="pc-lede">
-            When you keep separate instructions for each assistant on each computer, updating one copy leaves the others out of date.
+            Using Codex on your laptop and Claude Code on a devbox? Keep your coding conventions, project rules and skills in one private Git repo.
           </p>
           <p class="pc-lede">
-            With peerctx, you change a rule once. When you sync your computers, each assistant gets your shared preferences plus the rules that apply to that machine and project.
+            Run <code>peerctx sync</code> to generate each agent’s instructions and install its skills. Share your review conventions across projects while keeping client-specific rules in the repos where they apply.
           </p>
-          <a class="pc-start-link" href="#quickstart">How to get started <Fragment set:html={svgIcon('arrow')} /></a>
+          <a class="pc-start-link" href={withBase('/getting-started/')}>Get started <Fragment set:html={svgIcon('arrow')} /></a>
         </div>
         <pc-stack></pc-stack>
       </section>
     </div>
+
+    <section class="pc-section" aria-labelledby="files-title">
+      <h2 id="files-title" class="pc-section-title">When to use a rule or a skill</h2>
+      <p><strong>Rules</strong> are standing instructions. Write “Lead code reviews with the highest-risk finding” once and peerctx includes it in <code>AGENTS.md</code> for Codex and <code>CLAUDE.md</code> for Claude Code.</p>
+      <p><strong>Skills</strong> describe a workflow the agent can use for a specific task. For example, a <a href={withBase('/concepts/#instructions-and-skills')}>review skill for an order service</a> can cover discount calculations, rounding and edge cases to test.</p>
+    </section>
 
     <section class="pc-section" aria-labelledby="features-title">
       <h2 id="features-title" class="pc-section-title">What you can do with peerctx</h2>
       <ul>
         <li><a href={withBase('/guides/share-a-rule/')}>Share your preferences</a> across computers and between Claude Code, Codex and Antigravity.</li>
         <li><a href={withBase('/concepts/#sensitivity-and-engagements')}>Choose where rules apply.</a> Give each project its own instructions and keep personal details out of work chats.</li>
-        <li><a href={withBase('/interview/')}>Build your profile through an interview.</a> Answer a few questions at a time and pick up where you left off.</li>
+        <li><a href={withBase('/interview/')}>Capture your preferences through an interview.</a> Use a built-in skill to turn your answers into instructions.</li>
         <li><a href={withBase('/code-style/#the-style-interview')}>Set your coding style.</a> Choose the C# examples you prefer to generate your .NET style settings.</li>
         <li><a href={withBase('/interview/#learning-from-use')}>Carry feedback into future chats.</a> Review and approve a correction before saving it as a standing instruction.</li>
       </ul>
@@ -58,9 +64,9 @@ const read = await Promise.all(
     <section id="quickstart" class="pc-section pc-quickstart" aria-labelledby="quickstart-title">
       <h2 id="quickstart-title" class="pc-section-title">Where are you starting?</h2>
       <ul>
-        <li><a href={withBase('/getting-started/#install')}>I'm starting from scratch.</a> Set up machine-01 and check the first rule your assistant receives.</li>
+        <li><a href={withBase('/getting-started/#install')}>I'm starting from scratch.</a> Set up one computer and check the first rule your assistant receives.</li>
         <li><a href={withBase('/getting-started/#i-already-have-instructions')}>I already have assistant instructions.</a> Bring your existing rules into peerctx.</li>
-        <li><a href={withBase('/guides/connect/')}>I already have a peerctx repo.</a> Connect machine-02 and choose its assistants.</li>
+        <li><a href={withBase('/guides/connect/')}>I already use peerctx on another computer.</a> Connect this one and choose its assistants.</li>
       </ul>
     </section>
 

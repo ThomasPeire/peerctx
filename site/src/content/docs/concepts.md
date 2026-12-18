@@ -1,11 +1,35 @@
 ---
 title: Concepts
-description: Layers, sensitivity and engagements, file ownership, and how answers become context.
+description: What your assistant reads, when it uses a skill and how peerctx chooses which instructions apply.
 ---
+
+## Instructions and skills
+
+Use a **rule** for a convention that applies across sessions. For example, “Lead code reviews with the highest-risk finding” belongs in your shared instructions. `peerctx sync` includes it in each configured agent's instructions file, such as `AGENTS.md` or `CLAUDE.md`.
+
+Use a **skill** for a workflow the agent can follow when a particular task comes up. A skill directory contains a `SKILL.md` and can include scripts, references and examples. Here's a review workflow for an order service.
+
+```markdown
+---
+name: review-orders
+description: Review changes to the way the shop calculates order totals.
+---
+1. Trace the order of discounts, tax and delivery fees through the diff.
+2. Check rounding at the line-item and order levels.
+3. For each discrepancy, give a failing input and the expected total.
+```
+
+Ask the agent to “Use review-orders to review this diff.” The skill specifies what to check. The shared rule determines which finding to present first.
+
+### Installing skills
+
+- **Built-in skills.** Sync installs [five skills](/reference/content-repo/#built-in-skills), including [the interview](/interview/#start) for capturing your preferences.
+- **Shared skills.** Save the example as `skills/review-orders/SKILL.md` in your [content repo](/getting-started/#create-a-content-repo). Sync installs it for all configured agents.
+- **Project skills.** Development builds after v0.13.1 can [import a skill from a local directory or GitHub](/reference/content-repo/#import-a-skill) and limit installation to matching projects.
 
 ## Layers
 
-peerctx builds the context an agent sees from layers, from general to specific.
+peerctx combines rules from several layers. Your review conventions might apply globally, PowerShell preferences only on your Windows laptop and a client's testing requirements only in their repos.
 
 | # | Layer | Source | Reaches |
 | --- | --- | --- | --- |

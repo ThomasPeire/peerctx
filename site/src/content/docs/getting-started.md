@@ -1,7 +1,9 @@
 ---
 title: Getting started
-description: Set up your first computer, keep the instructions you already use, or connect a new computer to your existing preferences.
+description: Create a content repo, apply your first rule and verify the generated instructions.
 ---
+
+Start with one review convention on your first machine. Once you've verified the generated files, you can share the same configuration across machines.
 
 | Where are you starting? | Start here |
 | --- | --- |
@@ -11,11 +13,11 @@ description: Set up your first computer, keep the instructions you already use, 
 
 ## Install
 
-On **machine-01**, your first computer, [install the CLI for your operating system](/install/). Have Git and at least one supported assistant installed. Run `peerctx --version` in a new terminal before continuing.
+[Install peerctx](/install/) and verify the installation with `peerctx --version`. You'll need Git and at least one supported agent (Claude Code, Codex or Antigravity).
 
 ## Create a content repo
 
-On **machine-01**, open a terminal in the folder where you keep your repos. The following commands create a local content repo, detect your installed assistants and link this computer to it. `machine-01` is an example name.
+Your **content repo** holds the source instructions, skills and machine settings. Create it locally, detect installed agents and link this machine as `machine-01`.
 
 ```sh
 peerctx new my-context --machine machine-01
@@ -23,17 +25,17 @@ cd my-context
 peerctx init --content . --machine machine-01
 ```
 
-Open `context/20-working-with-me.md` in your editor. Keep the existing frontmatter and add a rule below the heading, for example:
+In `context/20-working-with-me.md`, add a rule under `# Working with me`, outside the commented example.
 
 ```markdown
-- In change summaries, list the tests you ran.
+- Lead code reviews with the highest-risk finding.
 ```
 
 <span id="link-this-machine"></span>
 
 ## Apply the first rule
 
-From the same terminal on **machine-01**, preview the files peerctx will write.
+Preview the generated files.
 
 ```sh
 peerctx sync --dry-run
@@ -46,17 +48,31 @@ peerctx sync
 peerctx doctor
 ```
 
-Open the instructions file for an agent you selected and search for `list the tests you ran`. For Claude Code, open `~/.claude/CLAUDE.md`; for Codex, open `~/.codex/AGENTS.md`. On Windows, `~` means your user folder. Open a new assistant chat to use the rule. [Paths for all agents](/reference/agents/).
+### Check the result
+
+Check that the review rule appears in the generated file for each configured agent.
+
+| Assistant | File peerctx writes |
+| --- | --- |
+| Codex | `~/.codex/AGENTS.md` |
+| Claude Code | `~/.claude/CLAUDE.md` |
+| Antigravity | `~/.gemini/AGENTS.md` |
+
+Start a fresh session and ask the agent to review a diff. If the rule is missing, check the configured agents and file status with `peerctx status`. Make future edits in the content repo and rerun `peerctx sync`.
+
+Sync also installs [skills](/concepts/#instructions-and-skills) for specific tasks, including the optional [interview](/interview/#start).
 
 ### I already have instructions
 
 On **machine-01**, [install peerctx](/install/) and complete the [create and link steps](#create-a-content-repo) if needed. If you already linked this machine, run `peerctx status` to find the content repo. Run `peerctx sync --dry-run` to identify the exact files marked `conflict`.
 
 1. Make a backup of each conflicting file outside both the content repo and your agent's instructions folders. Open the backup and check it contains your original instructions.
-2. Copy the rules you want to share into `context/20-working-with-me.md`. Keep its frontmatter. Put private rules in a separate file marked `sensitivity: private`. Keep team and project rules [with their project](/scopes/).
+2. Copy the rules you want to share into `context/20-working-with-me.md`. Keep the settings between the two `---` lines. Put private rules in a separate file marked `sensitivity: private`. Keep team and project rules [with their project](/scopes/).
 3. After checking the backups, move the conflicting originals out of the generated paths. Run `peerctx sync --dry-run` again. Once the planned changes look right, run `peerctx sync` and inspect the generated files for your rules.
 
 ## Share the repo
+
+`peerctx sync` applies your configuration locally. To share it across machines, push the content repo to a private Git remote.
 
 On **machine-01**, [create an empty private GitHub repo](https://github.com/new) named `my-context`. Leave the README, license and .gitignore options empty. In the local `my-context` folder, replace `YOUR-ACCOUNT` with the account that owns it. Git may prompt you to sign in.
 
@@ -76,12 +92,14 @@ Open your private repo on GitHub and check that `context/20-working-with-me.md` 
 <span id="on-machine-01-register-machine-02"></span>
 <span id="on-machine-02-link-the-clone"></span>
 
-Follow [Connect machine-02](/guides/connect/) to register the second computer on **machine-01**, clone the private repo on **machine-02** and verify the same rule there.
+Follow [Connect a computer](/guides/connect/) to link your second computer to the private repo. You can [enable automatic receiving](/guides/autosync/) so it picks up future changes after you publish them.
 
 ### Add an agent to a machine you already registered
 
 [Enable another assistant on an existing machine](/guides/connect/#add-an-agent-later).
 
-## Fill it
+<span id="fill-it"></span>
+
+## Let your assistant interview you
 
 After syncing, open a fresh session in Claude Code, Codex or Antigravity on the linked computer. Use an agent enabled for that machine and say **“Start the peerctx interview.”** Stop whenever you like. Run `peerctx coverage` to see what has been recorded. Ask **“Distill my peerctx profile”** when you want the approved answers turned into instructions, then run `peerctx sync`. [The interview](/interview/).
