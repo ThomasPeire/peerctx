@@ -38,6 +38,8 @@ Files
 
 ## How it works
 
+[Follow a rule and a skill from your private Git repo to the files on your computer](https://peerctx.thomaspeire.be/where-files-go/).
+
 ```text
  your content repo (private)                     every machine
  ─────────────────────────────                   ──────────────────────────────

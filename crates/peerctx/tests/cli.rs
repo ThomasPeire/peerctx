@@ -2384,3 +2384,236 @@ fn project_skill_applies_in_the_current_checkout_outside_discovery_roots() {
     assert!(listing.contains("Last site apply") && listing.contains("matches selected files"));
     assert_eq!(stdout(&box_.run(&["changes"])), changes);
 }
+
+#[test]
+fn engagement_wizard_and_edits_are_reviewed_and_preserve_unrelated_settings() {
+    let b = Sandbox::new();
+    b.init("box");
+    let run = |args: &[&str], input| b.interactive(b.home(), args, input);
+    let add = ["engagement", "add"];
+    let path = "content/engagements/studio/engagement.toml";
+    assert!(run(&add, "studio\npublic\nno\n").status.success());
+    assert!(!b.home().join(path).exists());
+    assert!(run(&add, "studio\nwrong\npublic\nyes\n").status.success());
+    assert_eq!(b.read(path), "disclosure = \"public\"\n");
+    for name in ["studio", "STUDIO", "../other", "bad/name"] {
+        assert!(
+            !run(
+                &["engagement", "add", name, "--disclosure", "private"],
+                "yes\n"
+            )
+            .status
+            .success()
+        );
+    }
+    b.write(path, "# Team\ndisclosure = \"public\" # max\n");
+    let assign = ["engagement", "assign", "studio", "--machine", "work"];
+    let result = run(&assign, "yes\n");
+    assert!(result.status.success(), "{result:?}");
+    assert!(stdout(&result).contains("checkouts unverified"));
+    assert!(stdout(&result).contains("- context/10-work.md"));
+    assert!(!b.read("content/machines/box.toml").contains("studio"));
+    assert!(!run(&assign, "yes\n").status.success());
+    let edit = [
+        "engagement",
+        "edit",
+        "studio",
+        "--disclosure",
+        "professional",
+    ];
+    let result = run(&edit, "yes\n");
+    assert!(stdout(&result).contains("+ context/10-work.md"));
+    assert_eq!(
+        b.read(path),
+        "# Team\ndisclosure = \"professional\" # max\n"
+    );
+    let edit = [
+        "engagement",
+        "edit",
+        "studio",
+        "--context",
+        "Review changes.",
+    ];
+    assert!(run(&edit, "yes\n").status.success());
+    assert_eq!(
+        b.read("content/engagements/studio/context.md"),
+        "Review changes.\n"
+    );
+    let remove = ["engagement", "remove", "studio"];
+    assert!(!run(&remove, "yes\n").status.success());
+    assert!(
+        run(
+            &[
+                "engagement",
+                "assign",
+                "studio",
+                "--machine",
+                "work",
+                "--detach"
+            ],
+            "yes\n"
+        )
+        .status
+        .success()
+    );
+    let extra = b.home().join("content/engagements/studio/other.md");
+    fs::write(&extra, "keep").unwrap();
+    assert!(!run(&remove, "yes\n").status.success());
+    assert_eq!(fs::read_to_string(&extra).unwrap(), "keep");
+    fs::remove_file(extra).unwrap();
+    assert!(stdout(&run(&remove, "no\n")).contains("Review changes."));
+    assert!(b.home().join(path).exists());
+    assert!(run(&remove, "yes\n").status.success());
+    assert!(!b.home().join("content/engagements/studio").exists());
+}
+
+#[test]
+fn engagement_preview_matches_sync_for_private_files_scoped_rules_and_skills() {
+    let b = with_scopes();
+    let client = repo(&b, "repos/acme-shop", "https://example.test/acme-shop");
+    b.write(
+        "content/profile/extra.md",
+        "---\nsensitivity: private\n---\nMy profile\n",
+    );
+    b.write(
+        "import/SKILL.md",
+        "---\nname: acme-review\n---\nReview the invoice.\n",
+    );
+    let run = |args: &[&str], input| b.interactive(b.home(), args, input);
+    let skill = run(
+        &["skill", "add", "import", "--target", "engagement:client"],
+        "yes\n",
+    );
+    assert!(skill.status.success(), "{skill:?}");
+    let list = stdout(&b.run(&["engagement", "list"]));
+    assert!(list.contains("scope orders"));
+    assert!(list.contains("client (professional): machine work, scope acme, skill acme-review"));
+    let machine = "content/machines/box.toml";
+    let original = b.read(machine);
+    let assign = ["engagement", "assign", "client"];
+    let out = run(&assign, "no\n");
+    let preview = stdout(&out);
+    for expected in [
+        "private -> professional",
+        "- context/20-home.md",
+        "- profile/extra.md",
+        "acme-shop: scopes/acme/context.md",
+        "acme-shop: skill acme-review",
+    ] {
+        assert!(preview.contains(expected), "{out:?}");
+    }
+    assert!(!preview.contains("Dives on weekends."));
+    assert_eq!(b.read(machine), original);
+    assert!(run(&assign, "yes\n").status.success());
+    assert!(b.read(machine).contains("[folders]"));
+    assert!(
+        !run(&["engagement", "assign", "self", "--detach"], "yes\n")
+            .status
+            .success()
+    );
+    assert!(
+        run(
+            &[
+                "engagement",
+                "edit",
+                "client",
+                "--context",
+                "Review changes."
+            ],
+            "yes\n"
+        )
+        .status
+        .success()
+    );
+    assert!(b.run(&["sync"]).status.success());
+    assert!(!b.read(".codex/AGENTS.md").contains("Dives on weekends."));
+    assert!(
+        b.read("repos/acme-shop/AGENTS.override.md")
+            .contains("Review changes.")
+    );
+    let skill = client.join(".agents/skills/acme-review/SKILL.md");
+    assert!(skill.exists());
+    let out = run(&["engagement", "assign", "client", "--detach"], "yes\n");
+    assert!(stdout(&out).contains("more sensitive"));
+    assert!(stdout(&out).contains("+ context/20-home.md"));
+    assert!(stdout(&out).contains("+ profile/extra.md"));
+    assert!(stdout(&out).contains("acme-shop: skill acme-review"));
+    assert!(b.run(&["sync"]).status.success());
+    assert!(!skill.exists());
+    assert!(b.read(".codex/AGENTS.md").contains("Dives on weekends."));
+    assert!(
+        !run(&["engagement", "assign", "self", "--detach"], "yes\n")
+            .status
+            .success()
+    );
+    let blocked = run(&["engagement", "remove", "client"], "yes\n");
+    let why = String::from_utf8_lossy(&blocked.stderr);
+    assert!(why.contains("scope acme") && why.contains("skill acme-review"));
+}
+
+#[test]
+fn engagement_changes_refuse_links() {
+    use std::os::unix::fs::symlink;
+    let b = Sandbox::new();
+    b.init("box");
+    b.write("outside", "Keep this");
+    let file = b.home().join("content/engagements/client/context.md");
+    symlink(b.home().join("outside"), file).unwrap();
+    assert!(
+        !b.interactive(
+            b.home(),
+            &["engagement", "edit", "client", "--context", "Other"],
+            "yes\n"
+        )
+        .status
+        .success()
+    );
+    assert_eq!(b.read("outside"), "Keep this");
+}
+
+#[test]
+fn connect_can_register_and_publish_an_engagement_with_the_machine() {
+    let b = Sandbox::new();
+    let dir = b.home().join("content");
+    let remote = upstream_for_content(&b, &dir);
+    b.write("content/unrelated.md", "unrelated");
+    git(&dir, &["add", "unrelated.md"]);
+    let args = ["--content", "content", "--machine", "laptop"];
+    let result = b.connect(&args, "self,+\nagency\nprofessional\ncodex\ncancel\n");
+    assert!(result.status.success(), "{result:?}");
+    assert!(!dir.join("engagements/agency").exists());
+    assert!(!dir.join("machines/laptop.toml").exists());
+    let result = b.connect(&args, "self,+\nagency\nprofessional\ncodex\npublish\nyes\n");
+    assert!(result.status.success(), "{result:?}");
+    assert!(stdout(&result).contains("global disclosure professional"));
+    assert_eq!(
+        git(&remote, &["diff", "--name-only", "HEAD^", "HEAD"]).trim(),
+        "engagements/agency/engagement.toml\nmachines/laptop.toml"
+    );
+    assert_eq!(
+        git(&dir, &["diff", "--cached", "--name-only"]).trim(),
+        "unrelated.md"
+    );
+    assert!(
+        b.read("content/machines/laptop.toml")
+            .contains("\"self\", \"agency\"")
+    );
+    assert!(!b.read(".codex/AGENTS.md").contains("Dives on weekends."));
+}
+
+#[test]
+fn connect_rolls_back_the_new_engagement_if_registration_fails() {
+    use std::os::unix::fs::symlink;
+    let b = Sandbox::new();
+    let dir = b.home().join("content");
+    fs::rename(dir.join("machines"), b.home().join("elsewhere")).unwrap();
+    symlink(b.home().join("elsewhere"), dir.join("machines")).unwrap();
+    let out = b.connect(
+        &["--content", "content", "--machine", "laptop"],
+        "+\nnew-client\nprofessional\ncodex\nsave\n",
+    );
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("refusing to follow a link"));
+    assert!(!dir.join("engagements/new-client").exists());
+    assert!(!dir.join("machines/laptop.toml").exists());
+}

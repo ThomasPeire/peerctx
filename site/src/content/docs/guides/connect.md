@@ -5,6 +5,8 @@ description: Connect a second computer to your content repo, review conflicts an
 
 In this example, your desktop already uses peerctx and you want to connect your laptop to the same private content repo. Use your own machine names in the commands and file paths below. For an employer's computer, [choose what may reach the device](/guides/work-laptop/) before cloning anything.
 
+Git brings the source files to your laptop. peerctx uses its machine entry to generate the instructions and install skills in the right folders. [See the paths on Windows, Linux and macOS](/where-files-go/).
+
 <span id="guided-setup-on-machine-02"></span>
 
 ## Guided setup on the new computer
@@ -28,6 +30,8 @@ Engagements [self]:
 ```
 
 **On your personal laptop, press Enter to select `self`.** The name in brackets is the default. Here, `self` means your own work and `private` is its disclosure level. It allows public, professional and private context and profile files to reach your agents.
+
+**Development builds after v0.13.1** also offer `+` when registering a new machine. Type `+` for a new engagement or `self,+` to keep both. Enter the new name and disclosure level. Review the selected sources before saving. Registration saves, commits or publishes the engagement and machine files together. Choose `cancel` to create neither. [Manage engagements later](/guides/consultant/#manage-engagements-from-the-cli).
 
 For a work laptop, you can define an engagement named `work` in your content repo. Create `engagements/work/engagement.toml` with this setting and make sure the file is in the receiving checkout before running the wizard:
 

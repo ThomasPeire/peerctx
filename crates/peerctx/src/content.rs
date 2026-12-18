@@ -274,7 +274,7 @@ impl Content {
         Ok(())
     }
 
-    fn check_references(&self) -> Result<()> {
+    pub(crate) fn check_references(&self) -> Result<()> {
         for (name, stack) in &self.stacks {
             check_stack(name, stack)?;
         }

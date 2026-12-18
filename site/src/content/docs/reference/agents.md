@@ -5,6 +5,8 @@ sidebar:
   order: 3
 ---
 
+[Follow a rule and a skill from your private Git repo to these paths](/where-files-go/).
+
 ## Global files
 
 | Agent | Instructions | Skills |

@@ -8,6 +8,7 @@ use clap::{Args, ValueEnum};
 use crate::agent::Agent;
 use crate::config::{Config, Paths};
 use crate::content::Content;
+use crate::engagement::{Impact, New};
 use crate::history::{self, History};
 use crate::machine_command::{AddMachine, settings, validate_name};
 use crate::prompt::{confirm, prompt};
@@ -60,7 +61,7 @@ impl Connect {
         println!("Agents detected on PATH: {}", names(&detected));
         if !content.machines.contains_key(&config.machine) {
             validate_name(&config.machine)?;
-            if !register(&content, &config, &detected)? {
+            if !register(&mut content, &config, &detected, paths)? {
                 return Ok(());
             }
             content = Content::load(&config.content)?;
@@ -189,9 +190,14 @@ fn prompt_path(label: &str, default: Option<&str>) -> Result<PathBuf> {
     Ok(PathBuf::from(path))
 }
 
-fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bool> {
-    let choices: Vec<_> = content.engagements.keys().map(String::as_str).collect();
-    ensure!(!choices.is_empty(), "the content repo has no engagements");
+fn register(
+    content: &mut Content,
+    config: &Config,
+    detected: &[Agent],
+    paths: &Paths,
+) -> Result<bool> {
+    let mut choices: Vec<_> = content.engagements.keys().map(String::as_str).collect();
+
     println!(
         "Choose who you use this computer for. These names and disclosure levels come from your content repo."
     );
@@ -207,7 +213,17 @@ fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bo
     for (name, engagement) in &content.engagements {
         println!("  {name}: {}", engagement.disclosure);
     }
-    let engagements = select("Engagements", &choices, default)?;
+    println!("Enter + to create an engagement, or combine it with existing names.");
+    choices.push("+");
+    let mut engagements = select("Engagements", &choices, default)?;
+    let new = if let Some(slot) = engagements.iter_mut().find(|e| *e == "+") {
+        let new = New::ask(content, None, None)?;
+        slot.clone_from(&new.name);
+        new.insert(content);
+        Some(new)
+    } else {
+        None
+    };
     let choices: Vec<_> = Agent::ALL.iter().map(ToString::to_string).collect();
     let choices: Vec<_> = choices.iter().map(String::as_str).collect();
     let default = names(detected);
@@ -220,7 +236,23 @@ fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bo
     .map(|s| Agent::from_str(s, false).map_err(anyhow::Error::msg))
     .collect::<Result<Vec<_>>>()?;
     let file = format!("machines/{}.toml", config.machine);
-    println!("Create {file}:\n{}", settings(&engagements, &agents)?);
+    let text = settings(&engagements, &agents)?;
+    if let Some(new) = &new {
+        new.preview();
+    }
+    println!("Create {file}:\n{text}");
+    let preview = |repo: &mut Content| -> Result<Impact> {
+        ensure!(
+            !repo.machines.contains_key(&config.machine),
+            "machine already registered"
+        );
+        repo.machines
+            .insert(config.machine.clone(), toml::from_str(&text)?);
+        repo.check_references()?;
+        Impact::capture(repo, &config.machine, config, paths)
+    };
+    let impact = preview(content)?;
+    impact.show(&config.machine, true, None);
     let destination = crate::publication::upstream(&config.content);
     if let Some(dest) = &destination {
         println!("Publish to {} on {}.", dest.branch, dest.remote);
@@ -251,20 +283,46 @@ fn register(content: &Content, config: &Config, detected: &[Agent]) -> Result<bo
             _ => println!("Choose {options}."),
         }
     };
-    AddMachine {
+    let _lock = history::lock(paths, "sync.lock")?;
+    let mut current = Content::load(&config.content)?;
+    if let Some(new) = &new {
+        ensure!(
+            !current.engagements.contains_key(&new.name),
+            "engagement already exists"
+        );
+        new.insert(&mut current);
+    }
+    ensure!(
+        preview(&mut current)? == impact,
+        "registration preview changed; run `peerctx connect` again"
+    );
+    let mut files = vec![file.as_str()];
+    let engagement_file;
+    if let Some(new) = &new {
+        new.save(&config.content)?;
+        engagement_file = new.path();
+        files.push(&engagement_file);
+    }
+    let result = AddMachine {
         name: config.machine.clone(),
         content: config.content.clone(),
         engagements,
         agents,
     }
-    .run()?;
+    .run();
+    if let Err(error) = result {
+        if let Some(new) = &new {
+            new.rollback(&config.content)?;
+        }
+        return Err(error);
+    }
     if choice == "save" {
-        println!("Saved {file} locally.");
+        println!("Saved {} locally.", files.join(", "));
     } else {
         let revision = crate::publication::commit(
             &config.content,
             &format!("Register {}", config.machine),
-            &[&file],
+            &files,
         )?;
         if choice == "publish"
             && let Some(dest) = destination
