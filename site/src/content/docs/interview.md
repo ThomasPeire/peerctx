@@ -26,7 +26,7 @@ The interview goes breadth first: every domain to depth 1 before going deeper an
 
 ## Explore architecture and clean code
 
-The expanded scenarios below are available on `main` after v0.13.1. The v0.13.1 release includes the original architecture and code-style interviews.
+The expanded architecture and code-style scenarios below are available since v0.14.0.
 
 Ask your agent, “Interview me about architecture and clean code. Start with a design decision.” You can go straight to that topic. For example, the agent might ask when two features should share validation, how to recover from a failed event, or whether splitting a method to reduce cognitive complexity makes the code easier to review. After exploring trade-offs, try a fresh example and compare the agent's review with yours.
 

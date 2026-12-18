@@ -25,7 +25,7 @@ Ask the agent to “Use review-orders to review this diff.” The skill specifie
 
 - **Built-in skills.** Sync installs [five skills](/reference/content-repo/#built-in-skills), including [the interview](/interview/#start) for capturing your preferences.
 - **Shared skills.** Save the example as `skills/review-orders/SKILL.md` in your [content repo](/getting-started/#create-a-content-repo). Sync installs it for all configured agents.
-- **Project skills.** Development builds after v0.13.1 can [import a skill from a local directory or GitHub](/reference/content-repo/#import-a-skill) and limit installation to matching projects.
+- **Project skills.** Since v0.14.0, you can [import a skill from a local directory or GitHub](/reference/content-repo/#import-a-skill) and limit installation to matching projects.
 
 ## Layers
 

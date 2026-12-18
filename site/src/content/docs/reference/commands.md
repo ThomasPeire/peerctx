@@ -33,7 +33,7 @@ sidebar:
 
 ## Agents
 
-Development builds after v0.13.1. [Manage agents on a registered computer](/guides/connect/#add-an-agent-later). Use `claude`, `codex` or `antigravity`, or omit the agent name to choose interactively.
+Available since v0.14.0. [Manage agents on a registered computer](/guides/connect/#add-an-agent-later). Use `claude`, `codex` or `antigravity`, or omit the agent name to choose interactively.
 
 | Command | Action |
 | --- | --- |
@@ -45,7 +45,7 @@ Confirming a local change runs a full sync. A change for another computer only u
 
 ## Engagements
 
-Development builds after v0.13.1. [Manage clients and review privacy changes](/guides/consultant/#manage-engagements-from-the-cli) in the linked checkout. Save locally, then sync to apply.
+Available since v0.14.0. [Manage clients and review privacy changes](/guides/consultant/#manage-engagements-from-the-cli) in the linked checkout. Save locally, then sync to apply.
 
 | Command | Action |
 | --- | --- |

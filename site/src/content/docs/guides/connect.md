@@ -25,13 +25,13 @@ An **engagement** tells peerctx who you use this computer for. The wizard lists 
 
 ```text
   self: private
-Engagements choices: self
+Engagements choices: self, +
 Engagements [self]:
 ```
 
 **On your personal laptop, press Enter to select `self`.** The name in brackets is the default. Here, `self` means your own work and `private` is its disclosure level. It allows public, professional and private context and profile files to reach your agents.
 
-**Development builds after v0.13.1** also offer `+` when registering a new machine. Type `+` for a new engagement or `self,+` to keep both. Enter the new name and disclosure level. Review the selected sources before saving. Registration saves, commits or publishes the engagement and machine files together. Choose `cancel` to create neither. [Manage engagements later](/guides/consultant/#manage-engagements-from-the-cli).
+**Since v0.14.0**, the wizard also offers `+` when registering a new machine. Type `+` for a new engagement or `self,+` to keep both. Enter the new name and disclosure level. Review the selected sources before saving. Registration saves, commits or publishes the engagement and machine files together. Choose `cancel` to create neither. [Manage engagements later](/guides/consultant/#manage-engagements-from-the-cli).
 
 For a work laptop, you can define an engagement named `work` in your content repo. Create `engagements/work/engagement.toml` with this setting and make sure the file is in the receiving checkout before running the wizard:
 
@@ -107,7 +107,7 @@ Open the generated instructions for Claude (`~/.claude/CLAUDE.md`) or Codex (`~/
 
 ## Add an agent later
 
-On a computer already linked to peerctx, run `peerctx agent --help` to check availability. The commands below are in development builds after v0.13.1. For older releases, [edit the machine file](#manual-agent-setup).
+On a computer already linked to peerctx, run `peerctx agent --help` to check availability. These commands are available since v0.14.0. For older releases, [edit the machine file](#manual-agent-setup).
 
 ### On this computer
 

@@ -44,7 +44,7 @@ Every agent on a machine gets the same global instructions file: a generated-fil
 
 ## Import a skill
 
-Available in development builds after v0.13.1. Run `peerctx skill add` for the guided flow, or supply a source and target:
+Available since v0.14.0. Run `peerctx skill add` for the guided flow, or supply a source and target:
 
 ```sh
 peerctx skill add ./my-skill --target machine
