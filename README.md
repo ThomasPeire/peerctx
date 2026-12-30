@@ -173,7 +173,7 @@ In a Git checkout, open questions stay in local Git metadata so they never dirty
 | `peerctx connect` | Since v0.9.0. Choose a checkout and preview the first sync on another machine |
 | `peerctx autosync enable/status/disable` | Set up and inspect automatic receiving on this device (v0.8.0+) |
 | `peerctx resolve` / `--terminal` / `--preview` | Since v0.11.0. [Review diverged content branches](site/src/content/docs/guides/autosync.md#resolve-diverged-commits). In v0.12.0 and later, select individual lines or use `--terminal --editor nano`. Since v0.13.0, the desktop editor highlights changes side by side with an editable merge result. |
-| `peerctx autosync run` | Receive a fast-forward update and apply it once |
+| `peerctx autosync run` | Exchange interview questions if enabled, then pull and apply content updates |
 | `peerctx rule add "<rule>"` | Since v0.9.0. Preview and save a global, machine or project rule |
 | `peerctx rule publishing [auto\|local\|ask]` | Since v0.10.0. Choose whether approved rules are committed and pushed from this checkout |
 | `peerctx agent list\|add\|remove` | Since v0.14.0. Manage agents on a registered computer and preview changes |
@@ -191,7 +191,7 @@ In a Git checkout, open questions stay in local Git metadata so they never dirty
 | `peerctx doctor` | Check the configuration, the content repo, the agents and the files |
 | `peerctx coverage` | What the interview knows per domain, the gaps, and the next domain |
 | `peerctx gap add\|list\|close` | Record what an agent had to guess about you, for the next interview |
-| `peerctx gap sync enable\|run\|status\|disable` | Share questions and closures through a separate Git branch |
+| `peerctx gap sync enable\|run\|status\|disable` | Since v0.15.0. Share questions and closures through a separate Git branch |
 | `peerctx bank`, `answer`, `interview` | Used by the interview skill: read coverage maps, record answers, track progress |
 
 ## Status and roadmap

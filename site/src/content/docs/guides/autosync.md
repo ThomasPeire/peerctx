@@ -39,7 +39,7 @@ On v0.7.0 and earlier, an existing scheduler can run `git pull --no-rebase --ff-
 
 ## Share interview questions
 
-By default, questions recorded with `peerctx gap add` stay local. To share them, use a **private** Git repo where each participating computer has read and write access to the same upstream. Anyone with repo access can read questions, reasons and their Git history, even after a question is closed. Review existing questions with `peerctx gap list` before enabling sharing.
+Available since v0.15.0. By default, questions recorded with `peerctx gap add` stay local. To share them, use a **private** Git repo where each participating computer has read and write access to the same upstream. Anyone with repo access can read questions, reasons and their Git history, even after a question is closed. Review existing questions with `peerctx gap list` before enabling sharing.
 
 Run these commands in each linked checkout's user account.
 
