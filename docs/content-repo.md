@@ -22,7 +22,6 @@ machines/<naam>.md                  optioneel: notities enkel voor die machine
 skills/<naam>/SKILL.md              skills voor elke agent
 answers/<domein>.toml               antwoorden uit het interview
 interview/state.toml                voortgang van het interview
-interview/gaps.toml                 gaten: wat agents moesten gokken
 ```
 
 | Bestand | Velden |

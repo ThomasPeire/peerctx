@@ -23,8 +23,9 @@ skills/<name>/SKILL.md              skills for every agent
 skill-packages/<name>/package.toml  target and optional GitHub source and revision
 answers/<domain>.toml               interview answers
 interview/state.toml                interview progress
-interview/gaps.toml                 what agents had to guess
 ```
+
+In a Git checkout, peerctx keeps interview questions in `peerctx-gaps.json` in the worktree's Git directory. [Optional sharing](/guides/autosync/#share-interview-questions) uses one file per question on the separate `peerctx-gaps` branch. Plain folders without Git use `interview/gaps.toml`.
 
 Unknown fields are an error, so a typo is never silently ignored.
 

@@ -5,7 +5,7 @@ use anyhow::{Context, Result, ensure};
 use clap::Subcommand;
 
 use crate::config::{Config, Paths};
-use crate::{history, receive};
+use crate::{gaps, history, receive};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -22,7 +22,7 @@ pub enum Autosync {
     Status,
     /// Remove the job installed by peerctx.
     Disable,
-    /// Receive a fast-forward update and apply it now.
+    /// Exchange gaps if enabled, then receive and apply content updates.
     Run,
 }
 
@@ -31,7 +31,15 @@ pub fn run(paths: &Paths, action: Autosync) -> Result<()> {
         let _lock = history::lock(paths, "sync.lock")?;
         let config = Config::load(paths)?;
         let mut history = history::History::load(paths, &config)?;
-        return receive::run(paths, &config, &mut history);
+        // Migrate old untracked gaps before checking for local content edits.
+        // Each sync must still run if the other one fails.
+        let exchange = gaps::autosync(&config.content);
+        let receive = receive::run(paths, &config, &mut history);
+        if let (Err(e), Err(_)) = (&exchange, &receive) {
+            eprintln!("Gap sync: {e:#}");
+        }
+        receive?;
+        return exchange.context("content applied, but gaps could not be synchronized");
     }
     let _lock = if action == Autosync::Status {
         None

@@ -155,6 +155,8 @@ Style comes in three layers. What a tool can enforce goes into the tool: the `pe
 
 Agents learn while they work, and peerctx brings that back. The global file ends with a short instruction: when an agent has to guess something about you, it records the guess with `peerctx gap add`, and the next interview session starts there. The `peerctx-learn` skill moves feedback and project memory that hold beyond one project into the right place: an interview answer, a stack, a scope. Answers older than their domain's refresh period come back for a quick confirmation.
 
+In a Git checkout, open questions stay in local Git metadata so they never dirty the content branch. To share all existing and future questions and reasons, run `peerctx gap sync enable` on each computer. The next autosync exchanges them through a separate `peerctx-gaps` branch. Everyone with repository access can read its history. See [sharing interview questions](site/src/content/docs/guides/autosync.md#share-interview-questions).
+
 ## Agents
 
 | Agent | Global instructions | Skills |
@@ -189,6 +191,7 @@ Agents learn while they work, and peerctx brings that back. The global file ends
 | `peerctx doctor` | Check the configuration, the content repo, the agents and the files |
 | `peerctx coverage` | What the interview knows per domain, the gaps, and the next domain |
 | `peerctx gap add\|list\|close` | Record what an agent had to guess about you, for the next interview |
+| `peerctx gap sync enable\|run\|status\|disable` | Share questions and closures through a separate Git branch |
 | `peerctx bank`, `answer`, `interview` | Used by the interview skill: read coverage maps, record answers, track progress |
 
 ## Status and roadmap

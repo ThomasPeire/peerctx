@@ -908,6 +908,270 @@ fn gaps_from_agents_lead_the_next_interview_session() {
 
     assert!(sandbox.run(&["gap", "close", "1"]).status.success());
     assert!(stdout(&sandbox.run(&["gap", "list"])).contains("No open gaps."));
+    assert_eq!(
+        gap_ok(&sandbox, &["gap", "add", "testing", "--question", "Next?"]).trim(),
+        "2"
+    );
+    assert!(!sandbox.run(&["gap", "close", "1"]).status.success());
+}
+
+fn gap_ok(sandbox: &Sandbox, args: &[&str]) -> String {
+    let output = sandbox.run(args);
+    assert!(
+        output.status.success(),
+        "{args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    stdout(&output)
+}
+
+fn gap_pair() -> (Sandbox, Sandbox, std::path::PathBuf) {
+    let a = Sandbox::new();
+    let b = Sandbox::new();
+    let remote = upstream_for_content(&a, &a.home().join("content"));
+    a.init("box");
+    git(b.home(), &["clone", remote.to_str().unwrap(), "second"]);
+    gap_ok(&b, &["init", "--content", "second", "--machine", "work"]);
+    (a, b, remote)
+}
+
+#[test]
+fn gap_sync_exchanges_independent_local_ids_and_permanent_closures() {
+    let (a, b, remote) = gap_pair();
+    let first = a.home().join("content");
+    let second = b.home().join("second");
+    let head = git(&remote, &["rev-parse", "HEAD"]);
+    let exchange = ["gap", "sync", "run"];
+    let add = |sandbox: &Sandbox, text: &str| {
+        gap_ok(
+            sandbox,
+            &[
+                "gap",
+                "add",
+                "testing",
+                "--question",
+                text,
+                "--why",
+                "reason",
+            ],
+        )
+    };
+    assert_eq!(add(&a, "left?").trim(), "1");
+    assert_eq!(add(&b, "right?").trim(), "1");
+    assert!(git(&first, &["status", "--porcelain"]).is_empty());
+    assert!(git(&second, &["status", "--porcelain"]).is_empty());
+    assert!(!a.run(&exchange).status.success());
+    gap_ok(&a, &["autosync", "run"]);
+    assert!(git(&remote, &["branch", "--list", "peerctx-gaps"]).is_empty());
+    for sandbox in [&a, &b] {
+        gap_ok(sandbox, &["gap", "sync", "enable"]);
+    }
+    // A staged file and an untracked note on the publishing device stay private.
+    a.write("content/staged", "secret draft");
+    git(&first, &["add", "staged"]);
+    a.write("content/notes", "notes");
+    let before = git(&first, &["status", "--porcelain"]);
+    gap_ok(&a, &exchange);
+    gap_ok(&b, &["autosync", "run"]);
+    gap_ok(&a, &exchange);
+    let list = ["gap", "list", "--json"];
+    for (sandbox, names) in [(&a, ["left?", "right?"]), (&b, ["right?", "left?"])] {
+        let data: serde_json::Value = serde_json::from_str(&gap_ok(sandbox, &list)).unwrap();
+        assert_eq!(data.as_array().unwrap().len(), 2);
+        for (i, question) in names.iter().enumerate() {
+            assert_eq!(data[i]["id"], i + 1);
+            assert_eq!(data[i]["question"], *question);
+            assert_eq!(data[i]["why"], "reason");
+        }
+    }
+    assert!(gap_ok(&b, &["coverage", "--json"]).contains("left?"));
+    let branch = git(&remote, &["rev-parse", "peerctx-gaps"]);
+    gap_ok(&b, &exchange);
+    assert_eq!(git(&remote, &["rev-parse", "peerctx-gaps"]), branch);
+    assert_eq!(
+        git(&remote, &["rev-list", "--count", "peerctx-gaps"]).trim(),
+        "2"
+    );
+    let files = git(&remote, &["ls-tree", "--name-only", "peerctx-gaps"]);
+    assert_eq!(files.lines().count(), 3);
+    assert!(!files.contains("staged") && !files.contains("notes"));
+    gap_ok(&b, &["gap", "close", "2"]);
+    gap_ok(&b, &exchange);
+    assert_eq!(add(&a, "offline?").trim(), "3");
+    // A dirty checkout still blocks the content pull, but exchanges questions.
+    assert!(!a.run(&["autosync", "run"]).status.success());
+    gap_ok(&b, &exchange);
+    for sandbox in [&a, &b] {
+        let output = gap_ok(sandbox, &list);
+        assert!(output.contains("right?") && output.contains("offline?"));
+        assert!(!output.contains("left?"));
+    }
+    assert_eq!(git(&first, &["status", "--porcelain"]), before);
+    assert_eq!(git(&first, &["rev-parse", "HEAD"]), head);
+    assert_eq!(git(&remote, &["rev-parse", "HEAD"]), head);
+    assert!(git(&second, &["status", "--porcelain"]).is_empty());
+    gap_ok(&a, &["gap", "sync", "disable"]);
+    assert_eq!(add(&a, "private?").trim(), "4");
+    assert!(!a.run(&exchange).status.success());
+    assert!(gap_ok(&a, &["status"]).contains("Gap sync: disabled"));
+}
+
+const OLD_GAP: &str = r#"last_id = 12
+
+[[gap]]
+id = 4
+domain = "testing"
+question = "Existing question?"
+date = "2026-12-19"
+"#;
+
+#[test]
+fn gap_migration_archives_only_untracked_files_and_preserves_numbers() {
+    let (a, b, _) = gap_pair();
+    let first = a.home().join("content");
+    a.write("content/interview/gaps.toml", OLD_GAP);
+    b.write("second/interview/gaps.toml", OLD_GAP);
+    let second = b.home().join("second");
+    git(&second, &["add", "interview/gaps.toml"]);
+    git(&second, &["commit", "-m", "Earlier gaps"]);
+    gap_ok(&a, &["autosync", "run"]);
+    assert!(git(&first, &["status", "--porcelain"]).is_empty());
+    assert!(!first.join("interview/gaps.toml").exists());
+    let backup = fs::read_dir(first.join(".git"))
+        .unwrap()
+        .flatten()
+        .find(|f| {
+            f.file_name()
+                .to_string_lossy()
+                .starts_with("peerctx-gaps-legacy-")
+        })
+        .unwrap();
+    assert_eq!(fs::read_to_string(backup.path()).unwrap(), OLD_GAP);
+    for sandbox in [&a, &b] {
+        gap_ok(sandbox, &["gap", "sync", "enable"]);
+        gap_ok(sandbox, &["gap", "sync", "run"]);
+        let list = gap_ok(sandbox, &["gap", "list"]);
+        assert!(list.starts_with("#4 ") && list.lines().count() == 1);
+    }
+    assert_eq!(b.read("second/interview/gaps.toml"), OLD_GAP);
+    gap_ok(&b, &["gap", "close", "4"]);
+    assert!(gap_ok(&b, &["gap", "list"]).contains("No open gaps."));
+    assert!(git(&second, &["status", "--porcelain"]).is_empty());
+    gap_ok(&b, &["gap", "sync", "run"]);
+    gap_ok(&a, &["gap", "sync", "run"]);
+    assert!(gap_ok(&a, &["gap", "list"]).contains("No open gaps."));
+    assert_eq!(
+        gap_ok(&a, &["gap", "add", "testing", "--question", "New?"]).trim(),
+        "13"
+    );
+    assert!(!a.run(&["gap", "close", "13", "4"]).status.success());
+    assert!(gap_ok(&a, &["gap", "list"]).contains("New?"));
+}
+
+#[test]
+fn gap_sync_retries_after_a_denied_push_without_blocking_context() {
+    use std::os::unix::fs::PermissionsExt;
+    let (a, b, remote) = gap_pair();
+    let hook = remote.join("hooks/pre-receive");
+    fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    gap_ok(&a, &["gap", "sync", "enable"]);
+    gap_ok(&a, &["gap", "add", "testing", "--question", "Retry?"]);
+    let result = a.run(&["autosync", "run"]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("content applied"));
+    assert!(a.read(".codex/AGENTS.md").contains("Write tests first."));
+    let status = gap_ok(&a, &["status"]);
+    assert!(status.contains("local changes pending") && status.contains("last attempt failed"));
+    assert!(git(&a.home().join("content"), &["status", "--porcelain"]).is_empty());
+    fs::remove_file(hook).unwrap();
+    gap_ok(&a, &["autosync", "run"]);
+    assert!(!gap_ok(&a, &["status"]).contains("pending"));
+    gap_ok(&b, &["gap", "sync", "enable"]);
+    gap_ok(&b, &["gap", "sync", "run"]);
+    assert!(gap_ok(&b, &["gap", "list"]).contains("Retry?"));
+}
+
+#[test]
+fn gap_sync_refuses_an_unrelated_branch_and_a_changed_remote() {
+    let (a, _, remote) = gap_pair();
+    let first = a.home().join("content");
+    git(&remote, &["branch", "peerctx-gaps", "HEAD"]);
+    let before = git(&remote, &["rev-parse", "peerctx-gaps"]);
+    gap_ok(&a, &["gap", "sync", "enable"]);
+    gap_ok(&a, &["gap", "add", "testing", "--question", "Stay local?"]);
+    assert!(!a.run(&["gap", "sync", "run"]).status.success());
+    assert_eq!(git(&remote, &["rev-parse", "peerctx-gaps"]), before);
+    git(
+        &first,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            "https://example.invalid/sensitive",
+        ],
+    );
+    let failed = a.run(&["gap", "sync", "run"]);
+    assert!(!failed.status.success());
+    let error = String::from_utf8_lossy(&failed.stderr);
+    assert!(error.contains("upstream changed") && !error.contains("sensitive"));
+    assert!(gap_ok(&a, &["gap", "list"]).contains("Stay local?"));
+}
+
+#[test]
+fn gap_sync_reconciles_a_push_race_on_the_first_publication() {
+    use std::os::unix::fs::PermissionsExt;
+    let (a, b, remote) = gap_pair();
+    for (device, text) in [(&a, "one?"), (&b, "two?")] {
+        gap_ok(device, &["gap", "sync", "enable"]);
+        gap_ok(device, &["gap", "add", "testing", "--question", text]);
+    }
+    // Publish from the other checkout after A has read the remote ref and
+    // prepared its commit, but before Git can update the branch.
+    let hook = a.home().join("content/.git/hooks/pre-push");
+    fs::write(
+        &hook,
+        format!(
+            r#"#!/bin/sh
+set -eu
+unset $(git rev-parse --local-env-vars)
+export HOME='{}' XDG_CONFIG_HOME='{}/.config' XDG_STATE_HOME='{}/.local/state'
+'{}' gap sync run
+"#,
+            b.home().display(),
+            b.home().display(),
+            b.home().display(),
+            env!("CARGO_BIN_EXE_peerctx")
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    gap_ok(&a, &["gap", "sync", "run"]);
+    gap_ok(&b, &["gap", "sync", "run"]);
+    assert_eq!(
+        git(&remote, &["rev-list", "--count", "peerctx-gaps"]).trim(),
+        "2"
+    );
+    for device in [&a, &b] {
+        let list = gap_ok(device, &["gap", "list"]);
+        assert!(list.contains("one?") && list.contains("two?"));
+    }
+}
+
+#[test]
+fn gap_migration_refuses_malformed_files_and_symlinks() {
+    let (a, _, remote) = gap_pair();
+    let path = a.home().join("content/interview/gaps.toml");
+    a.write("content/interview/gaps.toml", "invalid TOML");
+    assert!(!a.run(&["autosync", "run"]).status.success());
+    assert_eq!(fs::read_to_string(&path).unwrap(), "invalid TOML");
+    fs::remove_file(&path).unwrap();
+    a.write("private", OLD_GAP);
+    std::os::unix::fs::symlink(a.home().join("private"), &path).unwrap();
+    assert!(!a.run(&["gap", "sync", "enable"]).status.success());
+    assert!(path.is_symlink());
+    assert_eq!(a.read("private"), OLD_GAP);
+    assert!(git(&remote, &["branch", "--list", "peerctx-gaps"]).is_empty());
 }
 
 #[test]

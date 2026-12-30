@@ -1,37 +1,50 @@
-//! Gaps from use: things an agent had to guess about the person while working.
-//! Agents record them with `peerctx gap add`; `coverage` shows them, and the
-//! next interview session starts with the domains that have gaps. Stored in
-//! `interview/gaps.toml` of the content repo.
+//! Worktree-local interview questions. The numeric IDs used by the CLI stay
+//! local. A separate immutable key identifies a question across checkouts.
+mod branch;
 
-use std::fs;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
 
-use crate::bank;
-use crate::date;
+use crate::{bank, checkout, date, git, history, publication, skill, sync};
+
+const LEGACY: &str = "interview/gaps.toml";
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Legacy {
+    #[serde(default)]
+    last_id: u32,
+    #[serde(default, rename = "gap")]
+    items: Vec<Gap>,
+}
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Gaps {
-    /// The highest id ever given, so a closed gap's id is never reused.
-    #[serde(default)]
     last_id: u32,
-    #[serde(default, rename = "gap")]
-    pub items: Vec<Gap>,
+    open: BTreeMap<String, Gap>,
+    // Retain only the keys so an offline machine cannot reopen a closed gap.
+    closed: BTreeSet<String>,
+    sharing: Option<branch::Sharing>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Gap {
-    /// Sequential, never reused.
     pub id: u32,
+    #[serde(flatten)]
+    pub details: Question,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Question {
     pub domain: String,
-    /// What the agent would have asked.
     pub question: String,
-    /// What the agent was doing and what it guessed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why: Option<String>,
     pub date: String,
@@ -39,7 +52,7 @@ pub struct Gap {
 
 #[derive(Subcommand)]
 pub enum GapCommand {
-    /// Record something you had to guess about the person; prints its id.
+    /// Record something you had to guess about the person; prints its local id.
     Add {
         domain: String,
         #[arg(long)]
@@ -58,60 +71,227 @@ pub enum GapCommand {
         #[arg(required = true)]
         ids: Vec<u32>,
     },
+    /// Share questions and closures through the separate peerctx-gaps branch.
+    #[command(subcommand)]
+    Sync(GapSync),
 }
 
-fn path(content_root: &Path) -> PathBuf {
-    content_root.join("interview/gaps.toml")
+#[derive(Subcommand)]
+pub enum GapSync {
+    /// Allow autosync to send all existing and future gaps to the upstream remote.
+    Enable,
+    /// Keep gaps local and stop exchanging them with other checkouts.
+    Disable,
+    /// Show the last exchange and pending local changes, without connecting.
+    Status,
+    /// Exchange gaps now, including any saved while offline.
+    Run,
 }
 
 impl Gaps {
-    pub fn load(content_root: &Path) -> Result<Self> {
-        let path = path(content_root);
-        match fs::read_to_string(&path) {
-            Ok(text) => {
-                toml::from_str(&text).with_context(|| format!("invalid {}", path.display()))
+    pub fn load(root: &Path) -> Result<Self> {
+        Ok(Store::open(root, false)?.data)
+    }
+
+    fn next_id(&mut self) -> Result<u32> {
+        self.last_id = self.last_id.checked_add(1).context("gap IDs exhausted")?;
+        Ok(self.last_id)
+    }
+
+    fn add(&mut self, details: Question) -> Result<u32> {
+        let mut bytes = [0; 32];
+        getrandom::fill(&mut bytes)?;
+        let key = sync::sha256(&bytes);
+        let id = self.next_id()?;
+        self.open.insert(key, Gap { id, details });
+        self.changed();
+        Ok(id)
+    }
+
+    fn close(&mut self, ids: &[u32]) -> Result<()> {
+        for id in ids {
+            ensure!(self.open.values().any(|g| g.id == *id), "no open gap {id}");
+        }
+        self.open.retain(|key, gap| {
+            if ids.contains(&gap.id) {
+                self.closed.insert(key.clone());
+                return false;
             }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
-            Err(error) => Err(error).with_context(|| format!("cannot read {}", path.display())),
-        }
-    }
-
-    fn save(&self, content_root: &Path) -> Result<()> {
-        let path = path(content_root);
-        if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir)?;
-        }
-        fs::write(&path, toml::to_string(self)?)
-            .with_context(|| format!("cannot write {}", path.display()))
-    }
-
-    fn add(&mut self, domain: String, question: String, why: Option<String>) -> u32 {
-        let id = self
-            .items
-            .iter()
-            .map(|g| g.id)
-            .max()
-            .unwrap_or(0)
-            .max(self.last_id)
-            + 1;
-        self.last_id = id;
-        self.items.push(Gap {
-            id,
-            domain,
-            question,
-            why,
-            date: date::today(),
+            true
         });
-        id
+        self.changed();
+        Ok(())
+    }
+
+    fn changed(&mut self) {
+        if let Some(sharing) = &mut self.sharing {
+            sharing.pending = true;
+        }
+    }
+
+    fn import(&mut self, legacy: Legacy) -> Result<()> {
+        let already_assigned = self.last_id;
+        self.last_id = self.last_id.max(legacy.last_id);
+        for mut gap in legacy.items {
+            // Identical historical files in two clones must import only once.
+            let key = sync::sha256(&serde_json::to_vec(&gap)?);
+            if self.closed.contains(&key) || self.open.contains_key(&key) {
+                continue;
+            }
+            if gap.id <= already_assigned || self.open.values().any(|g| g.id == gap.id) {
+                gap.id = self.next_id()?;
+            }
+            self.last_id = self.last_id.max(gap.id);
+            self.open.insert(key, gap);
+            self.changed();
+        }
+        Ok(())
+    }
+
+    fn sorted(&self) -> Vec<&Gap> {
+        let mut items: Vec<_> = self.open.values().collect();
+        items.sort_by_key(|g| g.id);
+        items
     }
 
     pub fn in_domain<'a>(&'a self, domain: &'a str) -> impl Iterator<Item = &'a Gap> {
-        self.items.iter().filter(move |gap| gap.domain == domain)
+        let mut items: Vec<_> = self
+            .open
+            .values()
+            .filter(|g| g.details.domain == domain)
+            .collect();
+        items.sort_by_key(|g| g.id);
+        items.into_iter()
     }
 }
 
-pub fn run(content_root: &Path, command: GapCommand) -> Result<()> {
-    let mut gaps = Gaps::load(content_root)?;
+/// Keep questions and opt-in outside the working tree, including for linked
+/// worktrees. A plain content folder continues to use the original TOML file.
+struct Store<'a> {
+    root: &'a Path,
+    path: Option<PathBuf>,
+    data: Gaps,
+    _lock: Option<File>,
+}
+
+impl<'a> Store<'a> {
+    fn open(root: &'a Path, write: bool) -> Result<Self> {
+        let mut store = Store {
+            root,
+            path: None,
+            data: Gaps::default(),
+            _lock: None,
+        };
+        if git::is_checkout(root) {
+            let dir = PathBuf::from(publication::git(
+                root,
+                &["rev-parse", "--absolute-git-dir"],
+            )?);
+            if write {
+                let lock = File::options()
+                    .create(true)
+                    .truncate(false)
+                    .write(true)
+                    .open(dir.join("peerctx-gaps.lock"))?;
+                lock.lock()?;
+                store._lock = Some(lock);
+            }
+            let path = dir.join("peerctx-gaps.json");
+            if let Some(text) = checkout::read(&path)? {
+                store.data = serde_json::from_str(&text)
+                    .with_context(|| format!("invalid {}", path.display()))?;
+            }
+            store.path = Some(path);
+        }
+        store.import_legacy(write)?;
+        Ok(store)
+    }
+
+    fn import_legacy(&mut self, write: bool) -> Result<()> {
+        let root = self.root;
+        let dir = root.join("interview");
+        match fs::symlink_metadata(&dir) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e.into()),
+            Ok(meta) => skill::require_regular(&dir, &meta)?,
+        }
+        let legacy = root.join(LEGACY);
+        let Some(text) = checkout::read(&legacy)? else {
+            return Ok(());
+        };
+        self.data.import(
+            toml::from_str(&text).with_context(|| format!("invalid {}", legacy.display()))?,
+        )?;
+        if write && let Some(path) = &self.path {
+            self.save()?;
+            // Only archive an untracked file. Leave tracked and staged work
+            // exactly as it is. Importing it again is idempotent.
+            let status = publication::git(
+                root,
+                &[
+                    "status",
+                    "--porcelain",
+                    "--untracked-files=all",
+                    "--ignored",
+                    "--",
+                    LEGACY,
+                ],
+            )?;
+            if status == format!("?? {LEGACY}") || status == format!("!! {LEGACY}") {
+                let backup = tempfile::Builder::new()
+                    .prefix("peerctx-gaps-legacy-")
+                    .suffix(".toml")
+                    .tempfile_in(path.parent().unwrap())?;
+                let (_, backup) = backup.keep()?;
+                fs::rename(&legacy, &backup)?;
+                ensure!(
+                    checkout::read(&backup)?.as_ref() == Some(&text),
+                    "gap file changed during migration; review {}",
+                    backup.display()
+                );
+                eprintln!(
+                    "Migrated local gaps. Original saved at {}",
+                    backup.display()
+                );
+            }
+        }
+        Ok(())
+    }
+
+    fn save(&self) -> Result<()> {
+        if let Some(path) = &self.path {
+            return history::save_json(path, &self.data);
+        }
+        let legacy = Legacy {
+            last_id: self.data.last_id,
+            items: self.data.sorted().into_iter().cloned().collect(),
+        };
+        let dir = self.root.join("interview");
+        fs::create_dir_all(&dir)?;
+        skill::check_dir(&dir)?;
+        fs::write(self.root.join(LEGACY), toml::to_string(&legacy)?)?;
+        Ok(())
+    }
+}
+
+pub fn status(root: &Path) -> Result<()> {
+    let gaps = Gaps::load(root)?;
+    branch::status(&gaps);
+    Ok(())
+}
+
+pub fn autosync(root: &Path) -> Result<()> {
+    if !git::is_checkout(root) {
+        return Ok(());
+    }
+    let mut store = Store::open(root, true)?;
+    if store.data.sharing.is_some() {
+        branch::exchange(&mut store)?;
+    }
+    Ok(())
+}
+
+pub fn run(root: &Path, command: GapCommand) -> Result<()> {
     match command {
         GapCommand::Add {
             domain,
@@ -119,56 +299,57 @@ pub fn run(content_root: &Path, command: GapCommand) -> Result<()> {
             why,
         } => {
             bank::domain(&domain)?;
-            let id = gaps.add(domain, question, why);
-            gaps.save(content_root)?;
+            let mut store = Store::open(root, true)?;
+            let id = store.data.add(Question {
+                domain,
+                question,
+                why,
+                date: date::today(),
+            })?;
+            store.save()?;
             println!("{id}");
         }
         GapCommand::List { json } => {
+            let gaps = Gaps::load(root)?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&gaps.items)?);
-            } else if gaps.items.is_empty() {
+                println!("{}", serde_json::to_string_pretty(&gaps.sorted())?);
+            } else if gaps.open.is_empty() {
                 println!("No open gaps.");
             } else {
-                for gap in &gaps.items {
-                    println!("#{} {} {}  {}", gap.id, gap.date, gap.domain, gap.question);
-                    if let Some(why) = &gap.why {
+                for gap in gaps.sorted() {
+                    let q = &gap.details;
+                    println!("#{} {} {}  {}", gap.id, q.date, q.domain, q.question);
+                    if let Some(why) = &q.why {
                         println!("   {why}");
                     }
                 }
             }
         }
         GapCommand::Close { ids } => {
-            for id in &ids {
-                ensure!(
-                    gaps.items.iter().any(|gap| gap.id == *id),
-                    "no open gap {id}"
-                );
+            let mut store = Store::open(root, true)?;
+            store.data.close(&ids)?;
+            store.save()?;
+        }
+        GapCommand::Sync(action) => {
+            if matches!(action, GapSync::Status) {
+                return status(root);
             }
-            gaps.items.retain(|gap| !ids.contains(&gap.id));
-            gaps.save(content_root)?;
+            ensure!(
+                git::is_checkout(root),
+                "gap sync requires a Git content checkout"
+            );
+            let mut store = Store::open(root, true)?;
+            match action {
+                GapSync::Enable => branch::enable(&mut store)?,
+                GapSync::Disable => {
+                    store.data.sharing = None;
+                    store.save()?;
+                    branch::status(&store.data);
+                }
+                GapSync::Run => branch::exchange(&mut store)?,
+                GapSync::Status => unreachable!(),
+            }
         }
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn add(root: &Path, domain: &str) -> u32 {
-        let mut gaps = Gaps::load(root).unwrap();
-        let id = gaps.add(domain.into(), "Q?".into(), None);
-        gaps.save(root).unwrap();
-        id
-    }
-
-    #[test]
-    fn ids_are_never_reused_after_closing() {
-        let dir = tempfile::tempdir().unwrap();
-        assert_eq!(add(dir.path(), "testing"), 1);
-        assert_eq!(add(dir.path(), "testing"), 2);
-        run(dir.path(), GapCommand::Close { ids: vec![2] }).unwrap();
-        assert_eq!(add(dir.path(), "testing"), 3);
-        assert!(run(dir.path(), GapCommand::Close { ids: vec![2] }).is_err());
-    }
 }

@@ -188,7 +188,10 @@ pub fn print(coverage: &Coverage) {
         println!();
         println!("Gaps from agents");
         for gap in gaps {
-            println!("  {:<16} #{} {}", gap.domain, gap.id, gap.question);
+            println!(
+                "  {:<16} #{} {}",
+                gap.details.domain, gap.id, gap.details.question
+            );
         }
     }
     let stale: Vec<String> = coverage

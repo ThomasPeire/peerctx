@@ -83,3 +83,4 @@ These commands are what the skills use; you rarely need them yourself.
 | `peerctx answer export` | Every answer as JSON, with whether a file cites it |
 | `peerctx interview set <domain> [--status …] [--depth …] [--open …] [--close …] [--note …]` | Updates a domain's progress |
 | `peerctx gap add <domain> --question … [--why …]`, `gap list`, `gap close <id>…` | What agents had to guess |
+| `peerctx gap sync enable`, `run`, `status`, `disable` | [Share questions and closures](/guides/autosync/#share-interview-questions) with other computers |

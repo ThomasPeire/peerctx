@@ -63,7 +63,7 @@ Agents learn while they work. peerctx brings that back in three ways.
 
 | Way | How |
 | --- | --- |
-| Gaps | When an agent has to guess something about you, it records the guess with `peerctx gap add <domain> --question … --why …`. The global file tells it to. The next interview session starts with those domains |
+| Gaps | When an agent has to guess something about you, it records the guess with `peerctx gap add <domain> --question … --why …`. The global file tells it to. The next interview session starts with those domains. You can [share questions between computers](/guides/autosync/#share-interview-questions) |
 | Feedback and memory | The `peerctx-learn` skill finds rules in the session, the agent's memory and project instructions, and proposes for each where it belongs: an answer, a stack, a scope or the team's file. It changes nothing without your agreement |
 | Refresh | Answers older than their domain's refresh period show up in `coverage`. The interview reads them back and asks whether they still hold |
 

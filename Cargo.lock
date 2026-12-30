@@ -309,6 +309,7 @@ dependencies = [
  "anyhow",
  "clap",
  "dirs",
+ "getrandom",
  "serde",
  "serde_json",
  "sha2",
