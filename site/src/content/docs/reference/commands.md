@@ -26,7 +26,7 @@ sidebar:
 | `peerctx sync --here` | Only the repo or mapped folder of the current directory |
 | `peerctx autosync enable/status/disable` | Register, inspect or remove automatic receiving on this device (since v0.8.0). See [Automatic receiving](/guides/autosync/). |
 | `peerctx resolve` / `--terminal` / `--preview` | Since v0.11.0. [Review diverged commits](/guides/autosync/#resolve-diverged-commits) in a desktop window or the terminal, or print the review as JSON. In v0.12.0 and later, select individual lines or use `--terminal --editor nano`. Since v0.13.0, the desktop editor highlights changes side by side with an editable merge result. |
-| `peerctx autosync run` | Receive a fast-forward update and apply it once |
+| `peerctx autosync run` | Exchange interview questions if enabled, then pull and apply content updates |
 | `peerctx status` | Last successful pull and full apply, latest failure and recovery, local Git changes, machine, engagements, level, what is included or left out, scopes, and the state of every file |
 | `peerctx where` | Which layers apply in the current directory, from which file, and the state of the hook |
 | `peerctx doctor` | Checks configuration, content repo, agents, mapped folders, generated stack files and every file. Exits with 1 on a failure |
@@ -83,3 +83,4 @@ These commands are what the skills use; you rarely need them yourself.
 | `peerctx answer export` | Every answer as JSON, with whether a file cites it |
 | `peerctx interview set <domain> [--status …] [--depth …] [--open …] [--close …] [--note …]` | Updates a domain's progress |
 | `peerctx gap add <domain> --question … [--why …]`, `gap list`, `gap close <id>…` | What agents had to guess |
+| `peerctx gap sync enable`, `run`, `status`, `disable` | Since v0.15.0. [Share questions and closures](/guides/autosync/#share-interview-questions) with other computers |

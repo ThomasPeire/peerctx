@@ -53,7 +53,7 @@ Elk domein heeft een dekkingskaart in `banks/domains/<domein>.toml`, ingebouwd i
 | --- | --- |
 | `answers/<domein>.toml` | Elk antwoord: `id`, optioneel `fact` en `thread`, `question`, `answer`, `sensitivity`, `date` |
 | `interview/state.toml` | Per domein: `status` (`not-started`, `in-progress`, `saturated`, `skipped`), `depth` (0–3), `open` (draden), `note` |
-| `interview/gaps.toml` | Gaten uit gebruik: `id`, `domain`, `question`, optioneel `why`, `date`. Een gesloten gat verdwijnt; zijn id wordt nooit hergebruikt |
+| `peerctx-gaps.json` in the worktree Git directory | Open questions and local IDs. [Share questions](../site/src/content/docs/guides/autosync.md#share-interview-questions) through the separate `peerctx-gaps` branch. Plain folders use `interview/gaps.toml`. |
 
 | Diepte | Betekenis |
 | --- | --- |

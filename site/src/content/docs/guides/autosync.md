@@ -33,9 +33,28 @@ After the next scheduled run, check **`peerctx status`** on the receiving comput
 
 Status also lists uncommitted changes and counts commits ahead of the locally known upstream. It works offline. A new installation, an old state file, or a pull performed outside peerctx can leave the pull history unknown. A dry run or a repo-only sync does not establish a full-machine success.
 
-If a run fails, **Latest attempt** gives the phase, reason and recovery action. A pull failure leaves the generated files alone. An apply failure can leave some files updated. Inspect the reported conflict, save any hand edits you want to keep, and retry. Automatic receiving uses a fast-forward pull, stops for uncommitted source edits, and never pushes. Publish your own changes explicitly from the content checkout.
+If a run fails, **Latest attempt** gives the phase, reason and recovery action. A pull failure leaves the generated files alone. An apply failure can leave some files updated. Inspect the reported conflict, save any hand edits you want to keep, and retry. Autosync uses a fast-forward pull for the content branch and stops that pull for uncommitted source edits. It never pushes the content branch. Publish your own changes explicitly from the content checkout.
 
 On v0.7.0 and earlier, an existing scheduler can run `git pull --no-rebase --ff-only --no-autostash` in the content checkout, followed by `peerctx sync` only if the pull succeeds. Use that scheduler's last run result until you upgrade.
+
+## Share interview questions
+
+Available since v0.15.0. By default, questions recorded with `peerctx gap add` stay local. To share them, use a **private** Git repo where each participating computer has read and write access to the same upstream. Anyone with repo access can read questions, reasons and their Git history, even after a question is closed. Review existing questions with `peerctx gap list` before enabling sharing.
+
+Run these commands in each linked checkout's user account.
+
+```sh
+peerctx gap sync enable
+peerctx gap sync run
+peerctx gap sync status
+```
+
+The first command allows this checkout to share existing and future questions. The second runs the first exchange immediately. After that, every `peerctx autosync run` exchanges questions through the separate `peerctx-gaps` branch. The existing scheduler is sufficient. With no scheduler, use `peerctx gap sync run` to exchange questions manually. Plain `peerctx sync` stays offline.
+
+- Adding or closing a question works offline. Changes wait for the next successful exchange. `peerctx status` shows pending changes and the last successful exchange. Content and gap sync run independently, so check both results after a failure.
+- Run `peerctx gap list` on the computer where you answer a question. Use its local number with `peerctx gap close <id>`. The same question can have different numbers on different computers. A closure wins over an older open copy.
+- Use `peerctx gap sync disable` to stop sharing from this checkout. Local questions and Git history remain. If the upstream changes, check its destination before enabling sharing again.
+- On the first gap write or autosync after upgrading, peerctx imports `interview/gaps.toml` and keeps its numbers. An untracked original moves to a backup named `peerctx-gaps-legacy-*.toml` in the worktree's Git directory. Tracked files remain in place. Upgrade all participating computers before relying on shared closures.
 
 ## Resolve diverged commits
 

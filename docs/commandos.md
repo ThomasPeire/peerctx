@@ -39,6 +39,7 @@ lastUpdated: 2026-12-16
 | `peerctx gap add <domein> --question … [--why …]` | Noteert iets dat een agent moest gokken, en toont zijn id |
 | `peerctx gap list [--json]` | De open gaten |
 | `peerctx gap close <id>…` | Sluit gaten die een antwoord nu dekt |
+| `peerctx gap sync enable`, `run`, `status`, `disable` | Share interview questions through the separate `peerctx-gaps` branch |
 | `peerctx interview set <domein> [--status …] [--depth 0-3] [--open …] [--close …] [--note …]` | Werkt de voortgang van een domein bij |
 
 De commando's voor het interview gebruiken de content-repo uit de configuratie van `init`.

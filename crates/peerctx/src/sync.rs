@@ -266,7 +266,7 @@ fn current_hash(path: &Path) -> Result<Option<String>> {
     }
 }
 
-fn sha256(contents: &[u8]) -> String {
+pub(crate) fn sha256(contents: &[u8]) -> String {
     Sha256::digest(contents)
         .iter()
         .map(|byte| format!("{byte:02x}"))

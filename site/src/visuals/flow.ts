@@ -59,7 +59,7 @@ const SCENARIOS: Scenario[] = [
     tagline: 'From a guess to your context',
     actors: [
       { id: 'agent', label: 'Your agent', sub: 'in a session', x: 120, y: 230, icon: 'user', layer: 'agent' },
-      { id: 'gaps', label: 'interview/gaps.toml', sub: 'what agents guessed', x: 410, y: 90, icon: 'alert', layer: 'engagement' },
+      { id: 'gaps', label: 'Interview questions', sub: 'peerctx gap list', x: 410, y: 90, icon: 'alert', layer: 'engagement' },
       { id: 'interview', label: 'peerctx-interview', sub: 'gaps first', x: 410, y: 370, icon: 'user', layer: 'machine' },
       { id: 'answers', label: 'answers/*.toml', sub: 'in the content repo', x: 650, y: 230, icon: 'file', layer: 'source' },
       { id: 'context', label: 'context/*.md', sub: 'distilled', x: 880, y: 230, icon: 'layers', layer: 'global' },

@@ -321,6 +321,9 @@ fn apply(
 fn status(paths: &Paths) -> Result<ExitCode> {
     let config = Config::load(paths)?;
     history::History::load(paths, &config)?.print();
+    if let Err(e) = gaps::status(&config.content) {
+        eprintln!("Gap status unavailable: {e:#}");
+    }
     let content = Content::load(&config.content)?;
     let plan = machine::whole(&content, &config, paths)?;
 
